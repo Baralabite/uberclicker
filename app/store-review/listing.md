@@ -1,6 +1,6 @@
 # Clikka store listings
 
-**Release** · 1.0.1, build 2 · Australia · free download · Productivity
+**Release** · 1.0.2, build 3 · Australia · free download · Productivity
 
 **Existing records** · App Store 6829728537 · Google Play Console 4974050133882006481
 
