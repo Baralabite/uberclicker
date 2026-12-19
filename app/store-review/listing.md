@@ -14,7 +14,7 @@
 | Marketing URL | https://clikka.org/ |
 | Support URL | https://clikka.org/#support |
 | Privacy policy | https://clikka.org/privacy.html |
-| What's New | The presentation remote has a new name, Clikka. |
+| What's New | Customize your remote’s colours and send OSC cues to multiple local receivers. Manage your remote name and pairing code, with improved Cloud cue identification. |
 
 ### Description
 
@@ -39,7 +39,7 @@ The mobile app is free to download and has no ads or in-app purchases. Normal us
 | Website | https://clikka.org/ |
 | Support email | info@qcecollective.com |
 | Privacy policy and account deletion information | https://clikka.org/privacy.html |
-| Release notes | The presentation remote has a new name, Clikka. |
+| Release notes | Customize your remote’s colours and send OSC cues to multiple local receivers. Manage your remote name and pairing code, with improved Cloud cue identification. |
 
 ### Full description
 
@@ -61,4 +61,4 @@ Use the [review instructions](README.md) in the private review notes and Play Ap
 
 Apply the copy and replace branded creative in every configured localization, custom listing or product page. Check any promotional text, app previews and poster frames in App Store Connect and any optional promo video in Play Console. The original local submission records show phone and iPad screenshots, a Play icon and feature graphic, and the private walkthrough.
 
-Verify the Clikka website, privacy and support pages, API, WebSocket relay and reviewer stage before submission. Update the existing records with build 2 so the App Store bundle ID and Play application ID continue to match their existing records.
+Verify the Clikka website, privacy and support pages, API, WebSocket relay and reviewer stage before submission. Update the existing records with build 3 so the App Store bundle ID and Play application ID continue to match their existing records.
