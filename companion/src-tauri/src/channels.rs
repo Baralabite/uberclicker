@@ -17,7 +17,7 @@ pub struct Channels {
     clients: Mutex<HashMap<String, Arc<Client>>>,
     directory: PathBuf,
 }
-fn entry(room: &str) -> Result<keyring::Entry, String> {
+fn entry(room: &str) -> Result<crate::storage::CredentialEntry, String> {
     crate::storage::entry(&format!("channel-{room}"))
 }
 impl Channels {

@@ -6,7 +6,15 @@ use std::{
 const IDENTIFIER: &str = "org.clikka.companion";
 const LEGACY_IDENTIFIER: &str = "com.uberclicker.companion";
 
-pub fn entry(account: &str) -> Result<keyring::Entry, String> {
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::{entry, CredentialEntry};
+
+#[cfg(not(target_os = "macos"))]
+pub type CredentialEntry = keyring::Entry;
+#[cfg(not(target_os = "macos"))]
+pub fn entry(account: &str) -> Result<CredentialEntry, String> {
     keyring::Entry::new(IDENTIFIER, account)
         .map_err(|_| "Operating system credential store is unavailable".into())
 }
