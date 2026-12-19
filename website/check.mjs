@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
+import './check-prints.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -52,4 +53,4 @@ for (const region of ['buy-nz', 'buy-us', 'buy-eu', 'buy-au']) {
   assert.deepEqual(buyLists.filter(list => !list.hidden).map(list => list.id), [region], 'Only the selected region is shown');
   assert(!node('#downloads-list').hidden, 'Hardware region selection must not hide Companion downloads');
 }
-console.log('Pass: local assets, anchors, unique ids, direct setup links, buying regions and three links per region.');
+console.log('Pass: local assets, anchors, unique ids, direct setup links, print files, buying regions and three links per region.');

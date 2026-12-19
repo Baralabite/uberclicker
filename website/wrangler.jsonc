@@ -2,6 +2,7 @@
   "$schema": "../cloud/node_modules/wrangler/config-schema.json",
   "name": "uberclicker-website",
   "main": "worker.js",
+  "build": { "command": "node website/check-prints.mjs --site" },
   "compatibility_date": "2026-11-01",
   "account_id": "ecb7d7f0a38ffceb8ad7f96c022b43f2",
   "workers_dev": true,

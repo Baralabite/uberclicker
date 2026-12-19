@@ -41,9 +41,21 @@ See `docs/website-design.md` for decisions, sources, checks and known limits. `q
 - Three.js 0.170.0, MIT: `dist/vendor/THREE-LICENSE.txt`.
 - Barlow and Barlow Condensed, SIL Open Font License: `dist/assets/Barlow-OFL.txt` and `Barlow-Condensed-OFL.txt`.
 - The procedural mesh and fallback SVG were authored for this preview.
-- Coming Soon hardware previews: `dist/assets/hardware/lilygo-t-beam-supreme.jpg` is the [official LILYGO product photograph](https://lilygo.cc/products/t-beam-supreme), retrieved 2026-11-01 from its [image CDN](https://lilygo.cc/cdn/shop/files/LILYGO-T-BEAM_10_3bb84be5-da09-4626-8b93-99be997d49b8.jpg?v=1739257071&width=1000); image rights remain with LILYGO. `charging-dock.png` is copied from the project's `cad/previews/dock-concept-2-bay.png`. Both are greyed out with CSS; refresh the dock copy when its render changes.
+- Coming Soon hardware preview: `dist/assets/hardware/lilygo-t-beam-supreme.jpg` is the [official LILYGO product photograph](https://lilygo.cc/products/t-beam-supreme), retrieved 2026-11-01 from its [image CDN](https://lilygo.cc/cdn/shop/files/LILYGO-T-BEAM_10_3bb84be5-da09-4626-8b93-99be997d49b8.jpg?v=1739257071&width=1000). Image rights remain with LILYGO.
 - esptool-js 0.7.0 (Apache-2.0) and pako 2.1.0 (MIT/Zlib): `dist/flash/vendor/`.
 - App dependency notices and the project license are copied with the app bundle.
+
+### 3D printed hardware
+
+The homepage `#prints` section links directly to STL and 3MF files on GitHub's
+`main` branch. The 1280 × 800 WebP images in `dist/assets/hardware/` are Blender
+renders of the [M5 docks](../cad/charging-dock.scad) (both bay counts in
+assembly view), [T-Beam case](../cad/tbeam-supreme.scad) and
+[1U rack](../cad/rack-1u/rack.scad) (with `pull_out=2`). Refresh the renders
+when the assemblies change. The website build only needs the finished images.
+Wrangler runs `node website/check-prints.mjs --site` from the repository root before uploading the built
+site. A build missing the hardware section, renders or print downloads fails
+this check. Rebuild from the latest shared sources before deploying.
 
 ### Presentation software marquee
 
