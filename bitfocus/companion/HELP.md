@@ -2,7 +2,7 @@
 
 Add one connection per Cloud channel or network input. Cloud and local hardware inputs can receive Next and Previous while Clikka Companion is closed.
 
-Import `clikka-cloud-0.2.0.tgz` under **Modules → Import module package**, then add **Clikka → Cloud and network receiver** in **Connections**. To build the package from source, run `npm ci` and `npm run package` in the repository's `bitfocus` directory with Node 22.22.
+Download `clikka-cloud-*.tgz` from the [Bitfocus Companion module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) and import it under **Modules → Import module package**, then add **Clikka → Cloud and network receiver** in **Connections**. To build the package from source, run `npm ci` and `npm run package` in the repository's `bitfocus` directory with Node 22.22. See the [website setup guide](https://clikka.org/bitfocus.html) for installation and trigger instructions.
 
 ## Forward from Clikka Companion
 

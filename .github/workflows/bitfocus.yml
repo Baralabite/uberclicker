@@ -1,0 +1,97 @@
+name: Bitfocus Companion module
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'bitfocus/**'
+      - 'app/src/manual-client.ts'
+      - 'app/tests/manual.test.ts'
+      - 'contracts/device-identity.ts'
+      - '.github/workflows/bitfocus.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'bitfocus/**'
+      - 'app/src/manual-client.ts'
+      - 'app/tests/manual.test.ts'
+      - 'contracts/device-identity.ts'
+      - '.github/workflows/bitfocus.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      filename: ${{ steps.package.outputs.filename }}
+    defaults:
+      run:
+        working-directory: bitfocus
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.22.0'
+          cache: npm
+          cache-dependency-path: bitfocus/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build and validate the importable module package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run package
+          version=$(node -p "require('./companion/manifest.json').version")
+          test "$version" = "$(node -p "require('./package.json').version")"
+          filename="clikka-cloud-$version.tgz"
+          test -s "$filename"
+          tar -tzf "$filename"
+          tar -xOzf "$filename" pkg/companion/manifest.json | node -e '
+            const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (manifest.id !== "clikka-cloud" || manifest.version !== process.argv[1] || manifest.runtime.entrypoint !== "../main.js") process.exit(1);
+          ' "$version"
+          tar -xOzf "$filename" pkg/main.js > /dev/null
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "filename=$filename" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: clikka-bitfocus-module
+          path: bitfocus/${{ steps.package.outputs.filename }}
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: clikka-bitfocus-module
+          path: packages
+      - name: Publish the Bitfocus Companion module
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: bitfocus-build-${{ github.run_id }}-${{ github.run_attempt }}
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ needs.build.outputs.version }}
+          FILENAME: ${{ needs.build.outputs.filename }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "packages/$FILENAME"
+          cat > notes.md <<'EOF'
+          Clikka Cloud and network receiver module for Bitfocus Companion.
+
+          Download the `.tgz` module package under Assets. In Bitfocus Companion, open **Modules → Import module package**, select the archive, then add **Clikka → Cloud and network receiver** in Connections.
+
+          The module supports Clikka Cloud, identified OSC from Clikka remotes and Companion, conventional OSC, raw UDP and TCP.
+
+          Setup and trigger instructions: https://clikka.org/bitfocus.html
+          EOF
+          printf '\nSource commit: %s\n' "$COMMIT" >> notes.md
+          gh release create "$TAG" "packages/$FILENAME" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka Bitfocus Companion module $VERSION ($TAG)" --notes-file notes.md
+          gh release edit "$TAG" --draft=false

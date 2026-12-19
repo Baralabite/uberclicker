@@ -12,6 +12,12 @@ Cloudflare deployed Worker version `ab17f5b6-1f5e-4e74-b9d7-9acbce189f57` to 100
 
 A ThinkNode M5 TX that had repeatedly received HTTP 409 reconnected after two restarts. Both times it registered with HTTP 200, linked to its existing account and synchronized its clock. The local relay test verified first-cue delivery and acknowledgement with an armed listener across a TX restart. No live presentation cue was sent during verification.
 
+## Bitfocus Companion module releases
+
+The **Bitfocus Companion module** GitHub Actions workflow runs the module and shared Cloud cue tests, type-checks the source, and builds the importable `clikka-cloud-<version>.tgz` archive. Relevant pushes to `main` and manual dispatches on `main` publish an independent prerelease tagged `bitfocus-build-<run ID>-<attempt>` after the package passes. Pull requests and dispatches on other branches build and test only.
+
+The [Bitfocus Companion module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) contain the package and source commit. The [website setup page](https://clikka.org/bitfocus.html) links to these releases. It is included in `scripts/build-website.mjs` and is deployed with the public site using the existing Cloudflare website deployment command below.
+
 ## Clikka domain cutover
 
 - Marketing and privacy: [clikka.org](https://clikka.org) and [www.clikka.org](https://www.clikka.org).

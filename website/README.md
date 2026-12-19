@@ -83,3 +83,7 @@ Desktop Companion embeds the USB installer prepared by `app/scripts/installer.mj
 The Companion download CTA uses Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
 
 ThinkNode M5 product photo: [ameriDroid product listing](https://ameridroid.com/products/thinknode-m5-meshtastic-radio-1), image MSD2573.jpg (retrieved 2026-11-02).
+
+## Bitfocus Companion module
+
+The [Bitfocus Companion setup page](dist/bitfocus.html) is included in the public site build. It links to the independent GitHub module prereleases produced by `.github/workflows/bitfocus.yml` and explains Cloud, local network and trigger setup. The release link stays current as the module is rebuilt.

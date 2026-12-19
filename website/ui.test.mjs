@@ -134,6 +134,22 @@ test('testing notices are removed, with three connection options and the request
   assert.doesNotMatch(installer, /id="(?:board|channel|connect|mode)"/);
 });
 
+test('Bitfocus setup is linked from downloads and guides users to the published module', async () => {
+  const home = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  const downloads = home.match(/<section id="downloads"[\s\S]*?<\/section>/)?.[0];
+  assert.match(downloads, /href="bitfocus\.html">Bitfocus Companion setup/);
+  const guide = await readFile(new URL('./dist/bitfocus.html', import.meta.url), 'utf8');
+  assert.match(guide, /https:\/\/github\.com\/Baralabite\/uberclicker\/releases\?q=bitfocus-build/);
+  assert.match(guide, /clikka-cloud-\*\.tgz/);
+  for (const section of ['install', 'cloud', 'verify', 'triggers', 'local']) {
+    assert.match(guide, new RegExp(`href="#${section}"`));
+    assert.match(guide, new RegExp(`id="${section}"`));
+  }
+  for (const variable of ['listening', 'next_id', 'previous_id', 'sender_name']) {
+    assert.match(guide, new RegExp(`<code>${variable}</code>`));
+  }
+});
+
 test('legacy installer entry points redirect to Companion downloads', async () => {
   for (const path of ['/flash', '/flash/', '/flash/index.html']) {
     const response = await worker.fetch(new Request(`https://clikka.org${path}`), {});

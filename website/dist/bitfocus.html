@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Bitfocus Companion setup — Clikka</title>
+  <meta name="description" content="Install the Clikka module in Bitfocus Companion, connect a Cloud Channel or local clicker, and trigger actions for Previous and Next cues.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="./" translate="no">Clikka</a>
+    <a class="text-link" href="./#downloads">Back to downloads</a>
+  </header>
+  <main id="main" class="bitfocus-guide wrap">
+    <div class="bitfocus-intro">
+      <img src="assets/software/bitfocus-companion.png" width="72" height="72" alt="">
+      <div>
+        <h1>Clikka for<br>Bitfocus Companion</h1>
+        <p>Receive Previous and Next cues directly in Bitfocus Companion and use them to trigger your own actions. Connect through Clikka Cloud or use your local network.</p>
+      </div>
+    </div>
+    <div class="bitfocus-downloads">
+      <a class="button primary" href="https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build">Download the Clikka module <span aria-hidden="true">↗</span></a>
+      <a class="text-link" href="https://bitfocus.io/companion">Get Bitfocus Companion <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="guide-note">The download opens GitHub. Expand Assets on the newest Bitfocus module release and save the <code>clikka-cloud-*.tgz</code> file. The module was tested with Bitfocus Companion 4.2.6.</p>
+    <nav class="guide-nav" aria-label="Guide contents">
+      <a href="#install">Install</a>
+      <a href="#cloud">Clikka Cloud</a>
+      <a href="#verify">Check reception</a>
+      <a href="#triggers">Set up triggers</a>
+      <a href="#local">Local network</a>
+    </nav>
+
+    <section id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">1. Install the module</h2>
+      <ol>
+        <li>Open the Bitfocus Companion admin interface in your browser.</li>
+        <li>Choose <strong>Modules → Import module package</strong> and select the downloaded <code>.tgz</code> file. Keep the archive compressed.</li>
+        <li>In <strong>Connections</strong>, add <strong>Clikka → Cloud and network receiver</strong>. Give the connection a label, such as <code>clikka</code>.</li>
+      </ol>
+      <p>Add one connection for each Cloud Channel or network input you want to receive.</p>
+    </section>
+
+    <section id="cloud" aria-labelledby="cloud-heading">
+      <h2 id="cloud-heading">2. Connect to Clikka Cloud</h2>
+      <p>With <a href="./#downloads">Clikka Companion</a>, create an active Cloud Channel and assign your clicker or phone remote to it. The channel requires an active trial or Pro subscription.</p>
+      <ol>
+        <li>Open the Clikka connection in Bitfocus Companion. Set <strong>Cue input</strong> to <strong>Clikka Cloud</strong>.</li>
+        <li>Enter your Clikka account email, tick <strong>Email me a code on save</strong>, then save the connection.</li>
+        <li>Reopen the connection, enter the six-digit code from your email, and save. A single active channel connects automatically.</li>
+        <li>If you have multiple active channels, reopen the connection, choose the <strong>Cloud channel</strong> you want and save within ten minutes.</li>
+      </ol>
+      <p>The connection status should read <strong>Listening to</strong> followed by your channel name. The module saves its listener credential and reconnects automatically. Once connected, it can receive Cloud cues while Clikka Companion is closed.</p>
+    </section>
+
+    <section id="verify" aria-labelledby="verify-heading">
+      <h2 id="verify-heading">3. Check that cues are arriving</h2>
+      <p>Open <strong>Variables</strong> in Bitfocus Companion and select your Clikka connection. Press Next twice, then Previous on your remote.</p>
+      <div class="guide-table">
+        <table>
+          <thead><tr><th scope="col">Variable</th><th scope="col">What to look for</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>listening</code></th><td><code>true</code> when the connection is ready for cues.</td></tr>
+            <tr><th scope="row"><code>next_id</code></th><td>Changes on each Next press, including consecutive presses.</td></tr>
+            <tr><th scope="row"><code>previous_id</code></th><td>Changes on each Previous press.</td></tr>
+            <tr><th scope="row"><code>last_cue</code></th><td>The most recent direction, <code>next</code> or <code>previous</code>.</td></tr>
+            <tr><th scope="row"><code>sender_name</code></th><td>Name of the remote that sent the cue, when provided.</td></tr>
+            <tr><th scope="row"><code>sender_id</code></th><td>The remote's stable device ID, when provided.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>These variable changes confirm receipt in Bitfocus Companion. Test the action you assign in the next step to confirm it reaches your presentation software.</p>
+    </section>
+
+    <section id="triggers" aria-labelledby="triggers-heading">
+      <h2 id="triggers-heading">4. Run an action for each cue</h2>
+      <ol>
+        <li>Open <strong>Triggers</strong> and create a trigger named <strong>Clikka Next</strong>.</li>
+        <li>Add the <strong>On variable change</strong> event. Select your Clikka connection's <strong>Next cue ID</strong> (<code>next_id</code>).</li>
+        <li>Add the <strong>Variable: Check value</strong> condition for the same variable, set the operation to <code>&gt;</code> and the value to <code>0</code>. This ignores cleared variables.</li>
+        <li>Choose the Next action for your presentation software, or use <strong>Internal → Press and release</strong> to run an existing Companion button. Enable the trigger.</li>
+        <li>Repeat those steps for a <strong>Clikka Previous</strong> trigger, using <code>previous_id</code> and your Previous action.</li>
+      </ol>
+      <p>Use the module's <strong>Pause cues</strong>, <strong>Resume cues</strong> and <strong>Toggle pause</strong> actions on a Companion button to control reception. <strong>Listening for cues</strong> and <strong>Cues paused</strong> feedback can show its status.</p>
+    </section>
+
+    <section id="local" aria-labelledby="local-heading">
+      <h2 id="local-heading">Use a local network instead</h2>
+      <p>Local OSC, UDP and TCP inputs work without a Cloud Channel. Put both devices on a trusted local network, enter the Bitfocus computer's IPv4 address in the remote, and use a matching listen port (default <code>8000</code>). Use a distinct port for each network connection.</p>
+      <div class="guide-table">
+        <table>
+          <thead><tr><th scope="col">Cue input</th><th scope="col">Previous</th><th scope="col">Next</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Clikka remote / Companion (identified OSC)</th><td><code>/clikka/previous</code></td><td><code>/clikka/next</code></td></tr>
+            <tr><th scope="row">OSC over UDP</th><td><code>/previous</code></td><td><code>/next</code></td></tr>
+            <tr><th scope="row">Raw UDP</th><td><code>previous</code></td><td><code>next</code></td></tr>
+            <tr><th scope="row">TCP</th><td><code>previous</code></td><td><code>next</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>For identified OSC, use value <code>1</code>. Conventional OSC accepts a single integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including its line ending.</p>
+      <h3>Forward cues from Clikka Companion</h3>
+      <p>Choose <strong>Clikka remote / Companion (identified OSC)</strong> in Bitfocus. In Clikka Companion, open your Cloud Channel and enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Bitfocus computer's IPv4 address (<code>127.0.0.1</code> on the same computer) and match the port. Enable the channel output. Both cue directions are forwarded automatically.</p>
+      <p>Route each physical press to each destination once. When Bitfocus receives the same press through direct Cloud and local forwarding, both inputs can run the action.</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-feedback"><div><h2>Need help?</h2><p>Report an issue or request a feature on GitHub.</p></div><a class="button footer-button" href="https://github.com/Baralabite/uberclicker/issues">GitHub Issues <span aria-hidden="true">↗</span></a></div>
+      <div class="footer-bottom"><a class="wordmark" href="./" translate="no">Clikka</a><nav aria-label="Footer"><a href="https://github.com/Baralabite/uberclicker">GitHub</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/Baralabite/uberclicker/blob/main/LICENSE">MIT license</a></nav><span>© 2026 Clikka</span></div>
+    </div>
+  </footer>
+</body>
+</html>
