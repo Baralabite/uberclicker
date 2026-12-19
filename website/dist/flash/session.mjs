@@ -1,4 +1,4 @@
-import { checkDevice, sha256 } from './validate.mjs';
+import { TBEAM, checkDevice, sha256 } from './validate.mjs';
 import { Transport } from './vendor/esptool-js-0.7.0.js';
 
 export class FlashTransport extends Transport {
@@ -31,8 +31,13 @@ export class FlashSession {
   }
   async connect(mode, eraseConsent) {
     if (!['preserve', 'erase'].includes(mode) || (mode === 'erase' && !eraseConsent)) throw new Error('Full erase needs explicit consent.');
-    await this.loader.main();
-    checkDevice(this.loader.chip.CHIP_NAME, await this.loader.detectFlashSize());
+    const tbeam = this.manifest.board === TBEAM;
+    await this.loader.main(tbeam ? 'no_reset' : 'default_reset');
+    checkDevice(this.loader.chip.CHIP_NAME, await this.loader.detectFlashSize(), this.manifest.board);
+    if (tbeam) {
+      const mac = await this.loader.chip.readMac(this.loader);
+      if (!this.transport.device.matchesSerial(mac)) throw new Error('Bootloader does not match the selected receiver.');
+    }
     if (mode === 'preserve') {
       const table = this.manifest.images.find(i => i.file === 'partitions.bin');
       const current = await this.loader.readFlash(table.offset, table.size);
@@ -64,7 +69,23 @@ export class FlashSession {
       if (await sha256(bytes) !== image.sha256) throw new Error(`Read-back verification failed: ${image.file}. Reconnect and reinstall.`);
     }
     progress('Restarting', 2 * imageBytes);
-    await this.loader.after('hard_reset');
+    if (this.manifest.board === TBEAM) {
+      // ESP32-S3 native USB can stay in download mode after an RTS reset.
+      // Follow esptool's ESP32S3ROM watchdog_reset with forced download cleared.
+      const protect = 0x600080b0;
+      await this.loader.writeReg(0x6000812c, 0, 1);
+      await this.loader.writeReg(protect, 0x50d83aa1);
+      await this.loader.writeReg(0x6000809c, 20000);
+      try {
+        await this.loader.writeReg(0x60008098, 0xd0000102);
+        await this.loader.writeReg(protect, 0);
+      } catch {
+        // Reset can disconnect USB before the final register acknowledgement.
+      }
+      await this.transport.device.waitForReceiver();
+    } else {
+      await this.loader.after('hard_reset');
+    }
   }
   invalidate() { this.ready = false; }
   async disconnect() {

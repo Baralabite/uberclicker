@@ -22,7 +22,7 @@
   {"name":"read_device","readOnly":true,"description":"Read a connected device's status and configuration over USB. Finish active edits or firmware installation first.","args":{"port":"string"}},
   {"name":"apply_device","description":"Apply a full config from read_device with matching revision and deviceId. Pass secrets as {} to preserve Wi-Fi and radio keys, or provide wifi and radioKey edits. Temporarily pauses device cues.","args":{"port":"string","deviceId":"string","config":"object","secrets":"object"}},
   {"name":"request_device_update","description":"Request the firmware update screen on a connected device for physical confirmation.","args":{"port":"string","deviceId":"string"}},
-  {"name":"open_installer","description":"Select a compatible M5 in Devices and open the verified USB firmware installer for user confirmation.","args":{"port":"string"}},
+  {"name":"open_installer","description":"Select a compatible M5 or T-Beam Supreme in Devices and open the verified USB firmware installer for user confirmation.","args":{"port":"string"}},
   {"name":"list_cloud","readOnly":true,"description":"List the signed-in account's Cloud Channels, linked clickers and routing. Does not return tokens.","args":{}},
   {"name":"create_channel","description":"Create a named Cloud Channel within the signed-in account's allowance.","args":{"name":"string"}},
   {"name":"rename_channel","description":"Rename an owned Cloud Channel.","args":{"room":"string","name":"string"}},

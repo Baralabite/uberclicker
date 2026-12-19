@@ -40,10 +40,10 @@ async function openForSettings<T extends Pick<BrowserPort, "close" | "setSignals
 }
 export async function discoverDevices(): Promise<UsbDevice[]> {
   if (desktop) {
-    const ports = (await nativeInvoke<(PortInfo & UsbInfo)[]>("serial_ports")).filter(compatible);
+    const ports = (await nativeInvoke<PortInfo[]>("serial_ports")).filter(compatible);
     // macOS publishes both callout and dial-in paths for the same USB interface.
     return ports.filter(p => !p.path.startsWith("/dev/tty.") || !ports.some(other => other.path === p.path.replace("/dev/tty.", "/dev/cu.")))
-      .map(p => ({ id: p.path, label: p.label, nativeUsb: p.usbVendorId === 0x303a, open: async () => openForSettings(await NativeSerialPort.open(p.path), p.usbVendorId === 0x303a), flashPort: () => new NativeFlashPort(p.path) }));
+      .map(p => ({ id: p.path, label: p.label, nativeUsb: p.usbVendorId === 0x303a, open: async () => openForSettings(await NativeSerialPort.open(p.path), p.usbVendorId === 0x303a), flashPort: () => new NativeFlashPort(p) }));
   }
   return (await serial().getPorts()).filter(port => compatible(port.getInfo())).map(port => {
     if (!ids.has(port)) ids.set(port, String(++sequence));

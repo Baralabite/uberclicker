@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sha256, validateManifest, validateImage, verifyRelease, verifyLocalRelease, checkDevice } from './dist/flash/validate.mjs';
+import { TBEAM, sha256, validateManifest, validateImage, verifyRelease, verifyLocalRelease, checkDevice } from './dist/flash/validate.mjs';
 import { FlashSession, FlashTransport } from './dist/flash/session.mjs';
 
 const bytes = new Uint8Array(128); bytes[0] = 0xe9; bytes[12] = 9;
@@ -240,6 +240,21 @@ test('Companion uses native USB, unlocks after cleanup and keeps the flash resul
       assert.match(get('status').textContent, /Download unavailable/);
     }
     const download = native.bytes;
+    native.board = TBEAM;
+    native.bytes = async path => {
+      if (path !== 'releases/index.json') return download(path);
+      const index = JSON.parse(new TextDecoder().decode(await download(path)));
+      index.releases.push({ ...index.releases.at(-1), board: TBEAM, version: '0.1.0-tbeam' });
+      return new TextEncoder().encode(JSON.stringify(index));
+    };
+    await import('./dist/flash/install.mjs?native-tbeam-test');
+    assert.equal(get('roles').hidden, true);
+    assert.equal(get('fixed-role').hidden, false);
+    assert.equal(get('release').options.length, 1);
+    assert.equal(get('release').value, '0.1.0-tbeam');
+    await get('write').events.click();
+    assert.equal(downloads.at(-1), 'releases/0.1.0-tbeam/tbeam-supreme-rx.zip');
+    delete native.board;
     native.bytes = async () => { throw Error('Offline'); };
     await import('./dist/flash/install.mjs?native-offline-test');
     assert.match(get('status').textContent, /Offline/);
@@ -314,4 +329,48 @@ test('browser verifies role-specific mirrored images before flashing', async () 
   };
   assert.equal((await verifyRelease(entry, mirrored)).files.length, 3);
   await assert.rejects(verifyRelease({ ...entry, firmwareRole: 'tx' }, () => raw), /role mismatch/i);
+});
+
+test('T-Beam accepts only matching RX builds, 8 MB flash and the selected bootloader', async () => {
+  const { local, files } = await localPackage('rx');
+  await assert.rejects(verifyLocalRelease(files(), TBEAM), /release metadata/);
+  const app = bytes.slice();
+  app.set(new TextEncoder().encode('ClikkaTBeam'), 80);
+  Object.assign(local, { board: TBEAM, flashSize: 8388608, sourceDirty: false });
+  local.images[2].sha256 = await sha256(app);
+  const selected = files();
+  selected[3] = new File([app], 'firmware.bin');
+  const verified = await verifyLocalRelease(selected, TBEAM);
+  const entry = { board: TBEAM, version: local.version, channel: local.channel, firmwareRole: 'rx', packageSha256: 'a'.repeat(64) };
+  const images = Object.fromEntries(verified.files.map((file, i) => [local.images[i].file, [...file.data]]));
+  const download = () => new TextEncoder().encode(JSON.stringify({ manifest: local, images }));
+  assert.equal((await verifyRelease(entry, download, TBEAM)).files.length, 3);
+  await assert.rejects(verifyRelease(entry, download), /board or role/);
+  await assert.rejects(verifyRelease({ ...entry, firmwareRole: 'tx' }, download, TBEAM), /board or role/);
+  assert.throws(() => checkDevice('ESP32-S3', '4MB', TBEAM));
+  const loader = {
+    async main(reset) { assert.equal(reset, 'no_reset'); },
+    chip: { CHIP_NAME: 'ESP32-S3', async readMac() { return 'aa:bb:cc:dd:ee:ff'; } },
+    async detectFlashSize() { return '8MB'; },
+  };
+  const session = new FlashSession(verified, loader, { device: { matchesSerial: () => false } });
+  await assert.rejects(session.connect('erase', true), /does not match/);
+  await assert.rejects(session.write(), /verify compatibility/);
+});
+
+test('T-Beam waits for the receiver after native USB drops the last reset acknowledgement', async () => {
+  const loader = {
+    chip: { CHIP_NAME: 'ESP32-S3', async readMac() { return 'aa:bb:cc:dd:ee:ff'; } },
+    async main() {}, async detectFlashSize() { return '8MB'; },
+    async readFlash() { return bytes; }, async writeFlash() {},
+    async writeReg(address, value) {
+      if (address === 0x600080b0 && value === 0) throw Error('USB disconnected');
+    },
+  };
+  let returned = false;
+  const device = { matchesSerial: () => true, async waitForReceiver() { returned = true; } };
+  const session = new FlashSession({ ...release, manifest: { ...manifest, board: TBEAM } }, loader, { device });
+  await session.connect('preserve', false);
+  await session.write();
+  assert.equal(returned, true);
 });

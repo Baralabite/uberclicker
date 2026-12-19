@@ -24,6 +24,7 @@ pub struct SerialState {
 pub struct PortInfo {
     path: String,
     label: String,
+    serial_number: Option<String>,
     usb_vendor_id: u16,
     usb_product_id: u16,
 }
@@ -66,6 +67,7 @@ fn ports() -> Result<Vec<PortInfo>, String> {
             Some(PortInfo {
                 label: usb.product.unwrap_or_else(|| "USB serial".into()),
                 path: port.port_name,
+                serial_number: usb.serial_number,
                 usb_vendor_id: usb.vid,
                 usb_product_id: usb.pid,
             })

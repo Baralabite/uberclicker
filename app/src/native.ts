@@ -12,7 +12,7 @@ export const nativeCue = registerPlugin<{
   getStorefront(): Promise<{ country?: string }>;
   setBackground(options: { colour: string }): Promise<void>;
 }>("ClikkaCue");
-export type PortInfo = { path: string; label: string };
+export type PortInfo = { path: string; label: string; serialNumber?: string; usbVendorId?: number; usbProductId?: number };
 
 export class NativeSerialPort {
   readonly readable: ReadableStream<Uint8Array>;

@@ -41,14 +41,12 @@ export function mountDevices(root: HTMLDivElement) {
       button.setAttribute("aria-pressed", String(button.dataset.id === selected?.id));
     }
     for (const button of modes.querySelectorAll("button")) {
-      const unsupportedFlash = button.dataset.mode === "flash" && !!selected?.nativeUsb;
-      button.disabled = !!locked || unsupportedFlash || (button.dataset.mode === "configure" && !capabilities.canConfigureDevices);
-      button.title = unsupportedFlash ? "The M5 installer does not support native USB boards." : "";
+      button.disabled = !!locked || (button.dataset.mode === "configure" && !capabilities.canConfigureDevices);
       button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     }
   }
   function show() {
-    modes.hidden = !selected || !!selected.nativeUsb;
+    modes.hidden = !selected;
     const configuring = selected ? mode === "configure" : preview;
     title.hidden = configuring;
     const scanButton = root.querySelector<HTMLElement>("#scan");
@@ -79,7 +77,6 @@ export function mountDevices(root: HTMLDivElement) {
     }
   }
   async function select(target: UsbDevice | undefined, next = mode) {
-    if (target?.nativeUsb && next === "flash") next = "configure";
     const changed = flashDetached || selected?.id !== target?.id;
     if (switching || setup?.locked || flashLocked || (!changed && mode === next)) return;
     switching = true; panel.inert = true;
@@ -97,9 +94,13 @@ export function mountDevices(root: HTMLDivElement) {
       show();
       if (selected) {
         if (setup) {
-          if (changed || mode === "configure") await setup.connect();
+          if (changed || mode === "configure" || selected.nativeUsb) await setup.connect();
         } else if (!idlePort) idlePort = await selected.open();
-        if (mode === "flash") installer = mountInstall(flashPanel, selected, setup?.role, releasePort, locked => {
+        if (mode === "flash" && selected.nativeUsb && !desktop) {
+          flashPanel.textContent = "Use Clikka Companion on desktop to flash a T-Beam Supreme receiver.";
+        } else if (mode === "flash" && selected.nativeUsb && setup?.boardId !== "tbeam_supreme_sx1262") {
+          flashPanel.textContent = "Could not identify a T-Beam Supreme. Reconnect the receiver and read its configuration before flashing.";
+        } else if (mode === "flash") installer = mountInstall(flashPanel, selected, setup?.role, releasePort, locked => {
           flashLocked = locked; controls();
         });
       }
@@ -109,10 +110,12 @@ export function mountDevices(root: HTMLDivElement) {
     } finally { connectingId = undefined; switching = false; panel.inert = false; controls(); }
   }
   async function scan() {
-    if (!supported || scanning) return;
+    if (!supported || scanning || (flashLocked && selected?.nativeUsb)) return;
     scanning = true;
     try {
       const devices = await discoverDevices();
+      // Native USB changes ports while the ESP32-S3 bootloader is running.
+      if (flashLocked && selected?.nativeUsb) return;
       for (const id of names.keys()) if (!devices.some(d => d.id === id)) names.delete(id);
       // Keep the buttons (and keyboard focus) stable between identical scans.
       const changed = devices.length !== list.children.length || devices.some((device, index) => {
@@ -162,7 +165,7 @@ export function mountDevices(root: HTMLDivElement) {
     request_device_update: args => request("update", args),
     async open_installer({ port }) {
       const target = (await discoverDevices()).find(d => d.id === port);
-      if (!target || target.nativeUsb) throw Error("Choose a connected M5.");
+      if (!target) throw Error("Choose a connected M5 or T-Beam Supreme.");
       if (switching || setup?.locked || flashLocked) throw Error("Finish the current USB operation first.");
       location.hash = "devices";
       await select(target, "flash");

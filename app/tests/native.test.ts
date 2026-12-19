@@ -68,7 +68,7 @@ test("native flash adapter drives the pinned esptool transport and reopens clean
     assert.fail(`Unexpected command ${command}`);
   });
   try {
-    const port = new NativeFlashPort("test-usb");
+    const port = new NativeFlashPort({ path: "test-usb", label: "M5" });
     await assert.rejects(port.open({ baudRate: 921600 }), /115200/);
     assert.equal(opened, 0);
     const transport = new Transport(port, true);
@@ -87,6 +87,40 @@ test("native flash adapter drives the pinned esptool transport and reopens clean
     assert.equal(opened, 2);
     await transport.disconnect();
     assert.equal(calls.filter(c => c.command === "serial_close").length, 2);
+  } finally {
+    clearMocks();
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else delete (globalThis as any).window;
+  }
+});
+
+test("T-Beam switches to the matching ROM port and never selects another receiver", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+  const { NativeFlashPort } = await import("../src/native-flash");
+  const info = { path: "app-usb", label: "ESP32-S3", serialNumber: "AABBCCDDEEFF", usbVendorId: 0x303a, usbProductId: 0x1001 };
+  const opened: string[] = [], signals: boolean[][] = [];
+  let pending: ((bytes: number[]) => void) | undefined;
+  mockIPC(async (command, payload) => {
+    const args = payload as any;
+    if (command === "serial_ports") return [
+      { ...info, path: "other", serialNumber: "aa:bb:cc:dd:ee:00" },
+      { ...info, path: "rom-usb", serialNumber: "aa:bb:cc:dd:ee:ff" },
+    ];
+    if (command === "serial_open") return opened.push(args.path);
+    if (command === "serial_read") return new Promise<number[]>(resolve => { pending = resolve; });
+    if (command === "serial_signals") return signals.push([args.requestToSend, args.dataTerminalReady]);
+    if (command === "serial_close") { pending?.([]); return; }
+    assert.fail(`Unexpected command ${command}`);
+  });
+  try {
+    const port = new NativeFlashPort(info);
+    assert.equal(port.matchesSerial("aa:bb:cc:dd:ee:00"), false);
+    await assert.rejects(new NativeFlashPort({ ...info, serialNumber: undefined }).open({ baudRate: 115200 }), /serial number/);
+    await port.open({ baudRate: 115200 });
+    assert.deepEqual(opened, ["app-usb", "rom-usb"]);
+    assert.deepEqual(signals, [false, true, false].flatMap(value => [[value, undefined], [undefined, value]]));
+    await port.close();
   } finally {
     clearMocks();
     if (original) Object.defineProperty(globalThis, "window", original);

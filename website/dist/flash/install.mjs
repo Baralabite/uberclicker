@@ -1,5 +1,5 @@
 import { ESPLoader } from './vendor/esptool-js-0.7.0.js';
-import { verifyLocalRelease, verifyRelease } from './validate.mjs';
+import { BOARD, TBEAM, verifyLocalRelease, verifyRelease } from './validate.mjs';
 import { FlashSession, FlashTransport } from './session.mjs';
 
 const $ = id => document.getElementById(id);
@@ -12,8 +12,14 @@ if (selected?.onResize) {
 const supported = !!crypto.subtle && (!!selected?.bytes || (isSecureContext && 'serial' in navigator));
 let entries = [], localRelease, session, busy = false, removed = false;
 const status = message => { $('status').textContent = message; };
-const role = () => $('rx').checked ? 'rx' : 'tx';
-const releases = () => entries.filter(entry => entry.firmwareRole === role());
+const board = selected?.board ?? BOARD;
+if (board === TBEAM) {
+  $('roles').hidden = true;
+  $('fixed-role').hidden = false;
+  $('local-hint').textContent = 'Select manifest.json and the .bin files from a T-Beam Supreme RX build.';
+}
+const role = () => board === TBEAM || $('rx').checked ? 'rx' : 'tx';
+const releases = () => entries.filter(entry => (entry.board ?? BOARD) === board && entry.firmwareRole === role());
 const availableLocal = () => localRelease?.manifest.firmwareRole === role();
 function controls() {
   for (const id of ['tx', 'rx', 'erase']) $(id).disabled = busy || removed;
@@ -50,7 +56,7 @@ $('local-files').addEventListener('change', async () => {
   $('progress').hidden = true;
   status('Verifying local firmware…');
   try {
-    localRelease = await verifyLocalRelease($('local-files').files);
+    localRelease = await verifyLocalRelease($('local-files').files, board);
     if (removed) throw Error('USB device disconnected.');
     $(localRelease.manifest.firmwareRole).checked = true;
     versions();
@@ -80,7 +86,7 @@ $('write').addEventListener('click', async () => {
     const port = selected ? selected.port() : await navigator.serial.requestPort();
     status('Verifying firmware…');
     const verified = $('release').value === 'local' && availableLocal() ? localRelease :
-      await verifyRelease(releases().find(entry => entry.version === $('release').value), bytes);
+      await verifyRelease(releases().find(entry => entry.version === $('release').value), bytes, board);
     if (removed) throw Error('USB device disconnected.');
     await selected?.releasePort();
     status('Checking chip and flash layout…');

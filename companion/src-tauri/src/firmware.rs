@@ -8,7 +8,7 @@ use std::{
 const RELEASES: &str = "https://api.github.com/repos/Baralabite/uberclicker/releases";
 
 fn release_url(path: &str) -> Result<String, String> {
-    let asset = regex::Regex::new(r"^releases/([0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)/(manifest\.json|thinknode-m5-(?:tx|rx)\.zip|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.bin)$").unwrap();
+    let asset = regex::Regex::new(r"^releases/([0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)/(manifest\.json|thinknode-m5-(?:tx|rx)\.zip|tbeam-supreme-rx\.zip|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.bin)$").unwrap();
     let captures = asset
         .captures(path)
         .filter(|c| c[1].len() <= 31 && path.len() <= 180)
@@ -27,10 +27,11 @@ fn release_entry(release: &Value) -> Option<Value> {
     release_url(&format!("releases/{version}/manifest.json")).ok()?;
     let assets = release["assets"].as_array()?;
     let mut entries = Vec::new();
-    for (role, name) in [
-        ("configurable", "manifest.json"),
-        ("tx", "thinknode-m5-tx.zip"),
-        ("rx", "thinknode-m5-rx.zip"),
+    for (board, role, name) in [
+        ("thinknode_m5", "configurable", "manifest.json"),
+        ("thinknode_m5", "tx", "thinknode-m5-tx.zip"),
+        ("thinknode_m5", "rx", "thinknode-m5-rx.zip"),
+        ("tbeam_supreme_sx1262", "rx", "tbeam-supreme-rx.zip"),
     ] {
         let Some(hash) = assets
             .iter()
@@ -47,7 +48,7 @@ fn release_entry(release: &Value) -> Option<Value> {
         {
             continue;
         }
-        let mut entry = json!({"version": version, "channel": "prerelease", "firmwareRole": role,
+        let mut entry = json!({"board": board, "version": version, "channel": "prerelease", "firmwareRole": role,
             "publishedAt": release["published_at"], "releaseUrl": release["html_url"]});
         entry[if role == "configurable" {
             "manifestSha256"
@@ -183,6 +184,7 @@ mod tests {
             "releases/0.1.0-ci.42.1/boot_app0.bin",
             "releases/0.1.0-ci.42.1/thinknode-m5-tx.zip",
             "releases/0.1.0-ci.42.1/thinknode-m5-rx.zip",
+            "releases/0.1.0-ci.42.1/tbeam-supreme-rx.zip",
         ] {
             assert!(release_url(path)
                 .unwrap()
@@ -196,6 +198,7 @@ mod tests {
             "releases/0.1.0-test/a.bin#fragment",
             "releases/0.1.0-test/%2e%2e.bin",
             "releases/0.1.0-test/firmware-source.zip",
+            "releases/0.1.0-test/tbeam-supreme-tx.zip",
         ] {
             assert!(release_url(path).is_err(), "{path}");
         }
@@ -228,9 +231,14 @@ mod tests {
     fn index_includes_only_hashed_role_packages() {
         let release = json!({"tag_name":"v0.1.0-ci.42.1", "draft":false, "prerelease":true,
             "assets":[{"name":"thinknode-m5-tx.zip", "state":"uploaded", "digest":format!("sha256:{}", "a".repeat(64))},
+            {"name":"tbeam-supreme-rx.zip", "state":"uploaded", "digest":format!("sha256:{}", "b".repeat(64))},
             {"name":"thinknode-m5-rx.zip", "state":"uploaded", "digest":null}]});
         let entries = release_entry(&release).unwrap();
-        assert_eq!(entries.as_array().unwrap().len(), 1);
+        assert_eq!(entries.as_array().unwrap().len(), 2);
+        assert_eq!(entries[0]["board"], "thinknode_m5");
+        assert_eq!(entries[1]["board"], "tbeam_supreme_sx1262");
+        assert_eq!(entries[1]["firmwareRole"], "rx");
+        assert_eq!(entries[1]["packageSha256"], "b".repeat(64));
         assert_eq!(entries[0]["firmwareRole"], "tx");
         assert_eq!(entries[0]["packageSha256"], "a".repeat(64));
     }

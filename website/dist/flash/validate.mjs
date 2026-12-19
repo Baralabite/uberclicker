@@ -1,11 +1,12 @@
 export const BOARD = 'thinknode_m5';
+export const TBEAM = 'tbeam_supreme_sx1262';
 export const VERSION = /^\d+\.\d+\.\d+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$/;
 const fail = message => { throw new Error(message); };
 export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n => n.toString(16).padStart(2, '0')).join('');
 }
 export function validateManifest(m, {local = false, board = BOARD} = {}) {
-  const tbeam = board === "tbeam_supreme_sx1262";
+  const tbeam = board === TBEAM;
   if (!tbeam && board !== BOARD) fail("Unsupported board.");
   if (!m || m.manifestVersion !== 1 || !VERSION.test(m.version) || m.version.length > 31 || m.channel !== 'prerelease' ||
       m.board !== board || m.chip !== 'esp32s3' || m.flashSize !== (tbeam ? 8388608 : 4194304) || (tbeam && m.firmwareRole !== 'rx') ||
@@ -56,14 +57,15 @@ export async function validateImage(image, bytes, version, board = BOARD) {
   if (image.file === 'firmware.bin' && version !== undefined) {
     const field = offset => new TextDecoder().decode(bytes.subarray(offset, offset + 32)).split('\0')[0];
     if (bytes.length < 112 || new DataView(bytes.buffer, bytes.byteOffset).getUint32(32, true) !== 0xabcd5432 ||
-        field(48) !== version || field(80) !== (board === 'tbeam_supreme_sx1262' ? 'ClikkaTBeam' : 'UberClicker')) fail('Application descriptor version/project mismatch.');
+        field(48) !== version || field(80) !== (board === TBEAM ? 'ClikkaTBeam' : 'UberClicker')) fail('Application descriptor version/project mismatch.');
   }
   return bytes;
 }
-export function checkDevice(chip, flashSize) {
-  if (chip !== 'ESP32-S3' || flashSize !== '4MB') fail('Detected chip/flash is incompatible. Expected ESP32-S3 with exactly 4 MB.');
+export function checkDevice(chip, flashSize, board = BOARD) {
+  const expected = board === TBEAM ? '8MB' : '4MB';
+  if (chip !== 'ESP32-S3' || flashSize !== expected) fail(`Detected chip/flash is incompatible. Expected ESP32-S3 with exactly ${expected}.`);
 }
-export async function verifyLocalRelease(selectedFiles) {
+export async function verifyLocalRelease(selectedFiles, board = BOARD) {
   const files = new Map();
   for (const file of selectedFiles) {
     if (files.has(file.name)) fail(`Duplicate local file: ${file.name}`);
@@ -75,12 +77,12 @@ export async function verifyLocalRelease(selectedFiles) {
     if (file.size > limit) fail(`Local file exceeds maximum size: ${name}`);
     return new Uint8Array(await file.arrayBuffer());
   }
-  const manifest = validateManifest(JSON.parse(new TextDecoder().decode(await read('manifest.json', 65536))), {local: true});
+  const manifest = validateManifest(JSON.parse(new TextDecoder().decode(await read('manifest.json', 65536))), {local: true, board});
   if (!['tx', 'rx'].includes(manifest.firmwareRole)) fail('Select a local TX or RX firmware build.');
   const verified = [];
   for (const image of manifest.images) {
     if (files.get(image.file)?.size !== image.size) fail(`Missing or incorrect size: ${image.file}`);
-    verified.push({ data: await validateImage(image, await read(image.file, manifest.flashSize), manifest.version), address: image.offset });
+    verified.push({ data: await validateImage(image, await read(image.file, manifest.flashSize), manifest.version, board), address: image.offset });
   }
   // Ensure the selected partition table describes the same settings and application layout.
   const table = verified[manifest.images.findIndex(image => image.file === 'partitions.bin')];
@@ -95,7 +97,8 @@ export async function verifyLocalRelease(selectedFiles) {
   if (index !== manifest.partitions.length) fail('Local partition table differs from manifest.');
   return { manifest, files: verified };
 }
-export async function verifyRelease(entry, fetchBytes) {
+export async function verifyRelease(entry, fetchBytes, board = BOARD) {
+  if ((entry?.board ?? BOARD) !== board || (board === TBEAM && entry?.firmwareRole !== 'rx')) fail('Firmware board or role mismatch.');
   if (!entry || !VERSION.test(entry.version) || entry.channel !== 'prerelease') fail('Invalid release index entry.');
   const fixed = ['tx', 'rx'].includes(entry.firmwareRole);
   const mirroredRole = fixed && entry.packageSha256 === undefined;
@@ -104,19 +107,20 @@ export async function verifyRelease(entry, fetchBytes) {
   if (fixed && !mirroredRole) {
     if (!/^[0-9a-f]{64}$/.test(entry.packageSha256)) fail('Invalid package hash.');
     // The native bridge verifies the archive hash before extracting these bytes.
-    const raw = await fetchBytes(`${base}thinknode-m5-${entry.firmwareRole}.zip`, entry.packageSha256);
+    const archive = board === TBEAM ? 'tbeam-supreme-rx.zip' : `thinknode-m5-${entry.firmwareRole}.zip`;
+    const raw = await fetchBytes(base + archive, entry.packageSha256);
     const bundle = JSON.parse(new TextDecoder().decode(raw));
-    manifest = validateManifest(bundle.manifest);
+    manifest = validateManifest(bundle.manifest, {board});
     packageImages = bundle.images;
   } else {
     if (!/^[0-9a-f]{64}$/.test(entry.manifestSha256)) fail('Invalid release index entry.');
     const raw = await fetchBytes(base + 'manifest.json');
     if (await sha256(raw) !== entry.manifestSha256) fail('Manifest SHA-256 mismatch.');
-    manifest = validateManifest(JSON.parse(new TextDecoder().decode(raw)));
+    manifest = validateManifest(JSON.parse(new TextDecoder().decode(raw)), {board});
   }
   if (fixed && manifest.firmwareRole !== entry.firmwareRole) fail('Firmware role mismatch.');
   if (manifest.version !== entry.version) fail('Release version mismatch.');
   const files = [];
-  for (const image of manifest.images) files.push({ data: await validateImage(image, packageImages ? new Uint8Array(packageImages[image.file] ?? []) : await fetchBytes(base + image.file), manifest.version), address: image.offset });
+  for (const image of manifest.images) files.push({ data: await validateImage(image, packageImages ? new Uint8Array(packageImages[image.file] ?? []) : await fetchBytes(base + image.file), manifest.version, board), address: image.offset });
   return { manifest, files };
 }

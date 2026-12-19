@@ -16,7 +16,7 @@ export const companionDownloads = desktop ? "" : `<section aria-labelledby="comp
 
 export function mountInstall(root: HTMLDivElement, usb: UsbDevice, role: "tx" | "rx" | undefined, releasePort: () => Promise<void>, onLock: (locked: boolean) => void) {
   const installer = {
-    port: usb.flashPort, role, releasePort, bytes: desktop ? firmwareBytes : undefined,
+    port: usb.flashPort, board: usb.nativeUsb ? "tbeam_supreme_sx1262" : "thinknode_m5", role, releasePort, bytes: desktop ? firmwareBytes : undefined,
     onLock(locked: boolean) {
       if (window.clikkaInstaller === installer) onLock(locked);
     },
@@ -35,5 +35,5 @@ export function mountInstall(root: HTMLDivElement, usb: UsbDevice, role: "tx" | 
   };
 }
 declare global {
-  interface Window { clikkaInstaller?: { port: UsbDevice["flashPort"]; bytes?: typeof firmwareBytes; role?: "tx" | "rx"; releasePort: () => Promise<void>; onLock: (locked: boolean) => void; onResize: (height: number) => void }; }
+  interface Window { clikkaInstaller?: { board: string; port: UsbDevice["flashPort"]; bytes?: typeof firmwareBytes; role?: "tx" | "rx"; releasePort: () => Promise<void>; onLock: (locked: boolean) => void; onResize: (height: number) => void }; }
 }

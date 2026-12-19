@@ -556,6 +556,7 @@ render();
 return {
   connect: async () => { if (usb && !device) await run(connect); },
   get connected() { return !!device; },
+  get boardId() { return device?.status?.boardId; },
   get role() { return device?.config?.role; },
   get locked() { return busy || !!draft && !preview; },
   async disconnect() { await device?.transport.disconnect(); },

@@ -1,17 +1,19 @@
 # Firmware installation and recovery
 
 The [Clikka Companion installer](https://clikka.org/#downloads) accepts published
-experimental ThinkNode M5 releases and local TX/RX build files. Stable firmware is unavailable pending device
-UI review and physical hardware acceptance. CI and serial mocks do not establish
+experimental ThinkNode M5 and T-Beam Supreme SX1262 releases and local build files.
+Stable firmware is unavailable pending device UI review and physical hardware
+acceptance. CI and serial mocks do not establish
 a successful hardware flash. Do not flash a connected device without its owner's
 approval.
 
 ## Clikka Companion installation
 
-Select the clicker in **Devices**. Companion opens its USB connection and reads
-its configuration. Open **Flash** and choose **TX** or **RX**. The device’s
-current role is selected when available. The firmware dropdown defaults to the
-highest available version for that role and also lists older versions.
+Select your device in **Devices**. Companion opens its USB connection and reads
+its configuration. Open **Flash** next to **Configuration**. On an M5, choose
+**TX** or **RX**. On a T-Beam Supreme, Companion selects **RX** automatically.
+Leave the receiver connected while it switches USB ports for installation.
+The firmware dropdown defaults to the latest version for that board and role.
 
 Leave **Erase** unchecked to keep settings. Checking it removes settings, Wi-Fi
 credentials and pairings when you flash. Choose **Flash** to verify the release,
@@ -91,8 +93,9 @@ After installing an OTA-capable release by USB, configure Wi-Fi through Companio
   open Firmware update. Tap to Check or Retry; hold to exit. When an update
   is available, hold BOOT for one second to Install or tap to exit.
 - In Companion, **Devices → Configuration → Check for firmware updates** opens
-  either device’s screen using the local USB serial request after edits and radio operations finish. Companion's M5 Flash tab supports USB
-  installation and recovery.
+  either device’s screen using the local USB serial request after edits
+  and radio operations finish. The **Flash** tab installs firmware over USB on
+  both boards.
 
 Opening the screen enables OTA for that session. Checking makes a network
 request without writing flash. The newest compatible published experimental
@@ -105,10 +108,10 @@ are locked during checking, installation and restart.
 layout in `firmware/partitions.csv`. NVS starts at 0x9000, OTA data at 0xe000,
 and the two 0x1f0000-byte app slots at 0x10000 and 0x200000. Use an explicit
 erase/reinstall when the layout changes, then configure Wi-Fi and pair again.
-To install an OTA-capable T-Beam image for the first time, use the published
+For a T-Beam without identifiable Clikka firmware, use the published
 `tbeam-supreme-rx.zip` package with its own manifest and flash images, or build and
 upload with `pio run -d firmware -e tbeam_supreme_sx1262_rx -t upload` over USB.
-The M5 USB installer deliberately rejects native USB boards. Subsequent OTA
+Companion verifies the T-Beam board ID before enabling installation. Subsequent OTA
 updates write the inactive app slot, preserving settings and bonds.
 
 GitHub Actions publishes the configurable M5, fixed TX and RX M5, and T-Beam RX
