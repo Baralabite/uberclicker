@@ -65,7 +65,7 @@ Use `"room":"local"` for standalone output. To control the listener for a Cloud 
 | Inspect the outcome | `cue_log` | `{"room":"local"}` |
 | Pause every output | `pause_all` | `{}` |
 
-Settings edits merge nested fields and replace arrays in full. Read the current settings before changing them. Proclaim passwords are write-only. USB receiver assignments belong to Cloud Channels. For per-clicker ProPresenter mappings the local API and MCP share transmitter ID `636c696b6b612d6c6f63616c00000001`.
+Settings edits merge nested fields and replace arrays in full. Read the current settings before changing them. USB receiver assignments belong to Cloud Channels.
 
 Local `send_cue` has a 750 ms dispatch deadline. A submitted cue means Companion dispatched the mapping. A rejected cue may indicate a paused output, expired request or failed mapping. An unknown result means dispatch could not be confirmed. **Never retry automatically.** Check slide movement first.
 
@@ -76,7 +76,7 @@ Open **All local operations** in Integrations for arguments or inspect the [shar
 | Area | Tools |
 | --- | --- |
 | Window and preferences | `companion_status`, `window`, `navigate`, `get_startup`, `set_startup` |
-| Outputs | `get_channel`, `update_channel`, `set_output`, `send_cue`, `pause_all`, `list_applications`, `list_presentations` |
+| Outputs | `get_channel`, `update_channel`, `set_output`, `send_cue`, `pause_all`, `list_applications` |
 | History | `cue_log`, `export_cue_log`, `integration_log` |
 | Cue remote | `get_remote`, `configure_remote`, `rename_remote`, `send_remote_cue`, `roll_pairing_code` |
 | USB devices | `list_devices`, `read_device`, `apply_device`, `request_device_update`, `open_installer` |

@@ -180,16 +180,20 @@ test('unsupported browser executes safely with an empty published index', async 
 });
 
 test('Companion uses native USB, unlocks after cleanup and keeps the flash result visible', async t => {
-  const originals = new Map(['window', 'location', 'document', 'navigator', 'isSecureContext', 'Option', 'fetch'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const originals = new Map(['window', 'location', 'document', 'navigator', 'isSecureContext', 'Option', 'fetch', 'ResizeObserver'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
   const nodes = new Map();
   const get = id => {
     if (!nodes.has(id)) nodes.set(id, { value: '', events: {}, removeAttribute() {}, addEventListener(type, handler) { this.events[type] = handler; }, replaceChildren(...options) { this.options = options; this.value = options[0]?.value ?? ''; }, add(option) { this.value = option.value; } });
     return nodes.get(id);
   };
   const downloads = [];
+  const heights = [];
+  const body = { offsetHeight: 333 };
+  let resize;
   let opens = 0;
   const native = {
     onLock(value) { this.locked = value; },
+    onResize(height) { heights.push(height); },
     releasePort() { assert.fail("Keep the configuration connection until firmware has been verified"); },
     port() { assert.equal(this.locked, true); return { getInfo() { return {}; }, async open() { opens++; } }; },
     async bytes(path) {
@@ -200,11 +204,31 @@ test('Companion uses native USB, unlocks after cleanup and keeps the flash resul
   };
   try {
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
-    Object.assign(globalThis, { window: { addEventListener() {}, parent: { location: { origin: 'http://localhost' }, clikkaInstaller: native } }, location: { origin: 'http://localhost' }, document: { getElementById: get }, isSecureContext: true, Option: class { constructor(text, value) { Object.assign(this, { text, value }); } }, fetch() { assert.fail('Native installer must use native downloads'); } });
+    Object.assign(globalThis, {
+      window: { addEventListener() {}, parent: { location: { origin: 'tauri://localhost' }, clikkaInstaller: native } },
+      location: { origin: 'tauri://localhost' },
+      document: { getElementById: get, body },
+      isSecureContext: true,
+      Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
+      fetch() { assert.fail('Native installer must use native downloads'); },
+      ResizeObserver: class {
+        constructor(callback) { resize = callback; }
+        observe(target) { assert.equal(target, body); }
+      },
+    });
     await import('./dist/flash/install.mjs?native-test');
     assert.equal(get('release').value, manifest.version);
     assert.equal(get('release').options.length, 2);
     assert.equal(get('write').disabled, false);
+    resize();
+    get('erase').checked = true;
+    get('erase').events.change();
+    assert.equal(get('erase-note').hidden, false);
+    body.offsetHeight = 366;
+    resize();
+    assert.deepEqual(heights, [333, 366]);
+    get('erase').checked = false;
+    get('erase').events.change();
     for (const role of ['tx', 'rx']) {
       get('rx').checked = role === 'rx'; get(role).events.change();
       assert.equal(get('release').value, manifest.version);

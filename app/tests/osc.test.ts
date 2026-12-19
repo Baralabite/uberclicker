@@ -39,11 +39,37 @@ test("each endpoint gets its own cue once, even if another send fails", async ()
   ]);
 });
 
-test("Clikka OSC includes the remote identity while arbitrary OSC retains its original mapping", () => {
+test("direct Bitfocus OSC upgrades the existing mapping to keyed and identified cues", () => {
   const identity = { transmitterId: "a".repeat(32), transmitterName: "Phone" };
   const command = { address: "/clikka/next", argument: "1" };
-  assert.equal(Buffer.from(encodeRemoteOsc(command, identity)).toString("latin1"),
-    "/clikka/next\0\0\0\0,iss\0\0\0\0\0\0\0\x01" + identity.transmitterId + "\0\0\0\0Phone\0\0\0");
+  const key = "b".repeat(32) + ":1";
+  assert.equal(Buffer.from(encodeRemoteOsc(command, identity, key)).toString("latin1"),
+    "/clikka/next/key\0\0\0\0,sss\0\0\0\0" + key + "\0\0" + identity.transmitterId + "\0\0\0\0Phone\0\0\0");
+  const previous = { address: "/clikka/previous", argument: "1" };
+  assert.equal(Buffer.from(encodeRemoteOsc(previous, undefined, key)).toString("latin1"),
+    "/clikka/previous/key\0\0\0\0,s\0\0" + key + "\0\0");
   const normal = { address: "/next", argument: "1" };
   assert.deepEqual(encodeRemoteOsc(normal, identity), encodeOsc(normal));
+  const custom = { ...command, argument: "2" };
+  assert.deepEqual(encodeRemoteOsc(custom, identity), encodeOsc(custom));
+});
+
+test("keyed OSC repeats one press key across endpoints and allocates a fresh key for each tap", async () => {
+  const endpoint = { ...newEndpoint(), host: "localhost", next: { address: "/clikka/next/key", argument: "1" } };
+  const bitfocus = { ...endpoint, port: 9000, next: { address: "/clikka/next", argument: "1" } };
+  const identity = { transmitterId: "a".repeat(32), transmitterName: "Phone" };
+  const keys: string[] = [];
+  const send = async (packet: OscPacket) => {
+    const bytes = Buffer.from(packet.bytes);
+    const prefix = packet.port === bitfocus.port ? "/clikka/next/key\0\0\0\0,sss\0\0\0\0" : "/clikka/next/key\0\0\0\0,s\0\0";
+    assert.equal(bytes.subarray(0, prefix.length).toString(), prefix);
+    const key = bytes.subarray(prefix.length, bytes.indexOf(0, prefix.length)).toString();
+    assert.match(key, /^[0-9a-f]{32}:1$/);
+    if (packet.port === bitfocus.port) assert.equal(bytes.subarray(prefix.length + 36).toString(), identity.transmitterId + "\0\0\0\0Phone\0\0\0");
+    keys.push(key);
+  };
+  await sendOsc([endpoint, bitfocus], "next", send, identity);
+  await sendOsc([bitfocus], "next", send, identity);
+  assert.equal(keys[0], keys[1]);
+  assert.notEqual(keys[0], keys[2]);
 });

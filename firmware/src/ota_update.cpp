@@ -86,7 +86,9 @@ const char *ready() {
 }
 const char *fetch(Candidate &candidate) {
   Http http;
-  int64_t length = http.open("https://clikka.org/flash/releases/ota.json");
+  char url[128];
+  snprintf(url, sizeof(url), "%s%s", Base, Feed);
+  int64_t length = http.open(url);
   if (length < 1 || length > 8192) {
     return "UPDATE FEED UNAVAILABLE";
   }
@@ -120,7 +122,7 @@ const char *writeImage(const Candidate &candidate) {
     return "USB OTA INSTALL REQUIRED";
   }
   char url[192];
-  snprintf(url, sizeof(url), "%s%s/firmware.bin", Base, candidate.version);
+  snprintf(url, sizeof(url), "%s%s%s/firmware.bin", Base, candidate.version, ImageDirectory);
   Http http;
   if (http.open(url) != candidate.size) {
     return "IMAGE DOWNLOAD FAILED";
@@ -174,7 +176,7 @@ const char *writeImage(const Candidate &candidate) {
   esp_app_desc_t description;
   if (esp_ota_get_partition_description(partition, &description) != ESP_OK ||
       strncmp(description.version, candidate.version, sizeof(description.version)) != 0 ||
-      strncmp(description.project_name, "UberClicker", sizeof(description.project_name)) != 0) {
+      strncmp(description.project_name, Project, sizeof(description.project_name)) != 0) {
     return "IMAGE VERSION MISMATCH";
   }
   if (esp_ota_set_boot_partition(partition) != ESP_OK) {

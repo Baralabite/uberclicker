@@ -20,7 +20,7 @@ when the listener accepts a fresh cue from any authenticated transmitter on the 
 | Screen text and layout | `firmware/src/device_ui.cpp`. The e-paper refresh task lives in `firmware/src/device_display.cpp`. |
 | Broadcast packet layout or transmitter discovery | `firmware/include/radio_broadcast.h` |
 | Cue ordering, expiry, or completion | `firmware/include/action_sequence.h` and `firmware/include/output_safety.h` |
-| BLE, MIDI, OSC, UDP, TCP, ProPresenter, or cloud output | `firmware/src/outputs.cpp` dispatches the actions. Message encoding lives in `output_codec.cpp`, socket writes in `socket_output.cpp`, and the cloud connection in `cloud_output.cpp`. |
+| BLE, MIDI, OSC, UDP, TCP, or cloud output | `firmware/src/outputs.cpp` dispatches the actions. Message encoding lives in `output_codec.cpp`, socket writes in `socket_output.cpp`, and the cloud connection in `cloud_output.cpp`. |
 | USB configuration and saved profiles | `ConfigService::Impl::handle()` in `firmware/src/config_service.cpp` checks the request and edit session. `validateEdit()` stages settings and secrets. `applyEdit()` persists them. |
 | Firmware updates | `firmware/src/ota_update.cpp` and the compatibility checks in `firmware/include/ota_manifest.h` |
 
@@ -127,11 +127,11 @@ settings-preserving update.
 
 ## OTA updates
 
-OTA is disabled until an authorized local BLE app requests **Open update screen**
-during physical setup. Active edits and radio work block that request. The core
-opens only the local screen and closes setup; remote LoRa administration cannot
-open it. Physical B1 checks the GitHub Pages release mirror, then a second B1 action installs
-the displayed experimental version. Outputs pause throughout the session. The
+OTA is activated by **Check for updates** in the M5 menu, a six-second BOOT
+hold on the T-Beam Supreme, or the supported local USB serial request.
+Active edits and radio work block access. Each device has a board/role-specific
+release feed and physical Check and Install confirmation. Outputs pause throughout
+the session. The
 worker uses IDF HTTPS with CA verification and a synchronized clock; it streams
 SHA-256-checked firmware into the inactive slot, validates the application
 identity, and only then switches the boot target. Matching settings/config/radio

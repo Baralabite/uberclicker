@@ -82,13 +82,6 @@ fn settings_update(settings: &Settings, patch: &Value) -> Result<Settings, Strin
     }
     let mut value = json!(settings);
     merge(&mut value, patch);
-    // A saved Proclaim password must never follow a request to a new destination.
-    if value["proclaim"].is_object()
-        && value["proclaim"]["host"] != settings.proclaim.host
-        && patch["proclaim"].get("password").is_none()
-    {
-        value["proclaim"]["password"] = json!("");
-    }
     serde_json::from_value(value)
         .map_err(|_| "Invalid mappings. Read get_channel for the settings layout.".into())
 }
@@ -129,14 +122,7 @@ pub(super) async fn run<R: Runtime>(
                 json!({"version":env!("CARGO_PKG_VERSION"),"visible":visible,"outputs":channels::channel_activity(channels)}),
             )
         }
-        "get_channel" => {
-            let mut view = json!(channels::channel_view(room, channels)?);
-            view["settings"]["proclaim"]
-                .as_object_mut()
-                .unwrap()
-                .remove("password");
-            Ok(view)
-        }
+        "get_channel" => Ok(json!(channels::channel_view(room, channels)?)),
         "update_channel" => {
             let settings = channels::channel_view(room.clone(), channels.clone())?.settings;
             let next = settings_update(&settings, &args["settings"])?;
@@ -180,14 +166,6 @@ pub(super) async fn run<R: Runtime>(
         ),
         "integration_log" => Ok(json!(*app.state::<Local>().log.lock().unwrap())),
         "list_applications" => Ok(json!(crate::applications::output_applications())),
-        "list_presentations" => {
-            let config = channels::channel_view(room, channels)?
-                .settings
-                .pro_presenter;
-            Ok(json!(
-                crate::propresenter::propresenter_presentations(config).await?
-            ))
-        }
         "get_startup" => {
             let start = app.autolaunch().is_enabled().map_err(|e| e.to_string())?;
             Ok(

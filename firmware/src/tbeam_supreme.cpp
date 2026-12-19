@@ -52,12 +52,13 @@ int batteryMillivolts() {
   return pmu.isBatteryConnect() ? pmu.getBattVoltage() : 0;
 }
 
-device_ui::Action pollButton(bool setup, radio_pairing::State pairing) {
+device_ui::Action pollButton(bool setup, radio_pairing::State pairing, ota_update::State update) {
   using device_ui::Action;
   static bool raw = digitalRead(pins::BootButton) == LOW;
   static bool pressed = raw;
   static bool armed = !raw;
   static radio_pairing::State pressedIn = radio_pairing::State::Off;
+  static ota_update::State pressedUpdate = ota_update::State::Off;
   static uint32_t changed = millis(), downAt = changed;
   const uint32_t now = millis();
   const bool level = digitalRead(pins::BootButton) == LOW;
@@ -70,10 +71,11 @@ device_ui::Action pollButton(bool setup, radio_pairing::State pairing) {
     if (pressed) {
       downAt = now;
       pressedIn = pairing;
+      pressedUpdate = update;
     } else if (!armed) {
       armed = true;
-    } else if (pressedIn == pairing) {
-      return released(setup, pairing, now - downAt);
+    } else if (pressedIn == pairing && pressedUpdate == update) {
+      return released(setup, pairing, now - downAt, update);
     }
   }
   return Action::None;
@@ -98,6 +100,45 @@ void display(const device_ui::Snapshot &snapshot, bool usbReady) {
   if (snapshot.recoveryRequired) {
     strlcpy(label, "Recovery required", sizeof(label));
     strlcpy(status, "Cues disabled", sizeof(status));
+  } else if (snapshot.update.state != ota_update::State::Off) {
+    using ota_update::State;
+    const auto &update = snapshot.update;
+    strlcpy(heading, "Firmware update", sizeof(heading));
+    const char *version = update.version[0] ? update.version : CLIKKA_VERSION;
+    snprintf(label, sizeof(label), "%.21s", version);
+    if (strlen(version) > 21) {
+      strlcpy(detail, version + 21, sizeof(detail));
+    }
+    switch (update.state) {
+    case State::Available:
+      strlcpy(status, snapshot.battery == device_ui::Battery::Low ? "Battery low" : "Update available", sizeof(status));
+      hint = snapshot.battery == device_ui::Battery::Low ? "Tap:Exit Recharge" : "Hold:Install Tap:Exit";
+      break;
+    case State::Checking:
+      strlcpy(status, "Checking...", sizeof(status));
+      break;
+    case State::Installing:
+    case State::Restarting:
+      strlcpy(status, update.detail, sizeof(status));
+      hint = "Keep power connected";
+      break;
+    case State::Current:
+      strlcpy(status, "Already installed", sizeof(status));
+      hint = "Tap:Check Hold:Exit";
+      break;
+    case State::Failed:
+      strlcpy(label, "Update failed", sizeof(label));
+      snprintf(detail, sizeof(detail), "%.21s", update.detail);
+      if (strlen(update.detail) > 21) {
+        strlcpy(status, update.detail + 21, sizeof(status));
+      }
+      hint = "Tap:Retry Hold:Exit";
+      break;
+    default:
+      strlcpy(status, "Wi-Fi required", sizeof(status));
+      hint = "Tap:Check Hold:Exit";
+      break;
+    }
   } else if (snapshot.radioPairing != radio_pairing::State::Off) {
     using radio_pairing::State;
     strlcpy(heading, "LoRa pairing", sizeof(heading));
@@ -142,13 +183,13 @@ void display(const device_ui::Snapshot &snapshot, bool usbReady) {
       }
       strlcpy(detail, transmitter->name[0] ? transmitter->name : transmitter->deviceId,
               sizeof(detail));
-      hint = "Tap:View Hold 3s:Pair";
+      hint = "3s Pair / 6s Update";
     } else {
       strlcpy(label, "LoRa", sizeof(label));
       strlcpy(detail, snapshot.needsRadioKey ? "Hold BOOT 3s to pair" :
               snapshot.linkMonitoringAvailable ? "Waiting for TX" : "Radio unavailable",
               sizeof(detail));
-      hint = "Hold 3s to pair";
+      hint = "3s Pair / 6s Update";
     }
     const char *ready = !strcmp(snapshot.output, "usb_companion") ? "USB to Companion" :
                         !strcmp(snapshot.output, "ble_keyboard") ? "USB keyboard ready" : "USB connected";

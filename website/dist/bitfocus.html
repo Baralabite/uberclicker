@@ -106,9 +106,9 @@
           </tbody>
         </table>
       </div>
-      <p>For identified OSC, use value <code>1</code>. Conventional OSC accepts a single integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including its line ending.</p>
+      <p>In Cue's OSC settings, select <strong>Use Bitfocus Companion</strong>, or add a <strong>Bitfocus Companion</strong> action to each hardware button. The presets use value <code>1</code> and automatically send <code>/clikka/previous/key</code> and <code>/clikka/next/key</code> with the press key and remote identity. The module suppresses duplicate keys for 30 seconds. Conventional OSC accepts a single integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including its line ending.</p>
       <h3>Forward cues from Clikka Companion</h3>
-      <p>Choose <strong>Clikka remote / Companion (identified OSC)</strong> in Bitfocus. In Clikka Companion, open your Cloud Channel and enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Bitfocus computer's IPv4 address (<code>127.0.0.1</code> on the same computer) and match the port. Enable the channel output. Both cue directions are forwarded automatically.</p>
+      <p>Choose <strong>Clikka remote / Companion (identified OSC)</strong> in the updated Bitfocus module. In Clikka Companion, open your Cloud Channel and enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Bitfocus computer's IPv4 address (<code>127.0.0.1</code> on the same computer) and match the port. Enable the channel output. Both cue directions automatically include their original press key and remote identity when available.</p>
       <p>Route each physical press to each destination once. When Bitfocus receives the same press through direct Cloud and local forwarding, both inputs can run the action.</p>
     </section>
   </main>

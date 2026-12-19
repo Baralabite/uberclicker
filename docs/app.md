@@ -46,12 +46,16 @@ and reading settings leaves cues running and the Bluetooth output host connected
 The firmware reports `ble_config:false`, `serial_config:true` and
 `broadcast_radio:true` with `radio_hmac:true` for authenticated broadcasts.
 
-The Previous and Next action tables are visible as soon as settings load. Select a row to edit it, or choose a type and select **Add action**. Opening or dismissing the dialog leaves cues running. Saving an action, duplicating or removing it, or choosing **Edit settings** starts a staged edit and pauses cues. **Apply changes** validates
-the full draft, commits against its expected revision and rereads settings.
-**Cancel** discards the draft. Either closes the edit and resumes normal output;
-on-device menus and Bluetooth pairing can still pause cues. An edit expires after
-two minutes without accepted progress. Disconnect attempts to cancel an idle edit;
-unplugging or disconnecting during a request can leave it paused until expiry.
+Select a device to edit its name, Wi-Fi, button actions and LoRa settings directly.
+Use the checkbox beside each action to enable or disable it. Choose **Add action**
+to add an output, or select an existing output to edit its settings.
+
+Changes stay in the app while cues continue. **Cancel** discards the local draft.
+**Apply changes** starts a short device edit that pauses cues, checks the revision,
+validates the settings and saves them. The app then reads the saved settings.
+If the revision changed, it shows the latest settings without writing the draft.
+If validation fails, the app cancels the device edit so you can correct the draft.
+Disconnecting during a write can leave cues paused until the two-minute timeout.
 
 If Apply fails or times out, its outcome may be unknown. The app requires a fresh
 read before presenting settings again and never retries Apply automatically.
@@ -74,16 +78,20 @@ also requires a reread. Reset is not required for ordinary reconnects.
   `Clikka TX: 0A8F` or `Clikka RX: 0A8F`; long Bluetooth names are shortened
   without splitting a character. Applying a rename preserves the output connection.
 - **Actions:** each profile has separate Previous and Next event lists, with up to
-  eight actions each. Add LoRa TX, BLE keyboard, BLE MIDI, OSC, UDP, TCP, ProPresenter or Cloud TX
+  eight actions each. Add LoRa TX, BLE keyboard, BLE MIDI, OSC, UDP, TCP or Cloud TX
   for a paired companion room. Enable, duplicate or remove actions. Add multiple
   OSC actions to send to different destinations. Keyboard uses HID usage codes and modifier bits;
   named key dropdowns include arrows, Page Up/Page Down, Space, Enter, Escape,
   Backspace and P/N. The action dialog also accepts custom HID usages and modifier bits. MIDI offers note, CC and program messages, channels 1–16,
   numbers/values 0–127.
-  OSC uses an address and one integer value (0–127); TCP appends LF. Each network action
+  OSC uses an address and one integer value (0–127). Choose **Bitfocus Companion** in the action picker to send keyed cues with the original device ID and name directly. Use `/clikka/next/key` and
+  `/clikka/previous/key` to send the original press key as a single string. TCP appends LF. Each network action
   has its own destination hostname/IPv4 and port and uses the device’s Wi-Fi.
   LoRa TX is an explicit action; omit it for local-only events. See [outputs](outputs.md).
-- **Wi-Fi:** Add or remove networks, each with its own SSID and explicit Keep / Replace / Clear password actions. Keep matches a saved SSID; renaming requires Replace or Clear. Clear supports open networks. The list is limited by device storage, not a fixed network count. Stored
+- **Wi-Fi:** Enter the network name and password directly. Leave a password marked
+  **Saved** blank to keep it, type a replacement, or select **No password** for an
+  open network. A new or renamed network needs a password or **No password**.
+  Use **Add network** for additional networks. Storage limits the list. Stored
   passwords are never read back. Wi-Fi supports network outputs and firmware updates;
   LAN configuration, mDNS and a setup hotspot are unavailable.
 
@@ -94,8 +102,24 @@ M5 serial connection.
 
 ## Firmware updates
 
-Select the device under **Devices**, then choose **Flash** to install firmware over USB.
+M5 and T-Beam devices can check for Wi-Fi updates using their physical controls.
+Select an M5 under **Devices → Flash** for initial USB installation or recovery.
 See [installation and recovery](flashing.md).
+
+## Software updates
+
+- On iOS, **Settings → Check for updates** compares the installed app version
+  with the Clikka listing for the device's App Store storefront. On Android,
+  Google Play reports update availability and the newer version code for
+  the installed package. A new version triggers a dismissible recommendation;
+  the user opens the relevant store to complete installation.
+- In Companion, use **Account menu → Check for updates** or the corresponding
+  Settings option. A newer release displays its version and a download/restart
+  action. The Tauri updater verifies the artifact against Clikka's public key
+  and requires its signature to identify the announced version. Windows NSIS,
+  universal macOS, Linux AppImage and Debian packages have separate feed targets.
+  Initial installation of an updater-enabled Companion build is required.
+
 
 ## Checks and UI review
 
@@ -119,70 +143,20 @@ The project MIT license is in `app/LICENSE`. Dependency notices ship in
 
 The current app requires schema-4 firmware; update both together. Firmware preserves existing schema-1/2 saved Wi-Fi credentials during migration.
 
-## ProPresenter presentation mappings
-
-In Companion's **Cloud** tab, open a channel, disable output and enable **ProPresenter**
-under **Cue mappings**. Enable Network in ProPresenter Settings, enter its
-host IP and API port (default 50001), then **Fetch presentations**. Companion
-reads all libraries using the [official ProPresenter API](https://openapi.propresenter.com/).
-
-Add a transmitter, give it a name such as **Tx 1**, enter its 12-character device
-ID, and select its allowed presentations (Ctrl / Cmd for multiple selections).
-Repeat for **Tx 2**, then **Save mappings** and **Enable output**. Transmitter names
-are labels; explicit selections use stable transmitter IDs and presentation UUIDs,
-so identically named presentations remain distinct when selected individually. Assignments persist across restarts, and
-fetching again preserves saved selections even if a presentation is missing.
-With no selected presentations and no name rules, all presentations are blocked.
-
-For example, assign presentations 1–3 to Tx 1 and 4–6 to Tx 2. Previous/Next only
-works if the currently live presentation is assigned to the sending transmitter.
-A click does not select a presentation or advance to another assigned presentation.
-To learn a transmitter ID, enable ProPresenter mode with no assignments, press
-its button, then pause output. The last transmitter ID appears below the mapping
-list and prefills **Add transmitter**. The unassigned click is rejected.
-
-ProPresenter mode replaces other cue outputs for every transmitter; it never
-falls back to those outputs when a click is blocked. Unknown transmitters, missing
-live presentations, expired clicks and failed status requests cannot trigger a
-slide. An uncertain trigger response pauses output and is never retried. Each
-trigger names the authorized presentation UUID. If an operator switches the live
-presentation between the status check and trigger, the API may return to that
-assigned presentation; it cannot redirect the click to the new, unassigned one.
-
-This requires the updated companion, relay and TX firmware. Older firmware still
-works with ordinary keyboard/OSC mappings but has no transmitter ID for these
-restrictions. Up to eight transmitters can share one room. Each uses the same room
-pairing code and needs Cloud TX actions for Previous/Next. These assignments apply
-to Companion output only; independently configured hardware actions are separate.
-
-Each transmitter can also have **name rules**. Choose **Add name rule**, then
-**Name contains** (case-insensitive, literal text such as `Sermon`) or **Name
-matches regex** (such as `^Sunday (AM|PM)$`). Any selected presentation **or**
-matching rule allows control. You can use rules alone without fetching or selecting
-presentations. Rules check the live presentation name on every click, so newly
-created presentations qualify immediately and renaming a presentation changes
-whether its name matches. Explicit UUID selections remain allowed after a rename.
-
-Regex is case-sensitive by default; use `(?i)^sermon` to ignore case. Enter patterns
-without `/` delimiters. Matching searches anywhere in the name unless anchored
-with `^` and `$`. The [Rust regex syntax](https://docs.rs/regex/latest/regex/#syntax)
-supports groups, alternatives and character classes, but not lookaround or
-backreferences. Blank/invalid patterns cannot be saved. Each transmitter supports
-up to 16 rules of 512 UTF-8 bytes each, with a bounded compiled regex size. Missing
-or blank live names never qualify via name rules. Existing UUID mappings are
-preserved when upgrading.
-
-
-### Channel output in Companion
+## Channel output in Companion
 
 Open **Cloud**, select a channel, and configure **Output on this computer**.
-Enable the desired Keyboard, OSC, ProPresenter, Proclaim or Bitfocus Companion
+Enable the desired Keyboard, OSC or Bitfocus Companion
 sections under **Cue mappings** and configure their settings. Changes save as
 you leave a field. Choose **Enable output**. Companion connects
 that channel automatically; there is no separate Listen tab or listener code to
 paste. Multiple channels can be enabled, with independent mappings saved locally.
 Disabling a channel disconnects its listener. Closing the modal or window keeps
 enabled channels running; the tray's **Pause output** stops all channels.
+
+On upgrade, dedicated ProPresenter and Proclaim mappings are removed. Channels
+that used them start paused so you can review the remaining mappings before
+enabling output again. Both applications can receive general keyboard cues.
 
 Keyboard destinations can be **System — focused application** or, on macOS and
 Windows, a running application chosen from the list. Companion saves the macOS
@@ -197,22 +171,15 @@ Companion leaves the foreground app unchanged when sending targeted keystrokes.
 “Submitted” means Companion posted the event. Some applications ignore background
 keys or require real keyboard modifier state, and Windows can block messages to
 applications running with higher privileges. Test the selected application and
-keyboard mapping before a presentation. ProPresenter and Proclaim use their
-network APIs and work independently of keyboard focus. Linux supports System
-keyboard output. OSC and presentation integrations remain independently configurable
-per channel.
-
-For **Proclaim**, enable its local server in Settings → Remote. The default
-host `127.0.0.1` sends Previous/Next slide commands to Proclaim on the same
-computer. For a remote Proclaim computer, enter its IP and network control
-password. Remote authentication uses Proclaim's HTTP API on port 52195, and the
-network password is stored in the local channel settings. See the
-[Proclaim App Command API](https://support.proclaim.logos.com/hc/en-us/articles/19864456647053-Proclaim-App-Command-API).
+keyboard mapping before a presentation. Linux supports System keyboard output.
+OSC and Bitfocus Companion outputs can be configured independently per channel.
 
 For **Bitfocus Companion**, use the updated [Clikka module](../bitfocus/companion/HELP.md)
-in **Clikka Companion (forwarded cues)** mode. Match the module's UDP listening
-port and enter its host in the channel's Bitfocus Companion section. The module
-publishes Previous/Next cue ID variables for use in triggers.
+in **Clikka remote / Companion (identified OSC)** mode. Match the module's UDP listening
+port and enter its host in the channel's Bitfocus Companion section. Both directions
+automatically carry their idempotency keys and the original remote identity when available.
+The module publishes Previous/Next cue ID variables for use in triggers and suppresses
+repeated keys for 30 seconds.
 
 Open the account menu → **Settings** for **Enable saved channels on startup** and
 **Start on boot**. These controls are displayed directly in the modal. Existing

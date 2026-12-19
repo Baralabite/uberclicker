@@ -338,7 +338,7 @@ export function mountAccount(root: HTMLDivElement) {
     menu.onbeforetoggle = () => { const bounds = avatar.getBoundingClientRect(); menu.style.top = `${bounds.bottom + 8}px`; menu.style.right = `${Math.max(16, innerWidth - bounds.right)}px`; };
     menu.querySelector("a")?.addEventListener("click", () => menu.hidePopover());
     if (desktop) {
-      menu.insertAdjacentHTML("beforeend", '<button type="button" id="open-settings">Settings</button>');
+      menu.insertAdjacentHTML("beforeend", '<button type="button" id="open-settings">Settings</button><button type="button" data-app-updates>Check for updates</button>');
       menu.querySelector<HTMLButtonElement>("#open-settings")!.onclick = () => {
         menu.hidePopover();
         openStartupSettings(document.querySelector<HTMLDialogElement>("#settings-dialog")!);

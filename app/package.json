@@ -21,6 +21,8 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.6.0",
     "@tauri-apps/api": "2.12.4",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "ajv": "8.20.0"
   },
   "devDependencies": {

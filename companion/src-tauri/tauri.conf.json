@@ -36,5 +36,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyOUFCOTZBOTIwMTI2QTYKUldTbUpnR1Nhcm1hMHZIY0o0WGdEakZPT1VudTB1NUFPTDJtYUpCMVlxbkgzbW9GKzlqQ3BOU1UK",
+      "endpoints": [
+        "https://github.com/Baralabite/uberclicker/releases/download/companion-updates/latest.json"
+      ]
+    }
   }
 }

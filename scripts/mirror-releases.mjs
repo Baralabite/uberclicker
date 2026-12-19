@@ -30,7 +30,17 @@ async function mirrorFile(directory, name, bytes) {
   if (prior && !prior.equals(bytes)) throw new Error(`Published bytes changed: ${output}`);
   if (!prior) await writeFile(output, bytes);
 }
-let otaManifest = {};
+const otaManifests = { 'ota': {}, 'ota-tx': {}, 'ota-rx': {}, 'ota-tbeam': {} };
+function offer(name, manifest) {
+  const app = manifest.images.find(image => image.file === 'firmware.bin');
+  if (!otaManifests[name].version && manifest.radioProtocolVersion === radioProtocol &&
+      manifest.settingsSchemaVersion === settingsSchema && manifest.configProtocolVersion === configProtocol &&
+      manifest.version.length <= 31 && app.offset === 0x10000 && app.size <= 0x1f0000 &&
+      manifest.partitions.length === otaPartitions.length && otaPartitions.every(expected =>
+        manifest.partitions.filter(p => Object.entries(expected).every(([key, value]) => p[key] === value)).length === 1)) {
+    otaManifests[name] = manifest;
+  }
+}
 await mkdir(destination, { recursive: true });
 for (const release of releases.filter(r => !r.draft && r.prerelease && VERSION.test(r.tag_name.replace(/^v/, ''))).sort((a, b) => b.published_at.localeCompare(a.published_at))) {
   const version = release.tag_name.replace(/^v/, '');
@@ -50,8 +60,10 @@ for (const release of releases.filter(r => !r.draft && r.prerelease && VERSION.t
     for (const name of ['manifest.json', ...manifest.images.map(i => i.file)]) {
       await mirrorFile(output, name, await readFile(path.join(temp, name)));
     }
-    for (const role of ['tx', 'rx']) {
-      const name = `thinknode-m5-${role}.zip`;
+    for (const variantName of ['tx', 'rx', 'tbeam']) {
+      const tbeam = variantName === 'tbeam';
+      const role = tbeam ? 'rx' : variantName;
+      const name = tbeam ? 'tbeam-supreme-rx.zip' : `thinknode-m5-${role}.zip`;
       const asset = release.assets?.find(asset => asset.name === name && asset.state === 'uploaded');
       if (!asset) continue;
       download(name);
@@ -60,30 +72,26 @@ for (const release of releases.filter(r => !r.draft && r.prerelease && VERSION.t
       // Only read verified manifest entries; never extract arbitrary archive paths.
       const member = file => execFileSync('unzip', ['-p', archive, file], {maxBuffer: 4194304});
       const rawRole = member('manifest.json');
-      const variant = validateManifest(JSON.parse(rawRole));
+      const variant = validateManifest(JSON.parse(rawRole), { board: tbeam ? "tbeam_supreme_sx1262" : "thinknode_m5" });
       if (variant.version !== version || variant.firmwareRole !== role) throw Error('Role package mismatch');
-      const roleDir = path.join(output, role);
+      const roleDir = path.join(output, variantName);
       await mkdir(roleDir, { recursive: true });
       for (const image of variant.images) {
         const data = member(image.file);
-        await validateImage(image, data, version);
+        await validateImage(image, data, version, variant.board);
         await mirrorFile(roleDir, image.file, data);
       }
       await mirrorFile(roleDir, 'manifest.json', rawRole);
-      index.push({ version, channel: 'prerelease', firmwareRole: role, manifestSha256: await sha256(rawRole), publishedAt: release.published_at, releaseUrl: release.html_url });
+      offer("ota-" + variantName, variant);
+      if (!tbeam) index.push({ version, channel: 'prerelease', firmwareRole: role, manifestSha256: await sha256(rawRole), publishedAt: release.published_at, releaseUrl: release.html_url });
     }
-    const app = manifest.images.find(image => image.file === 'firmware.bin');
-    if (!otaManifest.version && manifest.radioProtocolVersion === radioProtocol &&
-        manifest.settingsSchemaVersion === settingsSchema && manifest.configProtocolVersion === configProtocol &&
-        version.length <= 31 && app.offset === 0x10000 && app.size <= 0x1f0000 &&
-        manifest.partitions.length === otaPartitions.length && otaPartitions.every(expected =>
-          manifest.partitions.filter(p => Object.entries(expected).every(([key, value]) => p[key] === value)).length === 1)) {
-      otaManifest = manifest;
-    }
+    offer("ota", manifest);
     index.push({ version, channel: 'prerelease', manifestSha256: await sha256(raw), publishedAt: release.published_at, releaseUrl: release.html_url });
     console.log(`Verified exact GitHub/Pages bytes: ${version}`);
   } finally { await rm(temp, { recursive: true, force: true }); }
 }
 await writeFile(path.join(destination, 'index.json'), JSON.stringify({ indexVersion: 1, releases: index }, null, 2) + '\n');
-await writeFile(path.join(destination, 'ota.json'), JSON.stringify(otaManifest, null, 2) + '\n');
+for (const [name, manifest] of Object.entries(otaManifests)) {
+  await writeFile(path.join(destination, name + '.json'), JSON.stringify(manifest, null, 2) + '\n');
+}
 console.log(`Mirrored ${index.length} published prereleases; no stable release is available before hardware acceptance.`);

@@ -1,4 +1,5 @@
 import type { DeviceIdentity } from "../../contracts/device-identity";
+import { isBitfocusOscAddress, isKeyedOscAddress } from "../../contracts/keyed-osc";
 import { desktop, nativeCue, nativeInvoke, type OscPacket } from "./native";
 
 export type Cue = "next" | "previous";
@@ -51,18 +52,31 @@ function sendPacket(packet: OscPacket) {
   return desktop ? nativeInvoke<void>("send_osc", packet) : nativeCue.send(packet);
 }
 
-export function encodeRemoteOsc(command: Command, identity?: DeviceIdentity) {
-  if (identity && ["/clikka/previous", "/clikka/next"].includes(command.address) && command.argument === "1") {
-    return oscString(command.address).concat(oscString(",iss"), [0, 0, 0, 1],
-      oscString(identity.transmitterId), oscString(identity.transmitterName));
+function isBitfocusCommand(command: Command) {
+  return command.argument === "1" && isBitfocusOscAddress(command.address);
+}
+
+export function encodeRemoteOsc(command: Command, identity?: DeviceIdentity, pressKey?: string) {
+  const bitfocus = isBitfocusCommand(command);
+  if (bitfocus || isKeyedOscAddress(command.address)) {
+    if (!pressKey) throw Error("The cue needs an idempotency key.");
+    const address = bitfocus ? command.address + "/key" : command.address;
+    if (bitfocus && identity) {
+      return oscString(address).concat(oscString(",sss"), oscString(pressKey),
+        oscString(identity.transmitterId), oscString(identity.transmitterName));
+    }
+    return oscString(address).concat(oscString(",s"), oscString(pressKey));
   }
   return encodeOsc(command);
 }
 
 export async function sendOsc(endpoints: Endpoint[], cue: Cue, send = sendPacket, identity?: DeviceIdentity) {
+  const key = endpoints.some(endpoint => isBitfocusCommand(endpoint[cue]) || isKeyedOscAddress(endpoint[cue].address))
+    ? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("") + ":1"
+    : undefined;
   const results = await Promise.allSettled(endpoints.map(endpoint => send({
     host: endpoint.host === "localhost" ? "127.0.0.1" : endpoint.host,
-    port: endpoint.port, bytes: encodeRemoteOsc(endpoint[cue], identity),
+    port: endpoint.port, bytes: encodeRemoteOsc(endpoint[cue], identity, key),
   })));
   const failed = results.filter(result => result.status === "rejected").length;
   if (failed) {

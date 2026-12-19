@@ -142,14 +142,14 @@ unsupported and unavailable capabilities visible in the release notes. The
 
 - Install the two-slot layout once over USB with explicit erase consent; reclaim,
   configure Wi-Fi and pair again. Confirm app/config status reports the release version.
-- Open physical setup and authorize the local BLE app. Confirm **Open update screen**
-  opens the screen without a network request or flash write; remote Rx administration,
-  unauthenticated requests and active edits cannot open it. Verify physical B1 Check
-  and B1 Install are separately required.
+- Open **Check for updates** in the M5 menu and hold BOOT for six seconds
+  on the T-Beam. Confirm the screen opens without a network request or flash write.
+  Check the local USB request path; an active edit or radio operation must block it.
+  Verify separate physical check and install actions on both boards.
 - Outside an explicitly active update session, verify no feed/image requests occur. B2 exits
   before installation; checking alone must not write an app or select a boot slot.
 - With verified HTTPS and NTP reachable, check the mirrored experimental version,
-  confirm B1 Install, watch progress and restart, and verify settings/bonds survive.
+  confirm installation on the device, watch progress and restart, and verify settings/bonds survive.
 - Try no Wi-Fi, blocked NTP, invalid TLS, redirect, incompatible layout/schema,
   truncated image, incorrect SHA-256 and low battery. Confirm useful error/exit
   behavior, no cue output and no switch away from the running image.
@@ -159,6 +159,5 @@ unsupported and unavailable capabilities visible in the release notes. The
   bootloader rollback to the previous image; measure free heap with BLE, display
   and TLS active. Host mocks cannot establish these physical guarantees.
 
-The minimal TX menu remains Receiver status, Pair new RX and Factory reset.
-OTA uses the authorized local BLE app to request its physical confirmation screen.
-Browser USB flashing/recovery remains required.
+Verify fixed-role M5 builds and the T-Beam receive only their own board/role feed.
+Test USB recovery for each board.

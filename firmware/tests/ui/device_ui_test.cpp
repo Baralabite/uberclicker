@@ -39,6 +39,14 @@ int main(int argc,char **argv){
   assert(released(false,State::Compare,999)==Action::CloseRadioPairing);
   assert(released(false,State::Compare,1000)==Action::ConfirmRadioPairing);
   assert(released(false,State::Saved,100)==Action::CloseRadioPairing);
+  assert(released(false,State::Off,6000)==Action::OpenUpdates);
+  assert(released(false,State::Off,100,ota_update::State::Idle)==Action::CheckUpdate);
+  assert(released(false,State::Off,100,ota_update::State::Available)==Action::CloseUpdates);
+  assert(released(false,State::Off,1000,ota_update::State::Available)==Action::InstallUpdate);
+  assert(released(false,State::Off,1000,ota_update::State::Installing)==Action::None);
+  Harness updates;updates.both();for(unsigned i=0;i<5;++i)updates.tap(0);assert(updates.tap(1)==Action::OpenUpdates);
+  Harness rxUpdates;Snapshot rxUpdate;rxUpdate.role=Role::Rx;rxUpdates.ui.setSnapshot(rxUpdate);
+  rxUpdates.both();for(unsigned i=0;i<3;++i)rxUpdates.tap(0);assert(rxUpdates.tap(1)==Action::OpenUpdates);
   Harness a;assert(a.level(true,false)==Action::None);assert(a.level(true,false,5000)==Action::None);
   a.level(false,false);assert(a.level(false,false)==Action::Previous);assert(a.tap(1)==Action::Next);
   Harness cloudLink;Snapshot cloud;cloud.cloudEnabled=true;cloud.wifiConnected=true;strcpy(cloud.cloudCode,"ABCD2345");cloudLink.ui.setSnapshot(cloud);
@@ -75,7 +83,7 @@ int main(int argc,char **argv){
   chord.radioStatus();
   assert(chord.tap(0)==Action::None);assert(chord.tap(1)==Action::None&&chord.ui.view()==View::Menu);
   chord.tap(0);assert(chord.tap(1)==Action::OpenSetup&&chord.ui.view()==View::Setup);
-  Harness menu;menu.both();for(unsigned i=0;i<5;++i)menu.tap(0);assert(menu.ui.selection()==0);menu.both();assert(menu.ui.view()==View::Home);
+  Harness menu;menu.both();for(unsigned i=0;i<6;++i)menu.tap(0);assert(menu.ui.selection()==0);menu.both();assert(menu.ui.view()==View::Home);
   Snapshot rx;rx.role=Role::Rx;Harness receiver;receiver.ui.setSnapshot(rx);assert(receiver.tap(0)==Action::None&&receiver.tap(1)==Action::None);
   Snapshot heard=roster(2);heard.role=Role::Rx;receiver.ui.setSnapshot(heard);assert(receiver.tap(0)==Action::SelectPrevious&&receiver.tap(1)==Action::SelectNext);
   receiver.both();assert(receiver.tap(1)==Action::OpenRadioPairing);
@@ -214,10 +222,10 @@ int main(int argc,char **argv){
     radio.radioPairing=radio_pairing::State::Compare;picture(dir,"radio-compare",radio);
     radio.radioPairing=radio_pairing::State::Waiting;picture(dir,"radio-waiting",radio);
     radio.radioPairing=radio_pairing::State::Saved;picture(dir,"radio-saved",radio);
-    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<5;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
+    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<6;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
     Harness pages;pages.ui.setSnapshot(eight);pages.radioStatus();for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"receivers-%u",i);save(dir,name,pages.ui);pages.tap(0);}
     Harness mixed;Snapshot mixture=roster();mixture.receivers[1].state=ReceiverState::Offline;mixture.receivers[2].state=ReceiverState::Unknown;mixture.receivers[2].fresh=false;mixed.ui.setSnapshot(mixture);mixed.radioStatus();save(dir,"receivers-mixed",mixed.ui);
-    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<4;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
+    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<5;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
     Harness unavailable;unavailable.radioStatus();save(dir,"receivers-unknown",unavailable.ui);
     Harness empty;empty.ui.setSnapshot(roster(0));empty.radioStatus();save(dir,"receivers-none",empty.ui);
     s=Snapshot{};s.role=Role::Rx;picture(dir,"rx-home",s);s.outcome=Outcome::Submitted;strcpy(s.lastAction,"Next");picture(dir,"rx-submitted",s);

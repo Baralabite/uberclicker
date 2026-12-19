@@ -1,6 +1,7 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { desktop, mobile, nativeCue } from "./native";
 import { newEndpoint, validateEndpoint, type Endpoint } from "./osc";
+import { bitfocusOscAddresses } from "../../contracts/keyed-osc";
 import "./cue-settings.css";
 
 const key = "clikka_cue_settings_v1";
@@ -69,7 +70,7 @@ function endpointFields(endpoint: Endpoint) {
       <label>Value<input aria-label="Next value" name="nextValue" maxlength="128" autocapitalize="off"></label>
       <label>Previous address<input name="previous" maxlength="64" autocapitalize="off"></label>
       <label>Value<input aria-label="Previous value" name="previousValue" maxlength="128" autocapitalize="off"></label>
-    </div>`;
+    </div><button type="button" class="bitfocus-preset">Use Bitfocus Companion</button>`;
   const field = (name: string) => group.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
   field("host").value = endpoint.host;
   field("port").value = String(endpoint.port);
@@ -77,6 +78,12 @@ function endpointFields(endpoint: Endpoint) {
     field(cue).value = endpoint[cue].address;
     field(cue + "Value").value = endpoint[cue].argument;
   }
+  group.querySelector<HTMLButtonElement>(".bitfocus-preset")!.onclick = () => {
+    for (const cue of ["next", "previous"] as const) {
+      field(cue).value = bitfocusOscAddresses[cue];
+      field(cue + "Value").value = "1";
+    }
+  };
   return group;
 }
 
@@ -105,7 +112,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
       <div class="osc-options" hidden>
         <p class="hint">Send directly over UDP without pairing.</p>
         <div class="osc-endpoints"></div>
-        <p class="hint">Values can be integers (1), decimals (1.0) or text. Leave blank for no argument. For identified Clikka cues, use /clikka/next and /clikka/previous with value 1.</p>
+        <p class="hint">Use Bitfocus Companion to send keyed Next and Previous cues with your remote name and ID. Other OSC values can be integers (1), decimals (1.0) or text. Leave blank for no argument.</p>
         <button class="add-endpoint" type="button">+ Add endpoint</button>
       </div>
       <div class="appearance-heading"><h3>Appearance</h3><button type="button" class="reset">Reset colours</button></div>
@@ -114,6 +121,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
         <div class="cue-preview" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M12 8 52 32 12 56Z"/></svg><svg viewBox="0 0 64 64"><path d="M52 8 12 32 52 56Z"/></svg></div>
       </div>
       <label class="alpha-control"><span>Foreground opacity <span class="colour-value"></span></span><input type="range" aria-label="Foreground opacity" name="opacity" min="0" max="100"></label>
+      ${mobile || desktop ? '<button type="button" data-app-updates>Check for updates</button>' : ""}
     </div>
     <p class="settings-error" role="alert"></p>
   </form>`;
@@ -130,7 +138,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
     const list = groups();
     list.forEach((group, i) => {
       group.querySelector("legend")!.textContent = list.length === 1 ? "Endpoint" : `Endpoint ${i + 1}`;
-      const remove = group.querySelector("button")!;
+      const remove = group.querySelector<HTMLButtonElement>(".remove-endpoint")!;
       remove.hidden = list.length === 1;
       remove.onclick = () => { group.remove(); error.textContent = ""; numberEndpoints(); };
     });

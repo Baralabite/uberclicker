@@ -4,7 +4,7 @@ import { createServer, createConnection } from "node:net";
 import { createSocket } from "node:dgram";
 import { once } from "node:events";
 import { batteryForSender, listenBatteries, SignIn, type BatteryReading, type Listener } from "../src/cloud.js";
-import { decoder, identifiedCue, listen, type NetworkConfig } from "../src/network.js";
+import { decoder, identifiedCue, keyedCue, listen, type NetworkConfig } from "../src/network.js";
 
 const config: NetworkConfig = {
   source: "osc", port: 8000, group: "", sender: "127.0.0.1",
@@ -68,6 +68,54 @@ test("identified OSC carries the originating remote ID and name on the same cue"
   assert.equal(identifiedCue(bytes.subarray(0, -1)), undefined);
   assert.equal(identifiedCue(Buffer.concat([bytes, Buffer.alloc(4)])), undefined);
 });
+
+for (const source of ["companion", "osc"] as const) {
+  test(`keyed OSC suppresses duplicate and conflicting cues in ${source} mode`, { timeout: 3000 }, async (t) => {
+    const probe = createSocket("udp4");
+    probe.bind(0, "127.0.0.1");
+    await once(probe, "listening");
+    const { port } = probe.address();
+    probe.close();
+    await once(probe, "close");
+
+    const next = (key: string) => Buffer.from("/clikka/next/key\0\0\0\0,s\0\0" + key + "\0\0");
+    const previous = (key: string) => Buffer.from("/clikka/previous/key\0\0\0\0,s\0\0" + key + "\0\0");
+    const key = "aabbccddeeff:83af291b:00000412";
+    const other = "aabbccddeeff:83af291b:00000413";
+    const identity = { transmitterId: "aabbccddeeff", transmitterName: "M5 one" };
+    const identified = Buffer.from("/clikka/next/key\0\0\0\0,sss\0\0\0\0" + key + "\0\0aabbccddeeff\0\0\0\0M5 one\0\0");
+    assert.deepEqual(keyedCue(next(key)), { address: "/clikka/next/key", key });
+    assert.deepEqual(keyedCue(identified), { address: "/clikka/next/key", key, identity });
+    assert.equal(keyedCue(identified.subarray(0, -1)), undefined);
+    assert.equal(keyedCue(Buffer.concat([identified, Buffer.alloc(4)])), undefined);
+    assert.equal(keyedCue(next(key).subarray(0, -1)), undefined);
+    assert.equal(keyedCue(Buffer.concat([next(key), Buffer.alloc(4)])), undefined);
+    const decode = decoder({ ...config, nextAddress: "/clikka/next/key" });
+    assert.equal(decode(Buffer.from("/clikka/next/key\0\0\0\0,i\0\0\0\0\0\x01")), undefined);
+
+    const received: string[] = [];
+    const identities: unknown[] = [];
+    const ready = Promise.withResolvers<void>();
+    const done = Promise.withResolvers<void>();
+    const stop = listen({ ...config, source, port, sender: "", nextAddress: "/clikka/next", previousAddress: "/clikka/previous" }, (cue, _ip, identity) => {
+      received.push(cue);
+      identities.push(identity);
+      if (cue === "previous") done.resolve();
+      return true;
+    }, (ok, message) => ok ? ready.resolve() : ready.reject(Error(message)));
+    t.after(stop);
+    await ready.promise;
+    const first = createSocket("udp4");
+    const second = createSocket("udp4");
+    t.after(() => { first.close(); second.close(); });
+    for (const [socket, message] of [[first, identified], [second, next(key)], [second, previous(key)], [first, previous(other)]] as const) {
+      await new Promise<void>((resolve, reject) => socket.send(message, port, "127.0.0.1", error => error ? reject(error) : resolve()));
+    }
+    await done.promise;
+    assert.deepEqual(received, ["next", "previous"]);
+    assert.deepEqual(identities, [identity, undefined]);
+  });
+}
 
 test("UDP preserves bytes, whitespace and repeated inputs", () => {
   const decode = decoder({ ...config, source: "udp", next: "次 " });

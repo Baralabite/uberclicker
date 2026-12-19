@@ -1,8 +1,14 @@
 package org.clikka.app;
 
 import android.graphics.Color;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
 import android.util.Patterns;
 import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.install.model.UpdateAvailability;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -13,6 +19,43 @@ import java.net.InetAddress;
 
 @CapacitorPlugin(name = "ClikkaCue")
 public class ClikkaCue extends Plugin {
+    @PluginMethod
+    public void checkPlayUpdate(PluginCall call) {
+        AppUpdateManagerFactory.create(getContext()).getAppUpdateInfo()
+            .addOnSuccessListener(info -> {
+                int availability = info.updateAvailability();
+                JSObject result = new JSObject();
+                if (availability == UpdateAvailability.UPDATE_AVAILABLE ||
+                    availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                    result.put("available", true);
+                    result.put("versionCode", info.availableVersionCode());
+                } else if (availability == UpdateAvailability.UPDATE_NOT_AVAILABLE) {
+                    result.put("available", false);
+                } else {
+                    call.reject("Google Play update status unavailable");
+                    return;
+                }
+                call.resolve(result);
+            })
+            .addOnFailureListener(error -> call.reject("Google Play update status unavailable", error));
+    }
+
+    @PluginMethod
+    public void openAppStore(PluginCall call) {
+        try {
+            try {
+                getActivity().startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("market://details?id=com.uberclicker.app")));
+            } catch (ActivityNotFoundException error) {
+                getActivity().startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=com.uberclicker.app")));
+            }
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not open Google Play", error);
+        }
+    }
+
     @PluginMethod
     public void setBackground(PluginCall call) {
         String colour = call.getString("colour", "");

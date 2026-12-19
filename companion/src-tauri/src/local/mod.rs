@@ -349,7 +349,18 @@ mod tests {
             409
         );
         let udp = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let update = json!({"room":"local","settings":{"previous":{"keyboard":{"enabled":false}},"next":{"keyboard":{"enabled":false},"osc":{"enabled":true,"port":udp.local_addr().unwrap().port()}},"proclaim":{"password":"private-value"}}});
+        for name in ["proPresenter", "proclaim"] {
+            let removed = json!({"room":"local","settings":{(name):{"enabled":true}}});
+            assert_eq!(
+                post("v1/update_channel", removed)
+                    .send()
+                    .await
+                    .unwrap()
+                    .status(),
+                409
+            );
+        }
+        let update = json!({"room":"local","settings":{"previous":{"keyboard":{"enabled":false}},"next":{"keyboard":{"enabled":false},"osc":{"enabled":true,"port":udp.local_addr().unwrap().port()}}}});
         assert_eq!(
             post("v1/update_channel", update.clone())
                 .send()
@@ -365,7 +376,8 @@ mod tests {
             .text()
             .await
             .unwrap();
-        assert!(!view.contains("private-value"));
+        assert!(!view.contains("proPresenter"));
+        assert!(!view.contains("proclaim"));
         let arm = rpc("set_output", json!({"room":"local","enabled":true}))
             .send()
             .await

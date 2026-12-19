@@ -7,8 +7,6 @@ mod firmware;
 mod local;
 mod model;
 mod output;
-mod propresenter;
-mod proclaim;
 mod relay;
 mod serial;
 mod storage;
@@ -49,7 +47,6 @@ impl Shared {
             return Err("Wait for a Cloud or USB connection before enabling output".into());
         }
         if armed
-            && !self.settings.pro_presenter.enabled
             && (self.settings.previous.keyboard.enabled || self.settings.next.keyboard.enabled)
         {
             enigo::Enigo::new(&enigo::Settings::default()).map_err(|error| {
@@ -189,6 +186,8 @@ fn change_autostart<R: tauri::Runtime>(enabled: bool, app: &tauri::AppHandle<R>)
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.show();
@@ -205,7 +204,7 @@ pub fn run() {
                 eprintln!("Could not migrate Companion storage: {error}");
             }
             let path = config.join("settings.json");
-            let (settings, legacy_was_testing) = fs::read(&path)
+            let (settings, legacy_requires_enable) = fs::read(&path)
                 .ok()
                 .and_then(|bytes| Settings::from_saved(&bytes).ok())
                 .filter(|(s, _)| s.validate().is_ok())
@@ -214,7 +213,7 @@ pub fn run() {
             app.manage(channels::Channels::load(
                 path.parent().unwrap().join("channels"),
                 &settings,
-                legacy_was_testing,
+                legacy_requires_enable,
                 credentials.as_ref().ok().cloned().flatten(),
             ));
             let status = Status {
@@ -308,7 +307,6 @@ pub fn run() {
             account::account_request,
             account::account_open_external,
             view,
-            propresenter::propresenter_presentations,
             set_output_on_startup,
             autostart_enabled,
             set_start_on_boot,

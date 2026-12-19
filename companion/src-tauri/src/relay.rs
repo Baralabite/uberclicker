@@ -22,14 +22,14 @@ pub(crate) struct Job {
     button: &'static str,
     transmitter_id: String,
     transmitter_name: String,
+    press_key: String,
     mapping: Mapping,
-    pro_presenter: Option<(crate::propresenter::Config, String, String)>,
     reply: oneshot::Sender<(&'static str, String)>,
 }
 impl Job {
     fn keyboard_target(&self) -> Option<&str> {
         let keyboard = &self.mapping.keyboard;
-        if self.pro_presenter.is_some() || !keyboard.enabled {
+        if !keyboard.enabled {
             None
         } else if keyboard.application.is_empty() {
             Some("focused application")
@@ -44,6 +44,7 @@ fn prepare_cue(
     button: &str,
     transmitter: &str,
     transmitter_name: &str,
+    press_key: &str,
     deadline: Option<Instant>,
     reply: oneshot::Sender<(&'static str, String)>,
 ) -> Option<Job> {
@@ -66,13 +67,6 @@ fn prepare_cue(
     } else {
         state.settings.next.clone()
     };
-    let pro_presenter = state.settings.pro_presenter.enabled.then(|| {
-        (
-            state.settings.pro_presenter.clone(),
-            transmitter.into(),
-            button.into(),
-        )
-    });
     let button = if button == "previous" {
         "previous"
     } else {
@@ -84,16 +78,13 @@ fn prepare_cue(
         button,
         transmitter_id: transmitter.into(),
         transmitter_name: transmitter_name.into(),
+        press_key: press_key.into(),
         mapping,
-        pro_presenter,
         reply,
     })
 }
 
 fn describe(job: &Job, settings: &crate::model::Settings) -> String {
-    if job.pro_presenter.is_some() {
-        return format!("{} to ProPresenter", job.button);
-    }
     let mut actions = Vec::new();
     if let Some(target) = job.keyboard_target() {
         let keyboard = &job.mapping.keyboard;
@@ -118,9 +109,14 @@ fn describe(job: &Job, settings: &crate::model::Settings) -> String {
     }
     let osc = &job.mapping.osc;
     if osc.enabled {
+        let value = if crate::output::is_keyed_osc(&osc.address) {
+            job.press_key.clone()
+        } else {
+            osc.value.to_string()
+        };
         actions.push(format!(
             "OSC {} {} to {}:{}",
-            osc.address, osc.value, osc.host, osc.port
+            osc.address, value, osc.host, osc.port
         ));
     }
     if settings.bitfocus.enabled {
@@ -128,9 +124,6 @@ fn describe(job: &Job, settings: &crate::model::Settings) -> String {
             "Bitfocus to {}:{}",
             settings.bitfocus.host, settings.bitfocus.port
         ));
-    }
-    if settings.proclaim.enabled {
-        actions.push(format!("{} to Proclaim", job.button));
     }
     if actions.is_empty() {
         return "No output mapped".into();
@@ -233,7 +226,7 @@ pub(crate) fn dispatch_from(
     };
     let outcome = sender.subscribe();
     let (reply, done) = oneshot::channel();
-    let Some(job) = prepare_cue(&mut s, button, transmitter, name, deadline, reply) else {
+    let Some(job) = prepare_cue(&mut s, button, transmitter, name, key, deadline, reply) else {
         row.action = "Rejected".into();
         s.status.last_event = row.action.clone();
         s.history.push(row);
@@ -284,17 +277,6 @@ pub(crate) fn output_thread(shared: Arc<Mutex<Shared>>) -> mpsc::SyncSender<Job>
                 let _ = job.reply.send(("rejected", String::new()));
                 continue;
             }
-            if let Some((config, transmitter, button)) = job.pro_presenter {
-                let (outcome, error) =
-                    crate::propresenter::send(&config, &transmitter, &button, job.deadline);
-                if outcome == "unknown" {
-                    state.status.armed = false;
-                    state.settings.enabled = false;
-                    state.epoch += 1;
-                }
-                let _ = job.reply.send((outcome, error));
-                continue;
-            }
             if job.mapping.keyboard.enabled
                 && job.mapping.keyboard.application.is_empty()
                 && keyboard.is_none()
@@ -316,7 +298,7 @@ pub(crate) fn output_thread(shared: Arc<Mutex<Shared>>) -> mpsc::SyncSender<Job>
                 continue;
             }
             let result = (|| {
-                crate::output::send_before(&job.mapping, &mut keyboard, job.deadline)?;
+                crate::output::send_before(&job.mapping, &mut keyboard, job.deadline, &job.press_key)?;
                 if state.settings.bitfocus.enabled {
                     if Instant::now() >= job.deadline {
                         return Err("Click expired before Bitfocus output".into());
@@ -324,12 +306,10 @@ pub(crate) fn output_thread(shared: Arc<Mutex<Shared>>) -> mpsc::SyncSender<Job>
                     crate::output::send_bitfocus(
                         &state.settings.bitfocus,
                         job.button,
+                        &job.press_key,
                         &job.transmitter_id,
                         &job.transmitter_name,
                     )?;
-                }
-                if state.settings.proclaim.enabled {
-                    crate::proclaim::send(&state.settings.proclaim, job.button, job.deadline)?;
                 }
                 Ok(())
             })();
@@ -531,6 +511,7 @@ mod tests {
         settings.enabled = true;
         settings.next.keyboard.enabled = false;
         settings.next.osc.enabled = true;
+        settings.next.osc.address = "/clikka/next/key".into();
         settings.next.osc.port = listener.local_addr().unwrap().port();
         let shared = Arc::new(Mutex::new(Shared {
             settings,
@@ -569,7 +550,7 @@ mod tests {
             assert_eq!(rows.len(), seq * 2);
             assert_eq!(rows[0].result, "duplicate");
             assert_eq!(rows[1].result, "submitted");
-            assert!(rows[1].action.starts_with("OSC /next"));
+            assert!(rows[1].action.starts_with("OSC /clikka/next/key"));
             assert_eq!(rows[0].idempotency_key, rows[1].idempotency_key);
             assert_ne!(rows[0].method, rows[1].method);
             assert_eq!(rows[0].transmitter_name, "Stage A");
@@ -579,8 +560,11 @@ mod tests {
             assert!(cue.received_at > 0);
         }
         let mut data = [0; 128];
-        assert!(listener.recv(&mut data).is_ok());
-        assert!(listener.recv(&mut data).is_ok());
+        for seq in 1..=2 {
+            let n = listener.recv(&mut data).unwrap();
+            let expected = format!("/clikka/next/key\0\0\0\0,s\0\0aabbccddeeff:12345678:{seq:08x}\0\0");
+            assert_eq!(&data[..n], expected.as_bytes());
+        }
         assert!(listener.recv(&mut data).is_err());
     }
 
@@ -661,8 +645,8 @@ mod tests {
                 button: "next",
                 transmitter_id: String::new(),
                 transmitter_name: String::new(),
+                press_key: String::new(),
                 mapping: settings.next,
-                pro_presenter: None,
                 reply,
             })
             .unwrap();
@@ -699,8 +683,8 @@ mod tests {
             button: "next",
             transmitter_id: String::new(),
             transmitter_name: String::new(),
+            press_key: String::new(),
             mapping: settings.next,
-            pro_presenter: None,
             reply,
         };
         assert_eq!(job.keyboard_target(), Some(target));
@@ -746,8 +730,8 @@ mod tests {
                 button: "next",
                 transmitter_id: String::new(),
                 transmitter_name: String::new(),
+                press_key: String::new(),
                 mapping: settings.next,
-                pro_presenter: None,
                 reply,
             })
             .unwrap();
@@ -788,8 +772,8 @@ mod tests {
                         button: "next",
                         transmitter_id: String::new(),
                         transmitter_name: String::new(),
+                        press_key: String::new(),
                         mapping: settings.next.clone(),
-                        pro_presenter: None,
                         reply,
                     })
                     .unwrap();
@@ -803,7 +787,7 @@ mod tests {
                     let length = listener.recv(&mut bytes).unwrap();
                     assert_eq!(
                         &bytes[..length],
-                        crate::output::osc_packet(&settings.next.osc)
+                        crate::output::osc_packet(&settings.next.osc, "")
                     );
                 } else {
                     assert_eq!(
@@ -836,81 +820,44 @@ mod tests {
             startup_pending: false,
         }));
         let output = output_thread(shared.clone());
-        for (_sequence, button, transmitter_id, transmitter_name, address) in [
+        for (button, transmitter_id, transmitter_name, relay_id, press_key, expected) in [
             (
-                1,
                 "next",
                 "",
                 "",
-                b"/clikka/next\0\0\0\0,i\0\0\0\0\0\x01".as_slice(),
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1",
+                None,
+                b"/clikka/next/key\0\0\0\0,s\0\0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1\0\0".as_slice(),
             ),
             (
-                2,
                 "previous",
                 "aabbccddeeff",
                 "M5 one",
-                b"/clikka/previous\0\0\0\0,iss\0\0\0\0\0\0\0\x01aabbccddeeff\0\0\0\0M5 one\0\0"
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:2",
+                Some("aabbccddeeff:83af291b:00000412"),
+                b"/clikka/previous/key\0\0\0\0,sss\0\0\0\0aabbccddeeff:83af291b:00000412\0\0aabbccddeeff\0\0\0\0M5 one\0\0"
                     .as_slice(),
             ),
         ] {
-            let (reply, done) = oneshot::channel();
             let deadline = Instant::now() + Duration::from_millis(750);
-            let job = prepare_cue(
-                &mut shared.lock().unwrap(),
-                button,
-                transmitter_id,
-                transmitter_name,
+            let message = json!({
+                "button": button,
+                "transmitterId": transmitter_id,
+                "transmitterName": transmitter_name,
+                "idempotencyKey": press_key.unwrap_or(relay_id),
+            });
+            let mut outcome = dispatch(
+                &shared,
+                &output,
+                &message,
+                Some(relay_id),
                 Some(deadline),
-                reply,
+                None,
             );
-            output.send(job.unwrap()).unwrap();
-            assert_eq!(done.await.unwrap().0, "submitted");
-            let mut bytes = [0; 64];
+            assert_eq!(*outcome.wait_for(|status| *status != "pending").await.unwrap(), "submitted");
+            let mut bytes = [0; 204];
             let length = listener.recv(&mut bytes).unwrap();
-            assert_eq!(&bytes[..length], address);
+            assert_eq!(&bytes[..length], expected);
         }
-    }
-    #[tokio::test]
-    async fn restricted_clicks_never_fall_back_to_keyboard_or_osc() {
-        let listener = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
-        let mut settings = Settings::default();
-        settings.pro_presenter.enabled = true;
-        settings.next.osc.enabled = true;
-        settings.next.osc.port = listener.local_addr().unwrap().port();
-        settings.bitfocus.enabled = true;
-        settings.bitfocus.port = listener.local_addr().unwrap().port();
-        let shared = Arc::new(Mutex::new(Shared {
-            settings: settings.clone(),
-            status: Status {
-                armed: true,
-                ..Default::default()
-            },
-            epoch: 0,
-            history: Default::default(),
-            startup_pending: false,
-        }));
-        let output = output_thread(shared.clone());
-        let (reply, done) = oneshot::channel();
-        output
-            .send(Job {
-                epoch: 0,
-                deadline: Instant::now() + Duration::from_millis(750),
-                button: "next",
-                transmitter_id: String::new(),
-                transmitter_name: String::new(),
-                mapping: settings.next,
-                pro_presenter: Some((settings.pro_presenter, "aabbccddeeff".into(), "next".into())),
-                reply,
-            })
-            .unwrap();
-        let (outcome, error) = done.await.unwrap();
-        assert_eq!(outcome, "rejected");
-        assert!(error.contains("no assigned"));
-        assert!(shared.lock().unwrap().status.armed);
-        assert_eq!(
-            listener.recv(&mut [0; 64]).unwrap_err().kind(),
-            std::io::ErrorKind::WouldBlock
-        );
     }
 }

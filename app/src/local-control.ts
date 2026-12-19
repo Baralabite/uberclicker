@@ -59,7 +59,7 @@ export async function deviceCommand(action: "read" | "apply" | "update", args: R
     }
     const safe = structuredClone(session.status);
     if (safe?.cloud) delete safe.cloud.pairingCode;
-    return { status: safe, config: session.config };
+    return { status: safe, config: session.config, removedLegacyActions: session.removedLegacyActions || undefined };
   } finally {
     try { if (session.session) await session.cancel(); }
     finally { await transport.disconnect(); }

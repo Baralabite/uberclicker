@@ -120,7 +120,7 @@ struct Job {
   size_t size;
   uint32_t address;
   uint16_t port;
-  bool tcp, http;
+  bool tcp;
   uint32_t at, generation;
   Ticket ticket;
 };
@@ -427,7 +427,7 @@ static void networkTask(void *) {
         continue;
       }
       auto sent = slot.sender.poll(job.tcp, job.address, job.port, job.bytes, job.size, current,
-                                   &job, job.http);
+                                   &job);
       if (sent == socket_output::Result::Pending) {
         pending = true;
         continue;
@@ -612,8 +612,7 @@ void configureEndpoints(JsonObjectConst profile) {
       const char *host = action["host"] | "";
       IPAddress ip;
       bool network =
-          action["type"] == "osc_udp" || action["type"] == "udp" || action["type"] == "tcp" ||
-          action["type"] == "propresenter";
+          action["type"] == "osc_udp" || action["type"] == "udp" || action["type"] == "tcp";
       if (!network || action["enabled"] != true || !host[0] || ip.fromString(host)) {
         continue;
       }
@@ -719,7 +718,6 @@ void poll() {
 bool takeResult(Result &result) {
   return sequence.takeResult(result);
 }
-static char eventSourceId[13];
 Result submit(JsonObjectConst profile, const radio_broadcast::Packet &packet,
               bool (*lora)(const radio_broadcast::Packet &), bool (*radioReady)()) {
   if (paused) {
@@ -731,7 +729,6 @@ Result submit(JsonObjectConst profile, const radio_broadcast::Packet &packet,
   canBroadcast = radioReady;
   eventPacket = packet;
   const bool next = packet.direction == radio_broadcast::Next;
-  snprintf(eventSourceId, sizeof(eventSourceId), "%012llx", (unsigned long long)packet.id);
   if (!eventPacket.name[0]) {
     strlcpy(eventPacket.name, profile["name"] | "Clicker", sizeof(eventPacket.name));
   }
@@ -787,8 +784,7 @@ static Result submitNetwork(JsonObjectConst action, const char *output, Ticket t
     return Result::Rejected;
   }
   Job job{};
-  job.http = !strcmp(output, "propresenter");
-  job.tcp = job.http || !strcmp(output, "tcp");
+  job.tcp = !strcmp(output, "tcp");
   const char *host = action["host"] | "";
   job.port = action["port"] | 0;
   IPAddress address;
@@ -798,14 +794,7 @@ static Result submitNetwork(JsonObjectConst action, const char *output, Ticket t
   if (!strcmp(output, "osc_udp")) {
     const char *address = action["osc"] | "";
     int value = action["midi"]["value"] | 0;
-    if (value == 1 && (!strcmp(address, "/clikka/next") || !strcmp(address, "/clikka/previous"))) {
-      job.size = output_codec::remoteOsc(address, eventSourceId, eventPacket.name, job.bytes, sizeof(job.bytes));
-    } else {
-      job.size = output_codec::osc(address, value, job.bytes, sizeof(job.bytes));
-    }
-  } else if (job.http) {
-    job.size = output_codec::propresenter(eventPacket.direction == radio_broadcast::Next, host,
-                                         job.port, job.bytes, sizeof(job.bytes));
+    job.size = output_codec::cueOsc(address, value, eventPacket, job.bytes, sizeof(job.bytes));
   } else if (job.tcp || !strcmp(output, "udp")) {
     job.size = output_codec::raw(action["payload"] | "", job.tcp, job.bytes, sizeof(job.bytes));
   }

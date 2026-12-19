@@ -44,6 +44,23 @@ else process.exit(1);
     const archive = path.join(roleSource, 'thinknode-m5-rx.zip');
     execFileSync('zip', ['-q', archive, 'manifest.json', ...manifest.images.map(i => i.file)], { cwd: staging });
     roleRelease.assets = [{ name: 'thinknode-m5-rx.zip', state: 'uploaded', digest: 'sha256:' + await sha256(await readFile(archive)) }];
+    const tbeamStaging = path.join(temporary, 'tbeam');
+    await mkdir(tbeamStaging);
+    const tbeamImages = [];
+    for (const image of manifest.images) {
+      const data = new Uint8Array(await readFile(path.join(roleSource, image.file)));
+      if (image.file === 'firmware.bin') {
+        data.fill(0, 80, 112);
+        data.set(new TextEncoder().encode('ClikkaTBeam'), 80);
+      }
+      await writeFile(path.join(tbeamStaging, image.file), data);
+      tbeamImages.push({ ...image, sha256: await sha256(data) });
+    }
+    const tbeam = { ...manifest, board: 'tbeam_supreme_sx1262', flashSize: 8388608, firmwareRole: 'rx', images: tbeamImages };
+    await writeFile(path.join(tbeamStaging, 'manifest.json'), JSON.stringify(tbeam));
+    const tbeamArchive = path.join(roleSource, 'tbeam-supreme-rx.zip');
+    execFileSync('zip', ['-q', tbeamArchive, 'manifest.json', ...tbeamImages.map(i => i.file)], { cwd: tbeamStaging });
+    roleRelease.assets.push({ name: 'tbeam-supreme-rx.zip', state: 'uploaded', digest: 'sha256:' + await sha256(await readFile(tbeamArchive)) });
     await writeFile(path.join(temporary, 'list.json'), JSON.stringify(releases));
     const destination = path.join(temporary, 'mirror');
     const script = fileURLToPath(new URL('../mirror-releases.mjs', import.meta.url));
@@ -53,6 +70,9 @@ else process.exit(1);
     assert.deepEqual(index.releases.filter(r => !r.firmwareRole).map(r => r.version), ['0.1.0-test.5', '0.1.0-test.4', '0.1.0-test.3', '0.1.0-test.2', '0.1.0-test.1']);
     assert.equal(index.releases.filter(r => r.firmwareRole === 'rx').length, 1);
     const feed = JSON.parse(await readFile(path.join(destination, 'ota.json')));
+    assert.deepEqual(JSON.parse(await readFile(path.join(destination, 'ota-tbeam.json'))), tbeam);
+    assert.equal(JSON.parse(await readFile(path.join(destination, 'ota-rx.json'))).firmwareRole, 'rx');
+    assert.deepEqual(JSON.parse(await readFile(path.join(destination, 'ota-tx.json'))), {});
     assert.equal(feed.version, '0.1.0-test.2'); // Newer unsigned, incompatible schema and single-slot releases cannot replace an OTA candidate.
     assert.deepEqual(feed, JSON.parse(await readFile(path.join(temporary, 'v0.1.0-test.2/manifest.json'))));
     for (const entry of index.releases) {

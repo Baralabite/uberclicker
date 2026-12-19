@@ -4,11 +4,11 @@
 
 Each TX and RX stores its own profiles, output destinations, mappings and Wi-Fi settings. Connect directly to the device you want to edit.
 
-Connect a USB data cable and select the device in [Clikka Companion](https://clikka.org/#downloads). Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Only an active settings edit pauses cues; Apply or Cancel resumes them. USB serial setup works while a Bluetooth keyboard/MIDI host is connected.
+Connect a USB data cable and select the device in [Clikka Companion](https://clikka.org/#downloads). Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Cues keep running while you edit and pause briefly when you apply changes. USB serial setup works while a Bluetooth keyboard/MIDI host is connected.
 
 **Bluetooth configuration is disabled on both TX and RX.** To pair a computer for keyboard/MIDI output, press and release both buttons, select **Bluetooth pairing**, choose the device name shown on screen (for example **Clikka RX: John Board**) in the host OS, and enter the displayed passkey. Exit pairing before testing clicks. Opening serial configuration does not enable Bluetooth pairing.
 
-Select an action row to edit it, or choose **Edit settings** for profiles, radio and Wi-Fi. Use **Apply changes** to save the staged settings. Cancel discards changes. If Apply times out, reread settings before retrying. An edit expires after two minutes without applicable activity. Both buttons open the menu; B1 moves and B2 selects.
+Edit the device name, Wi-Fi, button actions and LoRa settings directly in **Configuration**. **Apply changes** saves your edits to the device. **Cancel** discards them. If saving times out, use **Refresh** to check the device before trying again. Both buttons open the menu. B1 moves and B2 selects.
 
 A new or factory-reset device uses the last four uppercase hex digits of its Bluetooth MAC as its default device name, such as **0A8F**. Saved device names are preserved. BLE advertises **Clikka TX: John Board** or **Clikka RX: John Board**, using the device name; the default therefore advertises **Clikka TX: 0A8F** or **Clikka RX: 0A8F**. Applying a device rename updates advertising without disconnecting the output host. Legacy scan responses allow 29 UTF-8 bytes of name, so longer names are shortened without splitting a character.
 
@@ -39,7 +39,7 @@ The exchange expires after two minutes. **Check RX** means the TX did not receiv
 
 USB setup lets multiple transmitters intentionally share one group key. It also works with earlier authenticated firmware that lacks direct pairing. Unsigned v1 broadcasts remain incompatible.
 
-1. Connect the TX over trusted USB. In **Devices → Edit settings → Radio settings**, choose a preset and **Set group key**.
+1. Connect the TX over trusted USB. In **Devices → Configuration → LoRa preset**, choose a preset and **Set group key**.
 2. Select **Generate key**, then **Copy key** before **Apply changes**. Keep a private copy in a password manager if you want to add receivers later. Companion cannot read a saved key back.
 3. Connect each RX in turn. Choose the same preset and **Set group key**, paste the same key and apply. Repeat for any additional TXs in the group. Clear your clipboard when finished.
 4. Wait for the TX name on each RX before testing a click. All receivers listening to that TX can act on a single broadcast.
@@ -50,7 +50,7 @@ USB setup lets multiple transmitters intentionally share one group key. It also 
 
 **All paired transmitters on the receiver’s radio preset can trigger the same Previous and Next actions.** Leave the receiver on its home screen. It accepts clicks from any of them without switching. This also applies to transmitters that share a USB group key. When upgrading from single-TX selection, check that you trust every member of the group.
 
-Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Companion, open **Devices → Edit settings → Radio settings** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
+Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Companion, open **Devices → Configuration → LoRa preset** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
 
 Discovery is automatic. Each TX announces its name and ID about every 10–12 seconds. Wait for each name and a fresh signal before testing. The first packet from each TX after discovery, a restart, a preset change or 45 seconds of silence establishes its baseline without emitting a cue. The other transmitters can keep sending clicks.
 
@@ -64,19 +64,17 @@ HMAC authenticates discovery and clicks. Names, IDs and clicks remain visible ov
 
 ## Outputs
 
-Each profile has **Previous button** and **Next button** action tables. Choose an action type and select **Add action**: LoRa TX, keyboard, [USB to Companion](redundant-clicks.md), BLE MIDI, OSC, UDP, TCP, ProPresenter or Cloud TX. Each click can run up to eight actions. The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. A busy output does not delay the others. For rapid LoRa clicks, use Balanced. Long Range can keep the radio busy for more than 200 ms. Duplicate an OSC action and change its host/port to send the same click to another destination. Tap an action to change its settings, disable it or remove it. For Cloud TX, enable a Cloud action and Wi-Fi, then enter the code displayed on the clicker in Companion’s Cloud page. See [Cloud setup](cloud.md).
+Each profile has **Previous button** and **Next button** action lists. Choose an output from **Add action** for the button you want to configure. Available outputs include LoRa TX, keyboard, [USB to Companion](redundant-clicks.md), BLE MIDI, OSC, Bitfocus Companion, UDP, TCP or Cloud TX. The Bitfocus Companion preset sends keyed OSC cues to the configured destination. Each click can run up to eight actions. The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. A busy output does not delay the others. For rapid LoRa clicks, use Balanced. Long Range can keep the radio busy for more than 200 ms. Duplicate an OSC action and change its host/port to send the same click to another destination. Use the checkbox to enable or disable an action. Select an action name to edit its settings. For Cloud TX, enable a Cloud action and Wi-Fi, then enter the code displayed on the clicker in Companion’s Cloud page. See [Cloud setup](cloud.md).
 
 On TX, open the two-button menu and select **Cloud pairing** to show the current code, connection status or account-linked state. B1 retries the connection when prompted. B2 returns to the menu and both buttons return home.
 
-For direct ProPresenter control, add ProPresenter to both button action lists, set the host and API port from ProPresenter’s Network settings, and configure a Wi-Fi network. See [ProPresenter direct](outputs.md#propresenter-direct).
+Add **LoRa TX** to broadcast that event; remove it for local-only clicks. RX runs its own actions when it accepts a click from any paired TX. Wi-Fi settings and destinations belong to each device independently. Saved single-output settings migrate automatically, retaining inactive local mappings as disabled actions on LoRa-only transmitters. Update the app and firmware together. Existing dedicated ProPresenter actions are removed when the updated firmware loads settings. On older firmware, applying settings from the updated app removes these actions.
 
-Add **LoRa TX** to broadcast that event; remove it for local-only clicks. RX runs its own actions when it accepts a click from any paired TX. Wi-Fi settings and destinations belong to each device independently. Saved single-output settings migrate automatically, retaining inactive local mappings as disabled actions on LoRa-only transmitters. Update the app and firmware together.
-
-In **Edit settings → Wi-Fi networks**, use **Add Wi-Fi network** for each network,
-enter its name and password, then apply. Remove any entries you no longer need.
-Choose **Keep** to preserve a saved password, **Replace** to change it, or **Clear**
-for an open network. Renaming a network requires Replace or Clear. Passwords are
-never displayed. The device tries the list in order, allowing 15 seconds per
+Under **Wi-Fi**, enter the network name and password. Use **Add network** for
+additional networks. Leave a password marked **Saved** blank to keep it, or type
+a new password to replace it. For an open network, select **No password**.
+If you rename a network, enter its password again or select **No password**.
+Select **Apply changes** to save. The device tries the list in order, allowing 15 seconds per
 network, and keeps trying until one connects. Removing all entries disables Wi-Fi
 joining. List size depends on the device's available settings storage. Update the
 app and firmware together; existing saved Wi-Fi credentials are preserved.

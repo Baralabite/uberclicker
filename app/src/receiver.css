@@ -33,21 +33,11 @@
 .cloud-receiver .modifiers label { display: flex; flex-direction: row; align-items: center; gap: 5px; font-size: 12px; }
 .cloud-receiver .destination { display: grid; grid-template-columns: minmax(0,1fr) 90px; gap: 12px; margin-top: 12px; }
 .cloud-receiver .osc-mapping-fields .destination:first-child { margin-top: 0; }
-.cloud-receiver #proclaim-fields label + label { margin-top: 12px; }
 .cloud-receiver #message { color: #8b342f; font-size: 14px; min-height: 20px; }
 @media (max-width: 600px) {
   .cloud-receiver .mappings { grid-template-columns: 1fr; }
   .cloud-receiver .section-heading { flex-wrap: wrap; }
 }
-
-.cloud-receiver .pp-assignment { margin: 18px 0; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-.cloud-receiver .pp-identity { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-.cloud-receiver .pp-presentations { min-height: 140px; margin-bottom: 8px; }
-@media (max-width: 600px) { .cloud-receiver .pp-identity { grid-template-columns: 1fr; } }
-
-.cloud-receiver .pp-name-rule { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; margin: 14px 0; }
-.cloud-receiver .pp-rule-remove { grid-column: 1 / -1; justify-self: start; }
-@media (max-width: 600px) { .cloud-receiver .pp-name-rule { grid-template-columns: 1fr; } }
 
 .cloud-receiver #mappings { padding-top: 16px; }
 .cloud-receiver #message:empty { display: none; }

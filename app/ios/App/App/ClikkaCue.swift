@@ -1,5 +1,7 @@
 import Capacitor
 import Darwin
+import UIKit
+import StoreKit
 
 class ClikkaViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
@@ -11,7 +13,33 @@ class ClikkaViewController: CAPBridgeViewController {
 class ClikkaCue: CAPPlugin, CAPBridgedPlugin {
     let identifier = "ClikkaCue"
     let jsName = "ClikkaCue"
-    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openAppStore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getStorefront", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func getStorefront(_ call: CAPPluginCall) {
+        Task {
+            if let storefront = await Storefront.current,
+               let country = Locale(identifier: "und_" + storefront.countryCode).regionCode,
+               country.count == 2 {
+                call.resolve(["country": country])
+            } else {
+                call.resolve()
+            }
+        }
+    }
+
+    @objc func openAppStore(_ call: CAPPluginCall) {
+        let url = URL(string: "https://apps.apple.com/app/id6829728537")!
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url) { success in
+                if success { call.resolve() }
+                else { call.reject("Could not open the App Store") }
+            }
+        }
+    }
 
     @objc func send(_ call: CAPPluginCall) {
         var destination = sockaddr_in()

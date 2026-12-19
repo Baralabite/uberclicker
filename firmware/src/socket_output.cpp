@@ -16,43 +16,13 @@ Result Sender::finish(Result result) {
     close(fd);
     fd = -1;
   }
-  received = 0;
-  written = false;
   return result;
 }
 
-Result Sender::httpResult() {
-  ssize_t count = recv(fd, status + received, sizeof(status) - received, MSG_DONTWAIT);
-  if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-    return Result::Pending;
-  }
-  if (count <= 0) {
-    return finish(Result::Unknown);
-  }
-  received += size_t(count);
-  if (received < sizeof(status)) {
-    return Result::Pending;
-  }
-  if ((!memcmp(status, "HTTP/1.1 ", 9) || !memcmp(status, "HTTP/1.0 ", 9)) &&
-      status[10] >= '0' && status[10] <= '9' && status[11] >= '0' && status[11] <= '9' &&
-      (status[12] == ' ' || status[12] == '\r')) {
-    if (status[9] == '2') {
-      return finish(Result::Sent);
-    }
-    if (status[9] == '4') {
-      return finish(Result::Rejected);
-    }
-  }
-  return finish(Result::Unknown);
-}
-
 Result Sender::poll(bool tcp, uint32_t address, uint16_t port, const uint8_t *bytes, size_t size,
-                    bool (*current)(void *), void *context, bool http) {
-  if (!size || size > 160 || !port || (http && !tcp) || !current(context)) {
-    return finish(written ? Result::Unknown : Result::Rejected);
-  }
-  if (written) {
-    return httpResult();
+                    bool (*current)(void *), void *context) {
+  if (!size || size > 160 || !port || !current(context)) {
+    return finish(Result::Rejected);
   }
   if (fd < 0) {
     fd = socket(AF_INET, tcp ? SOCK_STREAM : SOCK_DGRAM, 0);
@@ -96,10 +66,6 @@ Result Sender::poll(bool tcp, uint32_t address, uint16_t port, const uint8_t *by
   if (::send(fd, bytes, size, flags) != ssize_t(size)) {
     return finish(Result::Unknown);
   }
-  if (!http) {
-    return finish(Result::Sent);
-  }
-  written = true;
-  return Result::Pending;
+  return finish(Result::Sent);
 }
 } // namespace socket_output

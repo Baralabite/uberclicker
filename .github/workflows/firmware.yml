@@ -31,7 +31,7 @@ jobs:
         run: |
           python scripts/tests/test-package-release.py
           python scripts/tests/test-flash.py
-          node --test website/flash.test.mjs scripts/tests/mirror-releases.test.mjs
+          node --test website/flash.test.mjs website/ota.test.mjs scripts/tests/mirror-releases.test.mjs
           node website/check.mjs
           python firmware/tests/run_host.py
           c++ -std=c++17 -Wall -Wextra -Werror firmware/tests/config/framing.cpp -o /tmp/config-framing
@@ -62,11 +62,18 @@ jobs:
             python scripts/package-release.py --version "$VERSION" --role "$role" --output "artifacts/firmware-$role"
             node scripts/check-package.mjs "artifacts/firmware-$role"
           done
+          python scripts/package-release.py --version "$VERSION" --board tbeam_supreme_sx1262 --role rx --output artifacts/firmware-tbeam
+          node scripts/check-package.mjs artifacts/firmware-tbeam tbeam_supreme_sx1262
           python - <<'PY'
           import hashlib, pathlib, shutil
           output = pathlib.Path('artifacts/firmware')
-          for role in ['tx', 'rx']:
-              shutil.make_archive(str(output / ('thinknode-m5-' + role)), 'zip', 'artifacts/firmware-' + role)
+          shutil.copyfile(output / 'manifest.json', output / 'ota.json')
+          for role in ['tx', 'rx', 'tbeam']:
+              source = pathlib.Path('artifacts/firmware-' + role)
+              name = 'tbeam-supreme-rx' if role == 'tbeam' else 'thinknode-m5-' + role
+              shutil.make_archive(str(output / name), 'zip', source)
+              shutil.copyfile(source / 'firmware.bin', output / (name + '.bin'))
+              shutil.copyfile(source / 'manifest.json', output / ('ota-' + role + '.json'))
           (output / 'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in sorted(output.iterdir()) if p.name != 'SHA256SUMS'))
           PY
           firmware/tests/config/run.sh
@@ -82,6 +89,9 @@ jobs:
   release:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     needs: build
+    concurrency:
+      group: firmware-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -99,13 +109,13 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: |
           cat > notes.md <<'EOF'
-          Experimental ThinkNode M5 candidate. Device UI review and physical hardware acceptance remain required. No device flashing has been performed by CI. Not a stable or hardware-validated release.
+          Experimental ThinkNode M5 and T-Beam Supreme RX candidate. Device UI review and physical hardware acceptance remain required. No device flashing has been performed by CI. Not a stable or hardware-validated release.
 
           Download Companion from https://clikka.org/#downloads, select your device, open Flash and choose TX or RX. USB programming uses CH340 serial; native USB keyboard/MIDI is unverified. Preserve mode requires an identical partition layout; full erase destroys settings and credentials.
 
-          For command-line recovery with a fixed role, download thinknode-m5-tx.zip or thinknode-m5-rx.zip. Each archive includes its own exact flash images, manifest, checksums, source and licenses. Do not mix images between packages. Top-level binary assets and manifest.json are the configurable build used for OTA and command-line recovery.
+          For command-line recovery with a fixed role, download thinknode-m5-tx.zip, thinknode-m5-rx.zip, or tbeam-supreme-rx.zip. Each archive includes its own exact flash images, manifest, checksums, source and licenses. Do not mix images between packages. Top-level binary assets and manifest.json are the configurable build used for OTA and command-line recovery.
 
-          Opt-in OTA: after a one-time USB installation of the two-slot layout, connect by USB serial and choose Firmware update with Wi-Fi configured. Use the clicker buttons to Check, review the experimental version, then Install. Only releases matching the installed settings schema and protocol are offered over OTA; update TX and RX together for the broadcast-radio firmware.
+          Opt-in OTA: after a one-time USB installation of the two-slot layout, configure Wi-Fi and use Check for updates on either M5 role or hold BOOT 6 seconds on the T-Beam Supreme. Review the version before installing. Only releases matching the installed settings schema and protocol are offered over OTA; update TX and RX together for the broadcast-radio firmware.
 
           Exact build-derived offsets, source commit, sizes and SHA-256 hashes are in manifest.json. Recovery: https://github.com/Baralabite/uberclicker/blob/main/docs/flashing.md
 
@@ -115,3 +125,7 @@ jobs:
           if [ "$REF_TYPE" = tag ]; then args+=(--verify-tag); fi
           gh release create "$TAG" firmware/* "${args[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka $TAG (experimental)" --notes-file notes.md
           gh release edit "$TAG" --draft=false
+          if ! gh release view firmware-ota >/dev/null 2>&1; then
+            gh release create firmware-ota --target "$COMMIT" --prerelease --latest=false --title "Firmware update feeds" --notes "Machine-readable firmware release manifests."
+          fi
+          gh release upload firmware-ota firmware/ota.json firmware/ota-tx.json firmware/ota-rx.json firmware/ota-tbeam.json --clobber

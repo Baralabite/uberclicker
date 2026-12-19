@@ -4,7 +4,7 @@
 .companion-downloads a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 .companion-downloads strong, .companion-downloads span { display:block; }
 .companion-downloads span { margin-top:8px; font-size:13px; color:#52617a; }
-.firmware-installer { display:block; width:100%; height:250px; border:0; margin-top:0; }
+.firmware-installer { display:block; width:100%; height:400px; border:0; margin-top:0; }
 @media(max-width:680px) { .companion-downloads { grid-template-columns:1fr; } }
 
 .devices-page { max-width:1040px; }

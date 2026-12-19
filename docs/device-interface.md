@@ -114,10 +114,10 @@ credentials, profiles, controller keys and bonds. A local reset cannot delete an
 offline cloud record; no account service is required or implemented.
 
 Companion installs firmware over USB from **Devices → Flash**. The firmware also
-supports a local serial request to open its OTA screen. The clicker requires physical
-**B1 Check** and **B1 Install**; remote LoRa administration cannot open it. Busy
-updates suppress ordinary buttons. The Tx menu remains exactly the three items
-above. Browser USB installation and recovery remain available.
+supports **Check for updates** in the M5 menu and a six-second BOOT hold on
+the T-Beam. A local serial request can open the same screen. Each device requires
+physical check and install confirmation. Busy updates suppress ordinary controls.
+USB installation and recovery remain available.
 
 ## Remote configuration and durable results
 

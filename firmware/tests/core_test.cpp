@@ -58,8 +58,14 @@ int main(){
  assert(output_codec::osc("/next",100,bytes,sizeof(bytes))==16&&!memcmp(bytes,expected,16));
  assert(output_codec::osc("/",-1,bytes,sizeof(bytes))==12&&bytes[8]==255&&bytes[11]==255);
  assert(!output_codec::osc("bad",0,bytes,sizeof(bytes)));assert(!output_codec::osc("/with space",0,bytes,sizeof(bytes)));
- const char tagged[] = "/clikka/next\0\0\0\0,iss\0\0\0\0\0\0\0\x01" "aabbccddeeff\0\0\0\0M5 one\0";
- assert(output_codec::remoteOsc("/clikka/next","aabbccddeeff","M5 one",bytes,sizeof(bytes))==sizeof(tagged)&&!memcmp(bytes,tagged,sizeof(tagged)));
+ radio_broadcast::Packet press;
+ press.id=0xaabbccddeeffULL;press.boot=0x83af291b;press.sequence=1042;press.direction=radio_broadcast::Next;
+ strcpy(press.name,"M5 one");
+ const char tagged[] = "/clikka/next/key\0\0\0\0,sss\0\0\0\0aabbccddeeff:83af291b:00000412\0\0aabbccddeeff\0\0\0\0M5 one\0";
+ assert(output_codec::cueOsc("/clikka/next",1,press,bytes,sizeof(bytes))==sizeof(tagged)&&!memcmp(bytes,tagged,sizeof(tagged)));
+ assert(!output_codec::cueOsc("/clikka/next",1,press,bytes,sizeof(tagged)-1));
+ size_t normal=output_codec::cueOsc("/next",100,press,bytes,sizeof(bytes));
+ assert(normal==sizeof(expected)&&!memcmp(bytes,expected,normal));
  assert(output_codec::raw("next",false,bytes,sizeof(bytes))==4&&!memcmp(bytes,"next",4));
  assert(output_codec::raw("next",true,bytes,sizeof(bytes))==5&&!memcmp(bytes,"next\n",5));assert(!output_codec::raw("x\ny",true,bytes,sizeof(bytes)));
  char large[130];memset(large,'x',129);large[129]=0;assert(!output_codec::raw(large,false,bytes,sizeof(bytes)));

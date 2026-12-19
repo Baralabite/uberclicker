@@ -40,7 +40,7 @@ jobs:
           node website/check.mjs
           node --check website/dist/app.js
           node --input-type=module --check < website/dist/device.js
-          node --test website/ui.test.mjs website/flash.test.mjs scripts/tests/mirror-releases.test.mjs
+          node --test website/ui.test.mjs website/flash.test.mjs website/ota.test.mjs scripts/tests/mirror-releases.test.mjs
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:

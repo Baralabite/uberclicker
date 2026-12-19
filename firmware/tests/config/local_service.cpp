@@ -8,13 +8,14 @@
 
 static bool paused = false, clearCloudSucceeds = true;
 static unsigned cloudClears = 0;
-static bool pairingActive = false;
+static bool pairingActive = false, updatesActive = false;
 struct Harness {
   uc::ConfigService service;
   uint32_t id = 0;
   Harness() {
     uc::ConfigHooks hooks;
     hooks.radioPairingActive = []() { return pairingActive; };
+    hooks.updatesActive = []() { return updatesActive; };
     hooks.pauseOutput = [](bool value) { paused = value; };
     hooks.clearCloudAccount = []() { ++cloudClears; return clearCloudSucceeds; };
     assert(service.begin("aabbccddeeff", "test", hooks, "0A8F"));
@@ -149,28 +150,53 @@ static void actionsAndMigration() {
   mapping["type"] = "osc_udp"; mapping["enabled"] = true; mapping["host"] = "stage.local";
   auto actions = draft["config"]["profiles"][0]["next"].to<JsonArray>();
   for (unsigned port : {8000, 9000}) { auto a = actions.add<JsonObject>(); a.set(mapping.as<JsonObjectConst>()); a["port"] = port; }
-  auto proPresenter = actions.add<JsonObject>();
-  proPresenter.set(mapping.as<JsonObjectConst>());
-  proPresenter["type"] = "propresenter";
-  proPresenter["port"] = 50001;
-  commit(h, draft);
+  auto retired = actions.add<JsonObject>();
+  retired.set(mapping.as<JsonObjectConst>());
+  retired["type"] = "propresenter";
+  retired["port"] = 50001;
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  JsonDocument record;
+  record["config"] = draft["config"];
+  record["config"]["revision"] = 12;
+  record["owner"] = "";
+  record["wifi"].to<JsonObject>();
+  record["pairs"].to<JsonObject>();
+  String payload;
+  serializeJson(record, payload);
+  uint8_t hash[32];
+  mbedtls_sha256((const uint8_t*)payload.c_str(), payload.length(), hash, 0);
+  String digest;
+  for (auto byte : hash) { char text[3]; snprintf(text, sizeof(text), "%02x", byte); digest += text; }
+  JsonDocument envelope;
+  envelope["record"] = record;
+  envelope["sha256"] = digest;
+  String stored;
+  serializeJson(envelope, stored);
+  testNvs.clear(); testBlobKeys.clear();
+  testNvs["a"] = stored;
   Harness reboot;
+  assert(!reboot.service.status().recoveryRequired);
+  assert(reboot.service.settings()["revision"] == 12);
   assert(reboot.service.settings()["profiles"][0]["previous"][0]["type"] == "usb_companion");
+  assert(reboot.service.settings()["profiles"][0]["next"].size() == 2);
   assert(reboot.service.settings()["profiles"][0]["next"][0]["port"] == 8000);
   assert(reboot.service.settings()["profiles"][0]["next"][1]["port"] == 9000);
-  assert(reboot.service.settings()["profiles"][0]["next"][2]["type"] == "propresenter");
-  assert(reboot.service.settings()["profiles"][0]["next"][2]["port"] == 50001);
-  draft = edit(reboot);
+  assert(testNvs["a"] == stored);
+  auto migratedDraft = edit(reboot);
+  commit(reboot, migratedDraft);
+  Harness migratedReboot;
+  assert(migratedReboot.service.settings()["profiles"][0]["next"].size() == 2);
+  draft = edit(migratedReboot);
   actions = draft["config"]["profiles"][0]["next"].as<JsonArray>();
   while (actions.size() < 8) actions.add(mapping.as<JsonObjectConst>());
-  assert(reboot.call("validate", draft)["ok"] == true);
+  assert(migratedReboot.call("validate", draft)["ok"] == true);
   actions.add(mapping.as<JsonObjectConst>());
-  assert(reboot.call("validate", draft)["error"]["code"] == "INVALID");
+  assert(migratedReboot.call("validate", draft)["error"]["code"] == "INVALID");
   actions.remove(8);
   actions[0]["type"] = "tcp"; actions[0]["port"] = 0;
-  assert(reboot.call("validate", draft)["error"]["code"] == "INVALID");
+  assert(migratedReboot.call("validate", draft)["error"]["code"] == "INVALID");
   actions[0]["port"] = 8000; actions[0]["host"] = "";
-  assert(reboot.call("validate", draft)["error"]["code"] == "INVALID");
+  assert(migratedReboot.call("validate", draft)["error"]["code"] == "INVALID");
 
   for (const char *role : {"tx", "rx"}) for (const char *route : {"lora", "direct"}) {
     testNvs.clear();
@@ -294,6 +320,11 @@ static void radioPairing() {
   Harness cleared;
   assert(cleared.service.radioKeyHex().isEmpty());
   assert(!cleared.service.saveRadioGroup(key, true));
+  updatesActive = true;
+  assert(cleared.call("begin")["error"]["code"] == "BUSY");
+  assert(cleared.call("status")["ok"] == true);
+  assert(cleared.call("read")["ok"] == true);
+  updatesActive = false;
   pairingActive = true;
   assert(cleared.call("begin")["error"]["code"] == "BUSY");
   assert(cleared.call("read")["ok"] == true);

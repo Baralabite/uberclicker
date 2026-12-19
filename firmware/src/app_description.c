@@ -9,7 +9,11 @@ const __attribute__((section(".rodata_desc"))) esp_app_desc_t esp_app_desc = {
     .magic_word = ESP_APP_DESC_MAGIC_WORD,
     .version = CLIKKA_VERSION,
     // Installed firmware checks this exact OTA project identifier.
+#ifdef CLIKKA_TBEAM_SUPREME
+    .project_name = "ClikkaTBeam",
+#else
     .project_name = "UberClicker",
+#endif
     .time = __TIME__,
     .date = __DATE__,
     .idf_ver = STRINGIFY(ESP_IDF_VERSION_MAJOR) "." STRINGIFY(ESP_IDF_VERSION_MINOR) "." STRINGIFY(ESP_IDF_VERSION_PATCH),

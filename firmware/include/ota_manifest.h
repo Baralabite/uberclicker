@@ -5,6 +5,34 @@
 #include <string.h>
 
 namespace ota_update {
+#if defined(CLIKKA_TBEAM_SUPREME)
+constexpr char Board[] = "tbeam_supreme_sx1262";
+constexpr char Project[] = "ClikkaTBeam";
+constexpr char Feed[] = "ota-tbeam.json";
+constexpr char ImageDirectory[] = "/tbeam";
+constexpr uint32_t FlashSize = 8388608;
+#else
+constexpr char Board[] = "thinknode_m5";
+constexpr char Project[] = "UberClicker";
+constexpr uint32_t FlashSize = 4194304;
+#if defined(CLIKKA_ROLE_TX)
+constexpr char Feed[] = "ota-tx.json";
+constexpr char ImageDirectory[] = "/tx";
+#elif defined(CLIKKA_ROLE_RX)
+constexpr char Feed[] = "ota-rx.json";
+constexpr char ImageDirectory[] = "/rx";
+#else
+constexpr char Feed[] = "ota.json";
+constexpr char ImageDirectory[] = "";
+#endif
+#endif
+#if defined(CLIKKA_ROLE_TX)
+constexpr char FirmwareRole[] = "tx";
+#elif defined(CLIKKA_ROLE_RX)
+constexpr char FirmwareRole[] = "rx";
+#else
+constexpr char FirmwareRole[] = "configurable";
+#endif
 constexpr uint32_t SlotSize = 0x1f0000;
 struct Candidate {
   char version[32] = {};
@@ -60,8 +88,12 @@ inline bool hexDigest(const char *s) {
 inline bool parseManifest(JsonObjectConst m, Candidate &out, unsigned settingsSchema,
                           unsigned configProtocol) {
   out = Candidate{};
-  if (m["manifestVersion"] != 1 || m["board"] != "thinknode_m5" || m["chip"] != "esp32s3" ||
-      m["flashSize"] != 4194304 || m["channel"] != "prerelease" || !m["sourceDirty"].is<bool>() ||
+  if (!m["firmwareRole"].isNull() && !m["firmwareRole"].is<const char *>()) {
+    return false;
+  }
+  if (m["manifestVersion"] != 1 || m["board"] != Board || m["chip"] != "esp32s3" ||
+      m["flashSize"] != FlashSize ||
+      strcmp(m["firmwareRole"] | "configurable", FirmwareRole) != 0 || m["channel"] != "prerelease" || !m["sourceDirty"].is<bool>() ||
       m["sourceDirty"].as<bool>() || m["settingsSchemaVersion"] != settingsSchema ||
       m["configProtocolVersion"] != configProtocol ||
       m["radioProtocolVersion"] != radio_broadcast::ProtocolVersion) {

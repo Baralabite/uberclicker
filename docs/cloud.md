@@ -49,7 +49,9 @@ items when finished. The app needs an active desktop session. Computer sleep
 and disconnected networks cannot deliver cues.
 
 OSC supports one message per button, with one signed int32 argument and an address
-containing ASCII letters/digits, `/`, `_` and `-` (at most 64 bytes). Hosts are IP
+containing ASCII letters/digits, `/`, `_` and `-` (at most 64 bytes). The reserved
+addresses `/clikka/next/key` and `/clikka/previous/key` send the original press
+key as a single OSC string instead. Hosts are IP
 addresses or `localhost`. Keyboard supports common presentation/navigation keys
 and Ctrl/Alt/Shift/Cmd-Win modifiers. macOS needs Accessibility permission.
 Windows cannot inject into applications with a higher integrity level. Linux X11
@@ -139,7 +141,7 @@ Both direct rooms and linked clickers forward the key unchanged when present.
 Older clients can omit it. The WebSocket sequence and acknowledgement ID remain
 independent. Software senders use the session and sequence as the key. The relay supplies that same fallback for legacy clients and integration cues. Companion checks the key on every delivery, including [USB to Companion](redundant-clicks.md), and logs duplicate arrivals without dispatching a second action.
 
-Modern TXs include `transmitterId` and `transmitterName` with clock sync. The ID is a lowercase 12-digit hardware ID or 32-digit app-generated ID. The name is UTF-8, up to 80 bytes. The relay attaches the stored identity to each cue. Older account-linked publishers use the registered name and ID, including an existing hardware ID sent with a click. Legacy direct publishers may omit identity, and ProPresenter mode requires an identified, assigned remote. All TXs with the room's publisher token are trusted to report their own public device identity.
+Modern TXs include `transmitterId` and `transmitterName` with clock sync. The ID is a lowercase 12-digit hardware ID or 32-digit app-generated ID. The name is UTF-8, up to 80 bytes. The relay attaches the stored identity to each cue. Older account-linked publishers use the registered name and ID, including an existing hardware ID sent with a click. Legacy direct publishers may omit identity. All TXs with the room's publisher token are trusted to report their own public device identity.
 
 The server rejects clicks older than 750 ms or over 100 ms in the future. It
 forwards `{v:1,type:"click",id,idempotencyKey,transmitterId,transmitterName,button,sentAt,expiresAt}` only to armed, connected

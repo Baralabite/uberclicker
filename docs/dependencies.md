@@ -37,7 +37,8 @@ packaging supplies a companion notices file. The build tools (PlatformIO,
 TypeScript, Vite, compilers, Android SDK and Xcode) are separate dependencies,
 not project-authored software or a claim of store publication.
 
-The shared app also includes the MIT-licensed `@capacitor/app` lifecycle plugin
-and `@tauri-apps/api`; generated npm notices include their license texts.
+The shared app includes `@capacitor/app`, `@tauri-apps/api`, and the Tauri updater
+and process plugins. Generated npm notices include their license texts. Android uses
+Google Play In-App Updates; native dependency notices list its resolved components.
 Desktop USB access uses `serialport` 4.10.1 (MPL-2.0), with unmodified upstream
 source available from https://crates.io/crates/serialport/4.10.1.

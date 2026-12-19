@@ -82,46 +82,51 @@ must not be treated as a settings-preserving upgrade.
 
 ## Opt-in Wi-Fi OTA updates
 
-After installing an OTA-capable release by USB, configure Wi-Fi through the app.
-Companion’s device configuration page does not start OTA sessions. Use **Devices → Flash**
-for installation over USB. For clients using the serial protocol, the `updates`
-request opens the clicker’s OTA screen after any edit has finished. Press
-**B1 Check** on the clicker to contact the update feed. Opening this screen enables
-OTA for that session only;
-B2 or both buttons exit and disable it. There are no background checks, automatic
-installs, open upload ports, or app-triggered firmware writes.
+After installing an OTA-capable release by USB, configure Wi-Fi through Companion.
 
-The screen offers the newest published compatible **experimental** release after
-its GitHub Pages mirror deploys. Review the version and press **B1 Install** to
-confirm; B2 exits without installing. A different version can be older than the
-installed version: this is a deliberate manual choice, not a version upgrade
-policy. The installed version is shown before checking. A low battery reading
-blocks installation; keep reliable power connected throughout. During checking,
-installation and restart, buttons cannot dismiss the session and cues remain
-paused. Errors return to a retry/exit screen. Configure Wi-Fi first if disconnected;
-retry clock synchronization if the network blocks NTP.
+- **ThinkNode M5 (TX or RX):** press both buttons to open the menu, choose
+  **Check for updates**, then use B1 Check. If a compatible version is offered,
+  B1 Install confirms it. B2 exits before installation.
+- **T-Beam Supreme (RX):** hold BOOT for six seconds on the home screen to
+  open Firmware update. Tap to Check or Retry; hold to exit. When an update
+  is available, hold BOOT for one second to Install or tap to exit.
+- In Companion, **Devices → Configuration → Check for firmware updates** opens
+  either device’s screen using the local USB serial request after edits and radio operations finish. Companion's M5 Flash tab supports USB
+  installation and recovery.
 
-**One-time USB migration:** earlier `huge_app.csv` installations have one large app
-slot. OTA needs `firmware/partitions.csv`: NVS at 0x9000, OTA data at 0xe000, and
-app slots at 0x10000 and 0x200000, each 0x1f0000 bytes. The installer's preserve mode
-intentionally refuses this layout change. Use its explicit full-erase installation
-flow once, then claim, configure Wi-Fi and pair devices again. Future OTA writes
-only the inactive app slot, preserving settings and bonds. It never changes the
-bootloader or partition table; schema/protocol/layout changes need USB migration.
+Opening the screen enables OTA for that session. Checking makes a network
+request without writing flash. The newest compatible published experimental
+release is offered; selecting a different version can include a manual downgrade.
+The installed version appears before checking. Low battery blocks installation.
+Keep reliable power connected. Cues pause throughout the session and controls
+are locked during checking, installation and restart.
 
-GitHub Releases hosts the source and binaries. The existing Pages workflow verifies
-the published assets, mirrors them under `flash/releases/<version>/`, and writes
-`flash/releases/ota.json` as the newest compatible release manifest. Legacy
-single-slot releases stay available in the USB installer but cannot enter the OTA
-feed. No compatible release produces an empty feed, not sample firmware. Publishing
-an explicit prerelease tag runs this pipeline; CI artifacts alone are not OTA offers.
+**One-time USB migration:** previous single-slot firmware requires the two-slot
+layout in `firmware/partitions.csv`. NVS starts at 0x9000, OTA data at 0xe000,
+and the two 0x1f0000-byte app slots at 0x10000 and 0x200000. Use an explicit
+erase/reinstall when the layout changes, then configure Wi-Fi and pair again.
+To install an OTA-capable T-Beam image for the first time, use the published
+`tbeam-supreme-rx.zip` package with its own manifest and flash images, or build and
+upload with `pio run -d firmware -e tbeam_supreme_sx1262_rx -t upload` over USB.
+The M5 USB installer deliberately rejects native USB boards. Subsequent OTA
+updates write the inactive app slot, preserving settings and bonds.
+
+GitHub Actions publishes the configurable M5, fixed TX and RX M5, and T-Beam RX
+packages. The `firmware-ota` release carries independent manifests at
+`ota.json`, `ota-tx.json`, `ota-rx.json`, and `ota-tbeam.json`.
+Clikka's website Worker serves these at `/flash/releases/` and proxies the exact
+versioned firmware images over HTTPS. The legacy Pages mirror verifies the
+same releases. Fixed-role devices select their corresponding role feed;
+older M5 builds that predate role-specific feeds need the matching fixed-role
+build installed over USB to opt into that behavior. Schema, radio or partition
+changes require USB migration.
 
 The device requires verified HTTPS at `https://clikka.org`, checks certificates
 against the bundled CA store, and synchronizes its clock before certificate checks.
 Redirects and insecure HTTP are refused. It verifies manifest board, chip, flash,
-settings/config/radio versions and the exact partition layout, then checks image
+firmware role, settings/config/radio versions and the exact partition layout, then checks image
 size, SHA-256, ESP image validity and embedded Clikka version/project before
-selecting the new boot slot. GitHub/Pages publishing access is the trust boundary;
+selecting the new boot slot. GitHub release and website publishing access is the trust boundary;
 there is no separate offline firmware-signing key.
 
 The previous slot remains selected on download/hash/validation failure. Arduino's
@@ -141,17 +146,19 @@ in its bootloader. For an interrupted write, reconnect in download/bootloader mo
 using the manufacturer's instructions, then reinstall. Do not infer an application
 failure solely from slow e-paper refresh. A hash/readback error is a failed install.
 
-Download the manifest, SHA256SUMS and **all** `.bin` assets from one
-[GitHub release](https://github.com/Baralabite/uberclicker/releases). Never mix
-versions or copy generic ESP32 offsets. After checking SHA256SUMS, use pinned
+For the configurable M5, download the manifest, SHA256SUMS and the four
+images named in that manifest from one [GitHub release](https://github.com/Baralabite/uberclicker/releases).
+For fixed M5 roles or T-Beam, use the matching ZIP and its own manifest and
+checksums. Keep images from the same package and use its build-derived offsets. After checking SHA256SUMS, use pinned
 Espressif esptool (Python package `esptool==5.1.0`):
 
 ```sh
 python3 -m pip install esptool==5.1.0
-python3 -m esptool --chip esp32s3 --port YOUR_CH340_PORT --baud 115200 flash-id
+python3 -m esptool --chip esp32s3 --port YOUR_SERIAL_PORT --baud 115200 flash-id
 ```
 
-Confirm ESP32-S3 and 4 MB. The following prints a write command from the manifest
+Confirm ESP32-S3 and the flash size specified by the package (4 MB M5 or 8 MB T-Beam).
+The following prints a write command from the manifest
 without running it. Inspect it before deliberate use; this command does not erase
 all flash, so use it only with an independently confirmed matching partition table.
 For an intentional full replacement, `erase-flash` is a separate destructive step
@@ -162,8 +169,9 @@ python3 - <<'PY'
 import hashlib, json, shlex
 from pathlib import Path
 m = json.loads(Path('manifest.json').read_text())
-assert m['board'] == 'thinknode_m5' and m['chip'] == 'esp32s3' and m['flashSize'] == 4194304
-command = ['python3', '-m', 'esptool', '--chip', 'esp32s3', '--port', 'YOUR_CH340_PORT', '--baud', '115200', 'write-flash']
+expected_flash = {'thinknode_m5': 4194304, 'tbeam_supreme_sx1262': 8388608}
+assert m['chip'] == 'esp32s3' and m['flashSize'] == expected_flash[m['board']]
+command = ['python3', '-m', 'esptool', '--chip', 'esp32s3', '--port', 'YOUR_SERIAL_PORT', '--baud', '115200', 'write-flash']
 for image in m['images']:
     data = Path(image['file']).read_bytes()
     assert len(data) == image['size'] and hashlib.sha256(data).hexdigest() == image['sha256']
@@ -174,15 +182,15 @@ PY
 
 ## Release pipeline
 
-Pull requests, main pushes and manual runs build all three PlatformIO variants:
-configurable, fixed TX and fixed RX. Package, host and flasher checks must pass
+Pull requests, main pushes and manual runs build four PlatformIO variants:
+configurable M5, fixed TX M5, fixed RX M5 and T-Beam Supreme RX. Package, host and flasher checks must pass
 before downloadable artifacts are retained. Main pushes and manual runs on main
 publish a GitHub prerelease tagged `v0.1.0-ci.<run-number>.<run-attempt>`; attempts
 use distinct versions to avoid replacing published bytes. An explicit semantic
 prerelease tag such as `v0.1.0-experimental.1` also builds and publishes a release.
 Pull requests never publish releases. Assets are uploaded to a draft before it
-becomes public. The top-level manifest/images are configurable firmware; TX/RX
-packages are separate ZIP assets with their own manifests and source.
+becomes public. The top-level manifest/images are configurable M5 firmware; fixed M5 TX/RX and
+T-Beam RX packages are separate ZIP assets with their own manifests and source.
 The version excluding `v` must fit the 31-character ESP application descriptor. Plain
 stable tags are rejected until hardware acceptance and a reviewed promotion change.
 The manifest records board/chip/flash, source commit, firmware/settings/config/radio
@@ -192,10 +200,10 @@ sizes/SHA-256. No factory image with hidden erase behavior is supplied.
 Pages reconstructs a same-origin mirror from every published prerelease, checks
 each downloaded image, rejects changed bytes at an existing version path, and
 records the manifest hash in `flash/releases/index.json`. All prior published
-versions remain selectable. GitHub release download CORS is not assumed. Build
-failure blocks release; mirror failure blocks deployment. Companion can use a release as soon as it is published. Browser/OTA availability
-depends on deploying the mirror: the existing Pages workflow does this for legacy
-hosting, while the live Cloudflare website currently requires a separate deployment.
+versions remain selectable. GitHub release download CORS is not assumed. Build failure blocks release; mirror failure blocks legacy deployment. Companion can use
+M5 releases when published. The production website Worker proxies the published OTA
+feeds and versioned app images after its initial deployment; later firmware releases
+update the release assets automatically.
 
 Local checks (no device access):
 

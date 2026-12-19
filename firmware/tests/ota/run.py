@@ -28,10 +28,17 @@ manifest = dict(manifestVersion=1, version='0.2.0-test.1', board='thinknode_m5',
 with tempfile.TemporaryDirectory(prefix='uc-ota-tests-') as tmp:
     (Path(tmp) / 'config_service.h').write_text(f'namespace uc {{ constexpr unsigned kConfigSchemaVersion={schema}, kConfigProtocolVersion={protocol}; }}')
     fixture = Path(tmp) / 'manifest.json'
-    fixture.write_text(json.dumps(manifest))
     binary = Path(tmp) / 'runtime'
-    subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-DCLIKKA_VERSION="0.1.0-test.1"',
-        '-DARDUINOJSON_ENABLE_ARDUINO_STRING=0', '-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0', '-DARDUINOJSON_ENABLE_PROGMEM=0',
-        '-I'+tmp, '-I'+str(firmware/'tests/ota/stubs'), '-I'+str(firmware/'include'), '-I'+str(json_headers),
-        str(firmware/'src/ota_update.cpp'), str(firmware/'tests/ota/runtime.cpp'), *flags, '-lcrypto', '-o', str(binary)], check=True)
-    subprocess.run([str(binary), str(fixture)], check=True)
+    for role, board, defines in [
+        ('configurable', 'thinknode_m5', []),
+        ('tx', 'thinknode_m5', ['-DCLIKKA_ROLE_TX']),
+        ('rx', 'thinknode_m5', ['-DCLIKKA_ROLE_RX']),
+        ('rx', 'tbeam_supreme_sx1262', ['-DCLIKKA_ROLE_RX', '-DCLIKKA_TBEAM_SUPREME']),
+    ]:
+        fixture.write_text(json.dumps({**manifest, 'firmwareRole': role, 'board': board,
+            'flashSize': 8388608 if board == 'tbeam_supreme_sx1262' else 4194304}))
+        subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-DCLIKKA_VERSION="0.1.0-test.1"',
+            '-DARDUINOJSON_ENABLE_ARDUINO_STRING=0', '-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0', '-DARDUINOJSON_ENABLE_PROGMEM=0',
+            '-I'+tmp, '-I'+str(firmware/'tests/ota/stubs'), '-I'+str(firmware/'include'), '-I'+str(json_headers),
+            str(firmware/'src/ota_update.cpp'), str(firmware/'tests/ota/runtime.cpp'), *defines, *flags, '-lcrypto', '-o', str(binary)], check=True)
+        subprocess.run([str(binary), str(fixture)], check=True)

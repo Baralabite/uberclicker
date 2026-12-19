@@ -1,4 +1,5 @@
 import { deviceIdentity, type DeviceIdentity } from "../../contracts/device-identity.js";
+import { isKeyedOscAddress, keyedOscAddresses } from "../../contracts/keyed-osc.js";
 import { createSocket } from "node:dgram";
 import { createServer, isIPv4, type Socket } from "node:net";
 import type { Cue } from "../../app/src/manual-client.js";
@@ -33,6 +34,14 @@ function oscText(data: Buffer, offset: number) {
   return { value, next };
 }
 
+function oscIdentity(data: Buffer, offset: number): DeviceIdentity | undefined {
+  const id = oscText(data, offset);
+  if (!id) return;
+  const name = oscText(data, id.next);
+  if (!name || name.next !== data.length) return;
+  return deviceIdentity({ transmitterId: id.value, transmitterName: name.value });
+}
+
 // Identified cues are single OSC messages, so a remote ID cannot be accidentally
 // associated with another device's click on the same network.
 export function identifiedCue(data: Buffer): { button: Cue["button"]; identity: DeviceIdentity } | undefined {
@@ -40,12 +49,23 @@ export function identifiedCue(data: Buffer): { button: Cue["button"]; identity: 
   if (!address || !["/clikka/previous", "/clikka/next"].includes(address.value)) return;
   const types = oscText(data, address.next);
   if (!types || types.value !== ",iss" || types.next + 4 > data.length || data.readInt32BE(types.next) !== 1) return;
-  const id = oscText(data, types.next + 4);
-  if (!id) return;
-  const name = oscText(data, id.next);
-  if (!name || name.next !== data.length) return;
-  const identity = deviceIdentity({ transmitterId: id.value, transmitterName: name.value });
+  const identity = oscIdentity(data, types.next + 4);
   if (identity) return { button: address.value === "/clikka/next" ? "next" : "previous", identity };
+}
+
+export function keyedCue(data: Buffer): { address: string; key: string; identity?: DeviceIdentity } | undefined {
+  const address = oscText(data, 0);
+  if (!address || !isKeyedOscAddress(address.value)) return;
+  const types = oscText(data, address.next);
+  if (!types || ![",s", ",sss"].includes(types.value)) return;
+  const key = oscText(data, types.next);
+  if (!key || !/^[!-~]{1,128}$/.test(key.value)) return;
+  if (types.value === ",s") {
+    if (key.next === data.length) return { address: address.value, key: key.value };
+    return;
+  }
+  const identity = oscIdentity(data, key.next);
+  if (identity) return { address: address.value, key: key.value, identity };
 }
 
 function payload(value: string, tcp: boolean) {
@@ -58,8 +78,10 @@ function payload(value: string, tcp: boolean) {
 export function decoder(config: NetworkConfig) {
   const forwarded = config.source === "companion";
   const osc = config.source === "osc" || forwarded;
-  const previous = osc ? oscPrefix(forwarded ? "/clikka/previous" : config.previousAddress) : payload(config.previous, config.source === "tcp");
-  const next = osc ? oscPrefix(forwarded ? "/clikka/next" : config.nextAddress) : payload(config.next, config.source === "tcp");
+  const previousAddress = forwarded ? "/clikka/previous" : config.previousAddress;
+  const nextAddress = forwarded ? "/clikka/next" : config.nextAddress;
+  const previous = osc ? oscPrefix(previousAddress) : payload(config.previous, config.source === "tcp");
+  const next = osc ? oscPrefix(nextAddress) : payload(config.next, config.source === "tcp");
   if (previous.equals(next)) throw Error("Previous and Next must have distinct mappings.");
   return (data: Buffer): Cue["button"] | undefined => {
     if (osc) {
@@ -69,12 +91,13 @@ export function decoder(config: NetworkConfig) {
       if (forwarded ? argument !== 1 : argument > 127) return;
       data = data.subarray(0, -4);
     }
-    if (data.equals(previous)) return "previous";
-    if (data.equals(next)) return "next";
+    if (data.equals(previous) && !(osc && isKeyedOscAddress(previousAddress))) return "previous";
+    if (data.equals(next) && !(osc && isKeyedOscAddress(nextAddress))) return "next";
   };
 }
 
-export function listen(config: NetworkConfig, receive: Receive, status: (ok: boolean, message: string) => void) {
+export function listen(config: NetworkConfig, receive: Receive, status: (ok: boolean, message: string) => void,
+  recentKeys = new Map<string, number>()) {
   const { port, source, sender, group } = config;
   if (!["osc", "udp", "tcp", "companion"].includes(source)) throw Error("Select a cue input.");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Choose a port from 1 to 65535.");
@@ -83,6 +106,25 @@ export function listen(config: NetworkConfig, receive: Receive, status: (ok: boo
   let stopped = false;
   const deliver = (data: Buffer, ip: string) => {
     if (stopped || (sender && ip !== sender)) return;
+    const keyed = source === "companion" || source === "osc" ? keyedCue(data) : undefined;
+    if (keyed) {
+      const next = source === "companion" ? keyedOscAddresses.next : config.nextAddress;
+      const previous = source === "companion" ? keyedOscAddresses.previous : config.previousAddress;
+      // Existing custom OSC mappings may still use the direct Bitfocus setup addresses.
+      const legacyAddress = keyed.address.slice(0, -4);
+      const button = keyed.address === next ? "next" : keyed.address === previous ? "previous" :
+        legacyAddress === next ? "next" : legacyAddress === previous ? "previous" : undefined;
+      if (!button) return;
+      const now = performance.now();
+      for (const [key, at] of recentKeys) {
+        if (now - at <= 30_000) break;
+        recentKeys.delete(key);
+      }
+      if (recentKeys.has(keyed.key) || recentKeys.size >= 4096) return;
+      recentKeys.set(keyed.key, now);
+      receive(button, ip, keyed.identity);
+      return;
+    }
     const identified = source === "companion" || source === "osc" ? identifiedCue(data) : undefined;
     if (identified) {
       const address = "/clikka/" + identified.button;

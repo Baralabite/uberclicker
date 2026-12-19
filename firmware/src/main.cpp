@@ -86,9 +86,20 @@ static bool paused() {
   return pairing.active() || ota_update::enabled() || configPaused || uc::configService.outputPaused() ||
          ui.cuesPaused();
 }
+static bool canOpenUpdates() {
+  const auto status = uc::configService.status();
+  return displayReady && !ota_update::enabled() && !pairing.active() && !transmitting &&
+         !outputs::busy() && !status.editing && !status.remotePending &&
+         !status.remoteEditing && !status.recoveryRequired;
+}
+static void openUpdates() {
+  uc::configService.exitSetup();
+  outputs::pause(true);
+  ota_update::open();
+}
 static void pauseOutput(bool pausedByConfig) {
   configPaused = pausedByConfig;
-  outputs::pause(pausedByConfig || pairing.active() || ui.cuesPaused());
+  outputs::pause(pausedByConfig || pairing.active() || ota_update::enabled() || ui.cuesPaused());
 }
 static void requestReconfiguration() {
   settingsChanged = true;
@@ -599,15 +610,14 @@ void setup() {
     status["pairingCode"] = code;
   };
   hooks.statusChanged = statusChanged;
-#if !defined(CLIKKA_TBEAM_SUPREME)
+  hooks.updatesActive = ota_update::enabled;
   hooks.openUpdates = []() {
-    if (ota_update::enabled() || transmitting || outputs::busy()) {
+    if (!canOpenUpdates()) {
       return false;
     }
     updateScreenRequested = true;
     return true;
   };
-#endif
   if (!board || !server ||
       !uc::configService.begin(id, CLIKKA_VERSION, hooks, defaultDeviceName)) {
     haltStartup("Hardware/config initialization failed; outputs disabled");
@@ -628,7 +638,7 @@ void setup() {
 }
 static void pollButtons() {
 #if defined(CLIKKA_TBEAM_SUPREME)
-  auto event = tbeam_supreme::pollButton(uc::configService.status().setup, snapshot.radioPairing);
+  auto event = tbeam_supreme::pollButton(uc::configService.status().setup, snapshot.radioPairing, ota_update::status().state);
 #else
   auto event = ui.poll(digitalRead(pins::PreviousButton) == LOW,
                        digitalRead(pins::NextButton) == LOW, millis());
@@ -684,9 +694,9 @@ static void pollButtons() {
     }
     break;
   case device_ui::Action::OpenUpdates:
-    uc::configService.exitSetup();
-    outputs::pause(true);
-    ota_update::open();
+    if (canOpenUpdates()) {
+      openUpdates();
+    }
     break;
   case device_ui::Action::CloseUpdates:
     ota_update::close();
@@ -727,9 +737,9 @@ void loop() {
   uc::configService.poll();
   if (updateScreenRequested) {
     updateScreenRequested = false;
-    ota_update::open();
-    uc::configService.exitSetup();
-    outputs::pause(true);
+    if (canOpenUpdates()) {
+      openUpdates();
+    }
   }
   if (settingsChanged) {
     applySettings();

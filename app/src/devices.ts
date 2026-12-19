@@ -48,8 +48,13 @@ export function mountDevices(root: HTMLDivElement) {
     }
   }
   function show() {
-    modes.hidden = !selected;
-    if (downloads) downloads.hidden = !!selected;
+    modes.hidden = !selected || !!selected.nativeUsb;
+    const configuring = selected ? mode === "configure" : preview;
+    title.hidden = configuring;
+    const scanButton = root.querySelector<HTMLElement>("#scan");
+    if (scanButton) scanButton.hidden = configuring;
+    root.querySelector("h1")!.classList.toggle("sr-only", configuring);
+    if (downloads) downloads.hidden = !!selected || preview;
     title.textContent = selected?.label ?? (preview ? "Sample device" : "Select a device");
     configPanel.hidden = !!selected && mode === "flash";
     flashPanel.hidden = !selected || mode !== "flash";

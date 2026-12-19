@@ -586,10 +586,19 @@ test("per-event actions retain independent OSC destinations and reject invalid l
   ]);
   config.profiles[0].next[2].enabled = false;
   assert.equal(checkedConfig(config).profiles[0].next[2].enabled, false);
-  config.profiles[0].previous = [newAction("propresenter", "previous")];
-  assert.throws(() => checkedConfig(config), /destination host/);
-  config.profiles[0].previous[0].host = "stage.local";
-  assert.equal(checkedConfig(config).profiles[0].previous[0].port, 50001);
+  const removedAction = { ...newAction("tcp", "previous"), type: "propresenter", host: "stage.local", port: 50001 };
+  const oldConfig = { ...config, profiles: [{ ...config.profiles[0], previous: [removedAction, newAction("ble_keyboard", "previous")] }] };
+  assert.throws(() => checkedConfig(oldConfig), /invalid settings/);
+  const session = new DeviceSession({
+    async request() { return { session: "edit", config: oldConfig }; },
+    async disconnect() {},
+  });
+  await session.read();
+  assert.equal(session.removedLegacyActions, true);
+  assert.deepEqual(session.config?.profiles[0].previous.map(a => a.type), ["ble_keyboard"]);
+  assert.deepEqual(session.config?.profiles[0].next, config.profiles[0].next);
+  assert.equal((await session.begin()).profiles[0].previous.length, 1);
+  assert.equal(oldConfig.profiles[0].previous.length, 2);
   config.profiles[0].next = Array.from({ length: MAX_ACTIONS }, () => newAction("ble_keyboard", "next"));
   checkedConfig(config);
   config.profiles[0].next.push(newAction("ble_keyboard", "next"));

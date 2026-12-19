@@ -5,6 +5,10 @@ import { FlashSession, FlashTransport } from './session.mjs';
 const $ = id => document.getElementById(id);
 let selected;
 try { if (window.parent.location.origin === location.origin) selected = window.parent.clikkaInstaller; } catch {}
+if (selected?.onResize) {
+  // WebKit can report a different MessageEvent.source for the embedded installer.
+  new ResizeObserver(() => selected.onResize(document.body.offsetHeight)).observe(document.body);
+}
 const supported = !!crypto.subtle && (!!selected?.bytes || (isSecureContext && 'serial' in navigator));
 let entries = [], localRelease, session, busy = false, removed = false;
 const status = message => { $('status').textContent = message; };

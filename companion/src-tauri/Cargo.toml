@@ -31,6 +31,8 @@ futures-util = { version = "0.3", features = ["sink"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 enigo = "0.6"
 serialport = { version = "4.10", default-features = false }
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-process = "2"
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

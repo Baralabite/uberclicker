@@ -163,7 +163,7 @@ void statusBar(Frame &f, const Snapshot &s) {
   bool keyboard = !strcmp(s.output, "ble_keyboard") || !strcmp(s.output, "BLE keyboard");
   bool midi = !strcmp(s.output, "ble_midi"), osc = !strcmp(s.output, "osc_udp");
   bool udp = !strcmp(s.output, "udp");
-  bool tcp = !strcmp(s.output, "tcp") || !strcmp(s.output, "propresenter");
+  bool tcp = !strcmp(s.output, "tcp");
   bool network = osc || udp || tcp;
   char percent[6];
   if (s.batteryPercent >= 0 && s.batteryPercent <= 100) {
@@ -218,9 +218,9 @@ void title(Frame &f, const char *s) {
   text(f, s, 12, 46, 2);
 }
 void row(Frame &f, const char *s, unsigned rowNo, unsigned selected, bool compact = false) {
-  int y = compact ? 73 + rowNo * 18 : 77 + rowNo * 21;
+  int y = compact ? 67 + rowNo * 16 : 77 + rowNo * 21;
   if (rowNo == selected) {
-    rect(f, 12, y - 4, 176, 18);
+    rect(f, 12, y - 4, 176, compact ? 16 : 18);
   }
   text(f, s, 18, y, 1, 164, rowNo != selected);
 }
@@ -508,10 +508,10 @@ void Controller::render(Frame &f) const {
   if (view_ == View::Menu || view_ == View::Device) {
     title(f, "Menu");
     const char *txMenu[] = {"LoRa pairing", "Bluetooth pairing", "Cloud pairing", "Factory reset",
-                            "Radio status"};
-    const char *rxMenu[] = {"LoRa pairing", "Bluetooth pairing", "Factory reset", "Back"};
-    for (unsigned i = 0; i < (snapshot_.role == Role::Tx ? 5u : 4u); ++i) {
-      row(f, snapshot_.role == Role::Tx ? txMenu[i] : rxMenu[i], i, selection_, snapshot_.role == Role::Tx);
+                            "Radio status", "Check for updates"};
+    const char *rxMenu[] = {"LoRa pairing", "Bluetooth pairing", "Factory reset", "Check for updates", "Back"};
+    for (unsigned i = 0; i < (snapshot_.role == Role::Tx ? 6u : 5u); ++i) {
+      row(f, snapshot_.role == Role::Tx ? txMenu[i] : rxMenu[i], i, selection_, true);
     }
     footer(f, "B1 MOVE  B2 SELECT", "BOTH: HOME / CUES PAUSED");
     return;

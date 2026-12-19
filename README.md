@@ -40,7 +40,7 @@ Localhost is available for development. See [deployment evidence](docs/deploymen
 | Firmware | One-way broadcasts, passive RX discovery and selection; no GPS/tracker |
 | Configuration | USB serial only on TX and RX; automatically trusted, independent device settings |
 | Apps | Clikka Companion for USB setup and background cloud keyboard/OSC receiving; earlier native mobile builds do not configure current firmware |
-| Releases/installer | CI builds configurable/TX/RX firmware and publishes experimental releases from main or prerelease tags; native Companion USB flashing, verified manifests and opt-in OTA; real flash/recovery untested |
+| Releases/installer | CI builds configurable/TX/RX M5 and T-Beam RX firmware with opt-in OTA feeds; Companion M5 USB flashing, signed desktop updates and mobile store checks; physical flash/recovery untested |
 | Device UI | TX broadcast status; RX listens to all paired TXs on one preset with single-press signal browsing; physical panel review pending |
 | Dock | Editable one/two-bay prototypes, rounded walls, 25% wider base, opposing cable tabs and fit coupon; printing/fit/charging pending |
 

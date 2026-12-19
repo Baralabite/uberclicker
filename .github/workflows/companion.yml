@@ -2,10 +2,10 @@ name: Cloud and desktop companion
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['companion/**', 'cloud/**', 'app/**', 'contracts/**', 'website/dist/flash/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'cloud/**', 'app/**', 'contracts/**', 'website/dist/flash/**', '.github/workflows/companion.yml', 'scripts/companion-update-manifest.mjs', 'scripts/tests/companion-update-manifest.test.mjs']
   push:
     branches: [main]
-    paths: ['companion/**', 'cloud/**', 'app/**', 'contracts/**', 'website/dist/flash/**', '.github/workflows/companion.yml']
+    paths: ['companion/**', 'cloud/**', 'app/**', 'contracts/**', 'website/dist/flash/**', '.github/workflows/companion.yml', 'scripts/companion-update-manifest.mjs', 'scripts/tests/companion-update-manifest.test.mjs']
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
           cache: npm
           cache-dependency-path: cloud/package-lock.json
       - run: npm ci --prefix app && npm test --prefix app && npm run build --prefix app
-      - run: node --test website/flash.test.mjs
+      - run: node --test website/flash.test.mjs scripts/tests/companion-update-manifest.test.mjs
       - run: npm ci && npm run check && npm test && npx wrangler deploy --dry-run
         working-directory: cloud
   desktop:
@@ -58,7 +58,27 @@ jobs:
       - name: Verify native login registration and removal
         run: cargo +stable test --locked --lib autostart_registration_round_trip -- --ignored
         working-directory: companion/src-tauri
-      - run: npm run tauri build -- ${{ matrix.args }} -- --locked
+      - name: Build versioned desktop installers and signed updater artifacts
+        shell: bash
+        env:
+          VERSION: 0.${{ github.run_number }}.${{ github.run_attempt }}
+          PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          if [ "$PUBLISH" = true ] && [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "Missing Companion updater signing key" >&2
+            exit 1
+          fi
+          config="$(node -e 'process.stdout.write(JSON.stringify({version: process.env.VERSION, bundle: {createUpdaterArtifacts: process.env.PUBLISH === "true"}}))')"
+          npm run tauri build -- ${{ matrix.args }} --config "$config" -- --locked
+          if [ "$PUBLISH" = true ] && [ "$RUNNER_OS" = Linux ]; then
+            while IFS= read -r -d '' package; do
+              if [ ! -f "$package.sig" ]; then
+                npm run tauri signer sign -- --app-version "$VERSION" "$package"
+              fi
+            done < <(find src-tauri/target -path '*/bundle/deb/*.deb' -print0)
+          fi
         working-directory: companion
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -67,16 +87,25 @@ jobs:
             companion/src-tauri/target/**/bundle/dmg/*.dmg
             companion/src-tauri/target/**/bundle/nsis/*.exe
             companion/src-tauri/target/**/bundle/deb/*.deb
+            companion/src-tauri/target/**/bundle/deb/*.deb.sig
             companion/src-tauri/target/**/bundle/appimage/*.AppImage
+            companion/src-tauri/target/**/bundle/appimage/*.AppImage.sig
+            companion/src-tauri/target/**/bundle/nsis/*.exe.sig
+            companion/src-tauri/target/**/bundle/macos/*.app.tar.gz
+            companion/src-tauri/target/**/bundle/macos/*.app.tar.gz.sig
           if-no-files-found: error
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [cloud, desktop]
+    concurrency:
+      group: companion-release
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: clikka-companion-*
@@ -87,11 +116,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: companion-build-${{ github.run_id }}-${{ github.run_attempt }}
           COMMIT: ${{ github.sha }}
+          LOCAL_MAC_SIGNING: ${{ contains(github.event.head_commit.message, '[local mac signing]') }}
+          VERSION: 0.${{ github.run_number }}.${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
           assets=()
-          for extension in dmg exe deb AppImage; do
+          mkdir -p release-assets
+          for extension in dmg exe deb deb.sig AppImage app.tar.gz app.tar.gz.sig exe.sig AppImage.sig; do
             matches=()
             while IFS= read -r -d '' file; do
               matches+=("$file")
@@ -100,7 +132,10 @@ jobs:
               echo "Expected one .$extension installer, found ${#matches[@]}" >&2
               exit 1
             fi
-            assets+=("${matches[0]}")
+            name="$(basename "${matches[0]}")"
+            name="${name// /.}"
+            cp "${matches[0]}" "release-assets/$name"
+            assets+=("release-assets/$name")
           done
           cat > notes.md <<'EOF'
           Clikka Companion preview build. Download an installer from Assets:
@@ -109,10 +144,28 @@ jobs:
           - Windows (x64): `.exe`
           - Linux (x64): `.deb` or `.AppImage`
 
-          These installers are unsigned; macOS builds are not notarized. Your operating system may block installation or show an unverified publisher warning. On macOS, keyboard output also needs Accessibility permission. Linux needs a running Secret Service credential store.
+          Updater packages carry Clikka version-bound signatures. OS publisher signing and macOS notarization are separate and are not configured. Your operating system may block installation or show an unverified publisher warning. On macOS, keyboard output also needs Accessibility permission. Linux needs a running Secret Service credential store.
 
           Setup: https://github.com/Baralabite/uberclicker/blob/main/docs/cloud.md
           EOF
           printf '\nSource commit: %s\n' "$COMMIT" >> notes.md
-          gh release create "$TAG" "${assets[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka Companion preview $TAG" --notes-file notes.md
+          node scripts/companion-update-manifest.mjs release-assets "$VERSION" "$TAG" latest.json
+          gh release create "$TAG" "${assets[@]}" latest.json --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka Companion $VERSION (preview)" --notes-file notes.md
+          if [ "$LOCAL_MAC_SIGNING" = true ]; then
+            echo "Leaving $TAG in draft until the signed Mac installer, updater and regenerated feed are ready."
+            exit 0
+          fi
           gh release edit "$TAG" --draft=false
+          if ! gh release view companion-updates >/dev/null 2>&1; then
+            gh release create companion-updates --target "$COMMIT" --prerelease --latest=false --title "Companion update feed" --notes "Machine-readable signed Companion update manifest."
+          fi
+          mkdir -p previous
+          previous_assets="$(gh release view companion-updates --json assets --jq '.assets[].name')"
+          if [[ "$previous_assets" == *latest.json* ]]; then
+            gh release download companion-updates --pattern latest.json --dir previous
+            if ! node -e 'const old = require("./previous/latest.json").version.split(".").map(Number), next = process.env.VERSION.split(".").map(Number); process.exit(next[1] > old[1] || (next[1] === old[1] && next[2] > old[2]) ? 0 : 1)'; then
+              echo "A newer update feed already exists."
+              exit 0
+            fi
+          fi
+          gh release upload companion-updates latest.json --clobber

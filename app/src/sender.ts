@@ -49,7 +49,8 @@ export function mountSender(root: HTMLDivElement) {
       <button type="button" id="cue-id-button" aria-haspopup="dialog">Device</button>
       <span id="osc-target" hidden></span>
     </div>
-    <p id="osc-error" role="alert" hidden></p>
+    <div class="cue-notices">${mobile ? '<button class="cue-update-notice" type="button" data-app-updates data-update-notice hidden>Update available</button>' : ""}
+    <p id="osc-error" role="alert" hidden></p></div>
     <div id="link-code-panel">${capabilities.rememberRemoteDestinations ? `<p class="pairing-instruction">Enter this code in Clikka Companion to pair your phone.</p>` : ""}<output id="link-code" aria-label="Pairing code" aria-live="polite">…</output><p id="sender-error" role="alert" hidden></p><button id="sender-retry" type="button" hidden>Retry</button>${capabilities.rememberRemoteDestinations ? `<a class="cue-privacy" href="https://clikka.org/privacy.html" target="_blank" rel="noopener">Privacy policy</a>` : ""}</div>
     <div class="cue-buttons" aria-label="Presentation controls" hidden>
       <button type="button" data-click="next" aria-label="Next" aria-describedby="send-message"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 8 52 32 12 56Z"/></svg></button>

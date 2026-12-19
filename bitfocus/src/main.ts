@@ -24,6 +24,7 @@ class Clikka extends InstanceBase<Config, Secrets> {
   private paused = false;
   private listening = false;
   private sequence = 0;
+  private recentOscKeys = new Map<string, number>();
   private revision = 0;
   private devices = new Map<string, string>();
   private batteries: BatteryReading[] = [];
@@ -237,7 +238,7 @@ class Clikka extends InstanceBase<Config, Secrets> {
         }
         this.stop = listenCloud(this.listener, this.receive, status);
       } else {
-        this.stop = listen(this.config, this.receive, status);
+        this.stop = listen(this.config, this.receive, status, this.recentOscKeys);
       }
     } catch (error) {
       this.report(InstanceStatus.BadConfig, (error as Error).message);

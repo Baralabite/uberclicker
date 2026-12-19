@@ -2,7 +2,7 @@ import schemaCheck from "./generated/config-validator";
 export const MAX_MESSAGE = 8192;
 export const MAX_ACTIONS = 8;
 export interface Action {
-  type: "lora" | "usb_companion" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "propresenter" | "cloud";
+  type: "lora" | "usb_companion" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "cloud";
   enabled: boolean;
   host: string;
   port: number;
@@ -26,7 +26,7 @@ export function newAction(type: Action["type"], event: "previous" | "next"): Act
   const previous = event === "previous";
   // Older TX firmware validates this hostname literally; current firmware accepts both.
   return { type, enabled: true, host: type === "cloud" ? "api.uberclicker.com" : "",
-    port: type === "cloud" ? 443 : type === "propresenter" ? 50001 : 8000, key: previous ? 80 : 79, modifiers: 0,
+    port: type === "cloud" ? 443 : 8000, key: previous ? 80 : 79, modifiers: 0,
     midi: { type: "note", channel: 1, number: previous ? 60 : 62, value: 100 },
     osc: `/${event}`, payload: event };
 }
@@ -60,7 +60,7 @@ export function checkedConfig(value: unknown): Config {
         throw Error("Choose either Keyboard or USB to Companion for each button");
     }
     for (const a of [...p.previous, ...p.next]) {
-      if (["osc_udp", "udp", "tcp", "propresenter"].includes(a.type) && !a.host)
+      if (["osc_udp", "udp", "tcp"].includes(a.type) && !a.host)
         throw Error("Network actions need a destination host");
       if (a.type === "cloud" && (!["api.clikka.org", "api.uberclicker.com"].includes(a.host) || a.port !== 443))
         throw Error("Cloud root URL must be https://api.clikka.org");
@@ -250,6 +250,7 @@ export interface ApplyJournal {
 }
 export class DeviceSession {
   config?: Config;
+  removedLegacyActions = false;
   status?: Status;
   session?: string;
   pendingApply?: string;
@@ -312,8 +313,25 @@ export class DeviceSession {
       throw Error("Invalid claim response");
     return r.token;
   }
+  private acceptDeviceConfig(value: unknown) {
+    const config = structuredClone(value) as Config;
+    let removed = false;
+    if (Array.isArray(config?.profiles)) {
+      for (const profile of config.profiles) {
+        for (const button of ["previous", "next"] as const) {
+          if (!Array.isArray(profile?.[button])) continue;
+          const actions = profile[button].filter(action => String(action?.type) !== "propresenter");
+          removed ||= actions.length !== profile[button].length;
+          profile[button] = actions;
+        }
+      }
+    }
+    this.config = checkedConfig(config);
+    this.removedLegacyActions = removed;
+    return this.config;
+  }
   async read() {
-    this.config = checkedConfig((await this.transport.request("read")).config);
+    this.acceptDeviceConfig((await this.transport.request("read")).config);
   }
   async configureCloud(code: string | null) {
     if (this.session || this.pendingApply) throw Error("Apply or cancel the current edit before changing the cloud connection");
@@ -333,8 +351,7 @@ export class DeviceSession {
     if (typeof r.session !== "string") throw Error("Invalid edit response");
     this.session = r.session;
     this.leaseExpiresAt = Date.now() + 120000;
-    this.config = checkedConfig(r.config);
-    return structuredClone(this.config);
+    return structuredClone(this.acceptDeviceConfig(r.config));
   }
   async apply(config: Config, secrets: Secrets) {
     if (!this.session) throw Error("Start editing first");

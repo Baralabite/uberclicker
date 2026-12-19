@@ -45,6 +45,21 @@ static void testClickIdentity() {
   assert(usb["idempotencyKey"] == click["idempotencyKey"] && usb["ms"] == 12345);
   assert(usb["transmitterName"] == press.name && usb["transmitterId"] == click["transmitterId"]);
   assert(usb["button"] == click["button"]);
+  uint8_t osc[160];
+  const char expected[] = "/clikka/next/key\0\0\0\0,s\0\0aabbccddeeff:83af291b:00000412\0";
+  n = output_codec::cueOsc("/clikka/next/key", 100, received, osc, sizeof(osc));
+  assert(n == sizeof(expected) && !memcmp(osc, expected, n));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 24), click["idempotencyKey"]));
+  assert(!output_codec::cueOsc("/clikka/next/key", 100, received, osc, n - 1));
+  n = output_codec::cueOsc("/clikka/next", 1, received, osc, sizeof(osc));
+  assert(n && !strcmp(reinterpret_cast<const char *>(osc), "/clikka/next/key"));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 20), ",sss"));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 28), click["idempotencyKey"]));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 60), click["transmitterId"]));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 76), press.name));
+  uint8_t direct[160];
+  assert(output_codec::cueOsc("/clikka/next", 1, press, direct, sizeof(direct)) == n);
+  assert(!memcmp(osc, direct, n));
   // Reconnecting changes the relay sequence independently of the physical press.
   encodeClick(99);
   assert(click["idempotencyKey"] == "aabbccddeeff:83af291b:00000412");
@@ -55,9 +70,15 @@ static void testClickIdentity() {
   press.boot = press.sequence = UINT32_MAX;
   encodeClick(UINT32_MAX);
   assert(click["button"] == "previous" && click["idempotencyKey"] == "aabbccddeeff:ffffffff:ffffffff");
+  n = output_codec::cueOsc("/clikka/previous/key", 0, press, osc, sizeof(osc));
+  assert(n == 60 && !strcmp(reinterpret_cast<const char *>(osc + 28), click["idempotencyKey"]));
+  n = output_codec::cueOsc("/clikka/previous", 1, press, osc, sizeof(osc));
+  assert(n && !strcmp(reinterpret_cast<const char *>(osc), "/clikka/previous/key"));
+  assert(!strcmp(reinterpret_cast<const char *>(osc + 32), click["idempotencyKey"]));
   assert(!output_codec::cloudClick(press, 1, 1800000000000LL, message, 32));
   press.direction = radio_broadcast::Beacon;
   assert(!output_codec::cloudClick(press, 1, 1800000000000LL, message, sizeof(message)));
+  assert(!output_codec::cueOsc("/clikka/next", 1, press, osc, sizeof(osc)));
 }
 
 int main() {

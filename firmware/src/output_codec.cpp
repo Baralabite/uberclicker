@@ -48,28 +48,40 @@ size_t osc(const char *address, int32_t value, uint8_t *out, size_t capacity) {
   }
   return length;
 }
-size_t remoteOsc(const char *address, const char *id, const char *name, uint8_t *out, size_t capacity) {
-  if (strcmp(address, "/clikka/next") && strcmp(address, "/clikka/previous")) {
-    return 0;
-  }
-  size_t idLength = strlen(id), nameLength = strlen(name);
-  if (idLength != 12 || !nameLength || nameLength > 24) {
-    return 0;
-  }
-  size_t addressSize = (strlen(address) + 4) & ~size_t(3);
-  size_t idSize = (idLength + 4) & ~size_t(3);
-  size_t nameSize = (nameLength + 4) & ~size_t(3);
-  size_t length = addressSize + 12 + idSize + nameSize;
-  if (capacity < length) {
-    return 0;
-  }
+static size_t keyedOsc(const char *address, const radio_broadcast::Packet &packet, bool includeIdentity,
+                       uint8_t *out, size_t capacity) {
+  char key[31];
+  if (!pressKey(packet, key)) return 0;
+  const size_t nameLength = strnlen(packet.name, sizeof(packet.name));
+  const bool identified = includeIdentity && nameLength && nameLength < sizeof(packet.name);
+  const size_t addressLength = strlen(address);
+  const size_t padded = (addressLength + 4) & ~size_t(3);
+  const size_t keyOffset = padded + (identified ? 8 : 4);
+  const size_t length = keyOffset + 32 + (identified ? 16 + ((nameLength + 4) & ~size_t(3)) : 0);
+  if (capacity < length) return 0;
   memset(out, 0, length);
-  memcpy(out, address, strlen(address));
-  memcpy(out + addressSize, ",iss", 4);
-  out[addressSize + 11] = 1;
-  memcpy(out + addressSize + 12, id, idLength);
-  memcpy(out + addressSize + 12 + idSize, name, nameLength);
+  memcpy(out, address, addressLength);
+  memcpy(out + keyOffset, key, sizeof(key));
+  if (identified) {
+    memcpy(out + padded, ",sss", 4);
+    memcpy(out + keyOffset + 32, key, 12);
+    memcpy(out + keyOffset + 48, packet.name, nameLength);
+  } else {
+    memcpy(out + padded, ",s", 2);
+  }
   return length;
+}
+size_t cueOsc(const char *address, int32_t value, const radio_broadcast::Packet &packet, uint8_t *out, size_t capacity) {
+  if (!strcmp(address, "/clikka/next/key") || !strcmp(address, "/clikka/previous/key")) {
+    return keyedOsc(address, packet, false, out, capacity);
+  }
+  if (value == 1 && !strcmp(address, "/clikka/next")) {
+    return keyedOsc("/clikka/next/key", packet, true, out, capacity);
+  }
+  if (value == 1 && !strcmp(address, "/clikka/previous")) {
+    return keyedOsc("/clikka/previous/key", packet, true, out, capacity);
+  }
+  return osc(address, value, out, capacity);
 }
 size_t raw(const char *payload, bool tcp, uint8_t *out, size_t capacity) {
   size_t n = strlen(payload);
@@ -84,23 +96,6 @@ size_t raw(const char *payload, bool tcp, uint8_t *out, size_t capacity) {
     out[n++] = '\n';
   }
   return n;
-}
-size_t propresenter(bool next, const char *host, uint16_t port, uint8_t *out, size_t capacity) {
-  size_t length = strlen(host);
-  if (!length || length > 63 || !port) {
-    return 0;
-  }
-  for (size_t i = 0; i < length; ++i) {
-    char c = host[i];
-    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-          c == '.' || c == '-')) {
-      return 0;
-    }
-  }
-  int n = snprintf(reinterpret_cast<char *>(out), capacity,
-                   "GET /v1/trigger/%s HTTP/1.1\r\nHost: %s:%u\r\nConnection: close\r\n\r\n",
-                   next ? "next" : "previous", host, unsigned(port));
-  return n > 0 && size_t(n) < capacity ? size_t(n) : 0;
 }
 size_t midi(uint8_t type, uint8_t channel, uint8_t number, uint8_t value, bool release,
             uint8_t *out) {

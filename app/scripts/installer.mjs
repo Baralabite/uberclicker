@@ -16,9 +16,7 @@ let html = await readFile(path.join(target, 'index.html'), 'utf8');
 assert(html.includes('href="../style.css"') && html.includes('<h1>Flash firmware</h1>'), 'Update installer embedding for the changed source template');
 html = html.replace(/<header[\s\S]*?<\/header>/, '').replace('<h1>Flash firmware</h1>', '')
   .replace('href="../style.css"', 'href="website.css"').replace(/<link rel="icon"[^>]+>/g, '')
-  .replace('</head>', '<link rel="stylesheet" href="embed.css"></head>')
-  .replace('</body>', '<script type="module" src="embed.mjs"></script></body>');
+  .replace('</head>', '<link rel="stylesheet" href="embed.css"></head>');
 await writeFile(path.join(target, 'index.html'), html);
 await writeFile(path.join(target, 'embed.css'), 'body{font-family:"Avenir Next",Avenir,"Segoe UI",sans-serif;font-size:16px}.installer{max-width:none;width:100%;padding:0 4px 24px}');
-await writeFile(path.join(target, 'embed.mjs'), `new ResizeObserver(() => parent.postMessage({type:'clikka:installer-size',height:document.body.offsetHeight},location.origin)).observe(document.body);\n`);
 console.log('Prepared the existing verified USB installer for the web app and Companion.');

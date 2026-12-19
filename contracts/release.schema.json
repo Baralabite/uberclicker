@@ -12,7 +12,7 @@
       "const": "prerelease"
     },
     "board": {
-      "const": "thinknode_m5"
+      "enum": ["thinknode_m5", "tbeam_supreme_sx1262"]
     },
     "firmwareRole": {
       "enum": ["configurable", "tx", "rx"]
@@ -21,7 +21,7 @@
       "const": "esp32s3"
     },
     "flashSize": {
-      "const": 4194304
+      "enum": [4194304, 8388608]
     },
     "settingsSchemaVersion": {
       "enum": [
@@ -309,6 +309,14 @@
           }
         }
       }
+    },
+    {
+      "if": { "properties": { "board": { "const": "tbeam_supreme_sx1262" } } },
+      "then": {
+        "required": ["firmwareRole"],
+        "properties": { "flashSize": { "const": 8388608 }, "firmwareRole": { "const": "rx" } }
+      },
+      "else": { "properties": { "flashSize": { "const": 4194304 } } }
     }
   ]
 }

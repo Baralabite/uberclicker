@@ -64,20 +64,25 @@ def source_bundle(layout, output):
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
-def package(layout, output, version, commit, source_dirty=False, role='configurable'):
+def package(layout, output, version, commit, source_dirty=False, role='configurable', board='thinknode_m5'):
     if role not in ('configurable', 'tx', 'rx'):
         raise ValueError('Unsupported firmware role')
     if len(version) > 31 or not VERSION.fullmatch(version) or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Use a semantic prerelease version and a full source commit")
-    if layout["chip"] != "esp32s3" or layout["flashSize"] != "4MB":
-        raise ValueError("Only the ThinkNode M5 ESP32-S3 4MB build is supported")
+    if board not in ('thinknode_m5', 'tbeam_supreme_sx1262') or (board != 'thinknode_m5' and role != 'rx'):
+        raise ValueError('Unsupported board or role')
+    tbeam = board == 'tbeam_supreme_sx1262'
+    flash_size = 8388608 if tbeam else 4194304
+    project = b'ClikkaTBeam' if tbeam else b'UberClicker'
+    if layout["chip"] != "esp32s3" or layout["flashSize"] != ('8MB' if tbeam else '4MB'):
+        raise ValueError("Build flash size or chip does not match the board")
     images = []
     sources = {}
     for entry in sorted(layout["images"], key=lambda e: e["offset"]):
         source = Path(entry["path"])
         data = source.read_bytes()
         offset = entry["offset"]
-        if not data or offset < 0 or offset % 4096 or offset + len(data) > 4194304:
+        if not data or offset < 0 or offset % 4096 or offset + len(data) > flash_size:
             raise ValueError("Empty, unaligned or out-of-bounds image")
         if images and offset < images[-1]["offset"] + ((images[-1]["size"] + 4095) // 4096) * 4096:
             raise ValueError("Overlapping image erase sectors")
@@ -92,7 +97,7 @@ def package(layout, output, version, commit, source_dirty=False, role='configura
         raise ValueError("Missing bootloader, partitions or firmware")
     if (len(sources['firmware.bin']) < 112 or struct.unpack_from('<I', sources['firmware.bin'], 32)[0] != 0xABCD5432
             or sources['firmware.bin'][48:80].split(b'\0')[0] != version.encode()
-            or sources['firmware.bin'][80:112].split(b'\0')[0] != b'UberClicker'):
+            or sources['firmware.bin'][80:112].split(b'\0')[0] != project):
         raise ValueError('Application descriptor does not match the packaged version/project')
     # The partition table is a binary build output, not an assumed board layout.
     partitions = []
@@ -100,7 +105,7 @@ def package(layout, output, version, commit, source_dirty=False, role='configura
         magic, kind, subtype, offset, size, label, flags = struct.unpack_from("<HBBII16sI", sources["partitions.bin"], pos)
         if magic != 0x50AA:
             break
-        if not size or offset + size > 4194304:
+        if not size or offset + size > flash_size:
             raise ValueError("Invalid partition bounds")
         partitions.append({"name": label.split(b"\0")[0].decode("ascii"), "type": kind,
                            "subtype": subtype, "offset": offset, "size": size})
@@ -119,7 +124,7 @@ def package(layout, output, version, commit, source_dirty=False, role='configura
     versions = protocol_metadata((ROOT / 'firmware/include/config_service.h').read_text(), schema,
         (ROOT / ('firmware/include/radio_broadcast.h' if schema == 4 else 'firmware/src/radio_protocol.cpp')).read_text())
     manifest = {"manifestVersion": 1, "version": version, "channel": "prerelease",
-                "board": "thinknode_m5", "chip": "esp32s3", "flashSize": 4194304, "firmwareRole": role,
+                "board": board, "chip": "esp32s3", "flashSize": flash_size, "firmwareRole": role,
                 "sourceCommit": commit, "sourceDirty": source_dirty, **versions,
                 "hardwareValidated": False, "images": images, "partitions": partitions}
     output = Path(output)
@@ -134,9 +139,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--role", choices=['configurable', 'tx', 'rx'], default='configurable')
+    parser.add_argument("--board", choices=["thinknode_m5", "tbeam_supreme_sx1262"], default="thinknode_m5")
+    parser.add_argument("--role", choices=['configurable', 'tx', 'rx'])
     parser.add_argument("--allow-dirty", action="store_true", help="Local dry run only; its manifest cannot be published")
     args = parser.parse_args()
+    args.role = args.role or ('rx' if args.board == 'tbeam_supreme_sx1262' else 'configurable')
     if len(args.version) > 31 or not VERSION.fullmatch(args.version):
         parser.error("Use an explicit prerelease version of at most 31 characters until hardware acceptance")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -145,7 +152,10 @@ def main():
         parser.error("Source is dirty; commit first, or explicitly use --allow-dirty for a local-only dry run")
     conf = configparser.ConfigParser(interpolation=None)
     conf.read(ROOT / "firmware/platformio.ini")
-    section = conf["env:thinknode_m5"]
+    if args.board == 'tbeam_supreme_sx1262' and args.role != 'rx':
+        parser.error('T-Beam Supreme supports the RX role')
+    environment = args.board + ('' if args.role == 'configurable' else '_' + args.role)
+    section = conf["env:" + (environment if args.board == 'tbeam_supreme_sx1262' else 'thinknode_m5')]
     flags = re.sub(r"\s*-D\s+CLIKKA_VERSION=\S+", "", section.get("build_flags", ""))
     section["build_flags"] = flags + '\n-D CLIKKA_VERSION=\\"' + args.version + '\\"'
     section["extra_scripts"] = section.get("extra_scripts", "") + "\npost:" + str(ROOT / "scripts/export-flash-layout.py")
@@ -156,10 +166,9 @@ def main():
         cfg = Path(temp) / "platformio.ini"
         with cfg.open("w") as handle:
             conf.write(handle)
-        environment = 'thinknode_m5' + ('' if args.role == 'configurable' else '_' + args.role)
         subprocess.run(["pio", "run", "-d", str(ROOT / "firmware"), "-c", str(cfg), "-e", environment], check=True)
         layout = json.loads((Path(temp) / 'build' / environment / 'flash-layout.json').read_text())
-        package(layout, args.output, args.version, commit, dirty, args.role)
+        package(layout, args.output, args.version, commit, dirty, args.role, args.board)
         source_bundle(layout, args.output)
 
 if __name__ == "__main__":

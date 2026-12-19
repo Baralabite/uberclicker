@@ -10,7 +10,7 @@ body.sender-mode #page-send { flex: 1; min-height: 0; display: flex; }
 .cue-toolbar { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 0; }
 #cue-settings-button { display: flex; align-items: center; gap: 8px; min-height: 44px; color: inherit; background: transparent; margin: 0; padding: 8px; font-size: 15px; }
 #osc-target { font-size: 14px; font-variant-numeric: tabular-nums; padding-right: 8px; }
-#osc-error { grid-row: 2; margin: 4px 16px; font-size: 14px; text-align: center; }
+#osc-error { margin: 4px 16px; font-size: 14px; text-align: center; }
 #cue-id-button { margin: 0; padding: 8px 12px; min-height: 44px; background: transparent; border-color: color-mix(in srgb, currentColor 45%, transparent); color: var(--cue-ink); font-size: 13px; font-variant-numeric: tabular-nums; }
 #cue-pairing-id { display: block; font-family: monospace; font-size: clamp(20px, 6vw, 28px); font-weight: 650; letter-spacing: .05em; user-select: text; -webkit-user-select: text; }
 #cue-id-message:empty { display: none; }
@@ -47,3 +47,6 @@ body.sender-mode #page-send { flex: 1; min-height: 0; display: flex; }
 @media (prefers-reduced-motion: no-preference) { .cue-buttons button { transition: background-color 80ms; } }
 
 #remote-id { overflow-wrap: anywhere; font-size: 14px; display: block; }
+
+.cue-notices { grid-row: 2; display: grid; justify-items: center; }
+.cue-update-notice { margin: 0 12px 4px; padding: 6px 12px; min-height: 44px; background: transparent; border: 1px solid currentColor; color: var(--cue-ink); font-size: 14px; }

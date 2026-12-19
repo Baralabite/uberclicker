@@ -6,6 +6,7 @@ import { mountSender } from "./sender";
 import { mountIntegrations } from "./integrations";
 import { listenForControl, localControls } from "./local-control";
 import { openStartupSettings } from "./receiver";
+import { mountAppUpdates } from "./updates";
 import "./style.css";
 
 const appName = desktop ? "Clikka Companion" : "Clikka";
@@ -60,6 +61,7 @@ function mountApp() {
   }
   window.addEventListener("hashchange", navigate);
   navigate();
+  mountAppUpdates();
 
 }
 mountApp();

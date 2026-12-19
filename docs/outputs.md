@@ -4,14 +4,15 @@ Implemented in the experimental M5 firmware, compile/host checked. BLE HID/MIDI
 and Wi-Fi device behavior require physical acceptance before stable release.
 Configure each profile’s **Previous button click** and **Next button click** action
 lists. Each event can contain up to eight actions: LoRa TX, keyboard, USB to Companion, BLE MIDI,
-OSC, UDP, TCP, ProPresenter or Cloud TX. Add the same network type multiple
+OSC, UDP, TCP or Cloud TX. Add the same network type multiple
 times for independent destinations. Enable, duplicate or remove actions
 in the app. RX runs these lists for all paired transmitters on its radio preset. Its buttons browse signal strength.
 LoRa TX broadcasts only from a transmitter with a [group key](user-guide.md#pair-a-lora-group). Remove or disable it for local-only clicks.
 
-All routes stop during physical pairing, configuration editing and device menus.
-Connecting USB and reading settings leaves the BLE keyboard connected and output
-active; Apply/Cancel resumes output after a settings edit.
+All routes pause during physical pairing, device menus and configuration writes.
+Connecting USB, reading settings and editing the local draft leave output active
+and the BLE keyboard connected. **Apply changes** pauses output while the device
+saves the settings.
 The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud.
 It visits actions in list order within each group. If an output is busy, the
 others proceed immediately. Completion order can differ from submission order.
@@ -59,21 +60,6 @@ is never resent after reconnect. A companion acknowledgement reports Submitted
 when the local OS/network API accepted the output, not that the target application
 acted. A lost acknowledgement is Unknown and must not trigger a retry. TX needs
 NTP once for TLS certificate validation. See [Cloud setup and protocol](cloud.md).
-
-## ProPresenter direct
-
-Add a **ProPresenter** action to the TX's Previous and Next button lists, enter
-the ProPresenter computer's LAN IP address or resolvable hostname and its API
-port (default 50001), then save the TX's Wi-Fi network and apply settings.
-In ProPresenter, enable Network in Settings and verify the API port. The TX
-sends each button's corresponding HTTP trigger directly over Wi-Fi using the
-[ProPresenter API](https://openapi.propresenter.com/). Clikka Cloud and Companion
-may be closed. A successful HTTP response confirms API acceptance. Missing or
-uncertain responses are never retried.
-
-These direct actions control the active playlist or library. Companion's
-transmitter-specific presentation assignments apply only to cues handled by
-Companion.
 
 ## BLE keyboard
 
@@ -124,14 +110,27 @@ Output `osc_udp` sends one OSC message to its own host/port: mapping `osc` addre
 and exactly one big-endian signed int32 argument, drawn from mapping `midi.value`
 (current configuration range 0..127). OSC strings are NUL terminated and padded
 to 4 bytes; type tag is `,i`. Address must start `/`, be 1..64 bytes, and contain
-only ASCII letters/digits, `/`, `_` or `-`. There are no bundles or float/string
-arguments in protocol 1.
+only ASCII letters/digits, `/`, `_` or `-`.
 
 For `/next`, value 100, the exact 16-byte datagram is:
 
 ```
 2f 6e 65 78 74 00 00 00 2c 69 00 00 00 00 00 64
 ```
+
+For idempotent cues, use `/clikka/next/key` and `/clikka/previous/key`. Each sends
+one OSC string (type tag `,s`) containing the original press key, for example
+`aabbccddeeff:83af291b:00000412`. The configured integer is ignored. The same
+physical press has the same key in direct OSC, forwarded LoRa, USB and Cloud.
+Receivers can execute the first arrival and ignore subsequent arrivals with that
+key. Each new press has a new key. See [redundant clicks](redundant-clicks.md).
+
+Choose **Bitfocus Companion** when adding a device action to send keyed and
+identified cues directly. The preset configures `/clikka/next` or `/clikka/previous`
+with value `1`. These existing mappings automatically send the corresponding
+`/clikka/next/key` or `/clikka/previous/key` address on the wire with three OSC
+strings (type tag `,sss`), containing the press key, originating transmitter ID,
+and name. Use an updated Clikka module in Bitfocus Companion.
 
 ## Raw UDP / TCP
 
@@ -147,7 +146,7 @@ these output routes. Use a trusted local network.
 For payload `next`, UDP bytes are `6e 65 78 74`; TCP bytes are
 `6e 65 78 74 0a`. DNS resolves every enabled destination in the active profile in a separate background task; cues are rejected while
 the hostname is unresolved. Numeric IPv4 avoids DNS. A worker polls a separate nonblocking
-socket for each destination. Connect, write and HTTP response share the 80 ms
+socket for each destination. Connect and write share the 80 ms
 budget. The worker checks Wi-Fi, setup state, configuration and expiry before
 writing. It attempts one write and never retries a partial write. A successful
 socket send is shown as Sent, not Delivered. A partial/uncertain write is

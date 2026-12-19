@@ -14,10 +14,12 @@ Tap the mode name in the top left of Cue to open **Settings**, even before pairi
 ## Direct OSC
 
 1. Choose **OSC**. Enter the receiver’s IPv4 address and UDP port. Use `localhost` only for a receiver on the same device.
-2. Set the Next and Previous addresses and optional values. The defaults send `/next` and `/previous` with integer `1`. Enter a decimal such as `1.0` for a float, other text for a string, or leave the value empty to send only the address.
+2. Select **Use Bitfocus Companion** for a Bitfocus destination. This configures both keyed and identified cue directions automatically. For other OSC destinations, set the Next and Previous addresses and optional values. The defaults send `/next` and `/previous` with integer `1`. Enter a decimal such as `1.0` for a float, other text for a string, or leave the value empty to send only the address.
 3. Use **Add endpoint** to control more receivers. Each tap sends one OSC message to every listed endpoint. Save and test the arrows before presenting. Allow local network access if prompted on iOS.
 
 OSC works without internet access, pairing or a Cloud subscription. UDP does not confirm delivery. Switching back to **Cloud** restores the pairing. Direct OSC is available in the mobile apps and Clikka Companion. The browser supports Cloud only.
+
+Use `/clikka/next/key` and `/clikka/previous/key` to send an automatically generated idempotency key as the sole OSC string argument. Each tap shares one key across every keyed endpoint; the configured values are ignored.
 
 ## Pair and use Cloud
 
@@ -37,7 +39,7 @@ Native mobile stores codes in iOS Keychain / Android secure storage. iCloud
 synchronization is disabled, and iOS entries use WhenUnlockedThisDeviceOnly.
 Browser and desktop sender controls keep imported codes only in memory for that
 session. Unlink a clicker from its portal dialog to stop sending cues to that account’s channels. If all listeners unlink, the phone shows its pairing ID again and can be linked with that code.
-The mobile apps do not use Bluetooth. Direct OSC uses local network access when sending to local devices. For identified Bitfocus Companion cues, use /clikka/next and /clikka/previous with value 1.
+The mobile apps do not use Bluetooth. Direct OSC uses local network access when sending to local devices. For Bitfocus Companion, the **Use Bitfocus Companion** preset sends `/clikka/next/key` and `/clikka/previous/key` with the press key, remote ID and name. Existing `/clikka/next` and `/clikka/previous` mappings with value `1` automatically use this format.
 
 In Cloud mode, going offline or putting the app in the background disconnects the sender and
 invalidates pending clicks. Returning to the foreground reconnects the selected

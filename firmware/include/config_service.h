@@ -25,6 +25,7 @@ struct ConfigHooks {
   void (*statusChanged)(const ConfigStatus &) = nullptr;
   // Requests a local update screen only; download/install still need device buttons.
   bool (*openUpdates)() = nullptr;
+  bool (*updatesActive)() = nullptr;
   bool (*clearCloudAccount)() = nullptr;
   void (*cloudStatus)(JsonObject) = nullptr;
   bool (*radioPairingActive)() = nullptr;

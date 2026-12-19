@@ -18,6 +18,36 @@ The **Bitfocus Companion module** GitHub Actions workflow runs the module and sh
 
 The [Bitfocus Companion module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) contain the package and source commit. The [website setup page](https://clikka.org/bitfocus.html) links to these releases. It is included in `scripts/build-website.mjs` and is deployed with the public site using the existing Cloudflare website deployment command below.
 
+## Update publication
+
+The firmware release workflow builds all four board/role variants and updates
+the GitHub `firmware-ota` release manifests after publishing versioned binaries.
+Deploy the website Worker using the usual website deployment command once the
+new firmware proxy route is merged. Subsequent firmware releases are served
+through that route without another website deployment.
+
+Companion's main-branch workflow assigns a unique increasing version from the
+workflow run and attempt, signs the updater artifacts using the repository's
+`TAURI_SIGNING_PRIVATE_KEY` Actions secret (and optional
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and publishes a version-specific release.
+The `companion-updates` release provides the stable `latest.json` URL.
+The embedded public key and version-bound Tauri signatures verify downloads.
+Keep the signing key securely backed up; changing it requires distributing a
+new Companion build containing the replacement public key.
+Include `[local mac signing]` in the main push commit message to leave the
+Companion release in draft and the live feed unchanged. Sign and notarize the
+universal app and DMG, rebuild the app archive, sign it with the updater key
+for the same version, and regenerate `latest.json` with
+`scripts/companion-update-manifest.mjs`. Replace those draft assets and update
+the signing notes before publication. Verify the published assets before
+uploading the new manifest to `companion-updates`.
+
+PR builds create ordinary unsigned installers without access to that signing
+key. OS publisher signing and notarization are separate from updater signing.
+
+The App Store listing and Google Play delivery track determine the versions
+offered to phones. Publish an updated mobile build through the stores as usual.
+
 ## Clikka domain cutover
 
 - Marketing and privacy: [clikka.org](https://clikka.org) and [www.clikka.org](https://www.clikka.org).

@@ -4,7 +4,7 @@
   "name": "Clikka Cloud",
   "shortname": "clikka",
   "description": "Receive cues from Clikka Cloud, Clikka Companion, OSC, UDP or TCP.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "repository": "git+https://github.com/Baralabite/uberclicker.git",
   "bugs": "https://github.com/Baralabite/uberclicker/issues",

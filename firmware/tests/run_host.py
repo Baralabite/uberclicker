@@ -57,38 +57,6 @@ with tempfile.TemporaryDirectory() as tmp:
             else: received = listener.recv(256)
             assert received == expected, (mode, received, expected)
             print(f'{mode}: actual local listener verified {received.hex()}')
-    # ProPresenter receives one bounded HTTP request per cue, with no retry on failure.
-    for mode, direction, response in [
-        ('pro-next', 'next', b'HTTP/1.1 204 No Content\r\n\r\n'),
-        ('pro-previous', 'previous', b'HTTP/1.1 204 No Content\r\n\r\n'),
-        ('pro-reject', 'next', b'HTTP/1.1 404 Not Found\r\n\r\n'),
-        ('pro-unknown', 'next', b''),
-        ('pro-stall', 'next', None),
-    ]:
-        with socket.socket() as listener:
-            listener.settimeout(2)
-            listener.bind(('127.0.0.1', 0))
-            listener.listen(1)
-            port = listener.getsockname()[1]
-            with subprocess.Popen([sender, mode, str(port)]) as process:
-                connection, _ = listener.accept()
-                with connection:
-                    connection.settimeout(2)
-                    request = b''
-                    while not request.endswith(b'\r\n\r\n'):
-                        chunk = connection.recv(160)
-                        assert chunk
-                        request += chunk
-                    assert request == (f'GET /v1/trigger/{direction} HTTP/1.1\r\n'
-                                       f'Host: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n').encode()
-                    if response:
-                        connection.sendall(response)
-                    elif response is None:
-                        # Keep the connection open without completing the status line.
-                        connection.sendall(b'HTTP/1.1 ')
-                        assert connection.recv(1) == b''
-                assert process.wait(timeout=2) == 0
-        print(f'{mode}: HTTP request and result verified')
     # Cancellation after TCP connect emits no bytes; a refused connection does not retry.
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0)); listener.listen(1); listener.settimeout(2)

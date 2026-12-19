@@ -1,7 +1,7 @@
 [
   {"name":"companion_status","readOnly":true,"description":"Get Companion version, window visibility and each loaded output's connection and arming status. The offline output uses room local.","args":{}},
-  {"name":"get_channel","readOnly":true,"description":"Read settings, status and last cue. Use local or a Cloud Channel ID from list_cloud. Passwords are omitted.","args":{"room":"string"}},
-  {"name":"update_channel","description":"Merge a partial settings object into a paused output. See get_channel for previous/next keyboard and OSC mappings, usbPort, bitfocus, proPresenter and proclaim. Arrays replace in full. Passwords are write-only.","args":{"room":"string","settings":"object"}},
+  {"name":"get_channel","readOnly":true,"description":"Read settings, status and last cue. Use local or a Cloud Channel ID from list_cloud.","args":{"room":"string"}},
+  {"name":"update_channel","description":"Merge a partial settings object into a paused output. See get_channel for previous/next keyboard and OSC mappings, usbPort and bitfocus. Arrays replace in full.","args":{"room":"string","settings":"object"}},
   {"name":"set_output","description":"Enable or disable output on this computer. Use local for standalone operation, or a Cloud Channel ID to connect its listener.","args":{"room":"string","enabled":"boolean"}},
   {"name":"pause_all","description":"Immediately pause every Companion output including local and disconnect listeners.","args":{}},
   {"name":"send_cue","description":"Trigger one live cue on this computer through an armed output. Use local or an enabled channel ID. Confirm before sending. Never automatically retry.","args":{"room":"string","button":["previous","next"]}},
@@ -9,7 +9,6 @@
   {"name":"export_cue_log","description":"Write the selected cue history to a new file in Downloads.","args":{"room":"string","format":["json","csv"]}},
   {"name":"integration_log","readOnly":true,"description":"Read this session's last 100 local API and MCP operations.","args":{}},
   {"name":"list_applications","readOnly":true,"description":"List supported application targets for keyboard mappings.","args":{}},
-  {"name":"list_presentations","readOnly":true,"description":"List presentations from the selected output's configured ProPresenter server.","args":{"room":"string"}},
   {"name":"get_startup","readOnly":true,"description":"Read Start on boot and Enable saved channels on startup.","args":{}},
   {"name":"set_startup","description":"Change one Companion startup preference.","args":{"setting":["startOnBoot","outputOnStartup"],"enabled":"boolean"}},
   {"name":"window","description":"Show and focus Companion or hide it in the tray.","args":{"action":["show","hide"]}},

@@ -88,10 +88,6 @@ pub struct Settings {
     #[serde(default)]
     pub enabled: bool,
     #[serde(default)]
-    pub pro_presenter: crate::propresenter::Config,
-    #[serde(default)]
-    pub proclaim: crate::proclaim::Config,
-    #[serde(default)]
     pub bitfocus: Bitfocus,
     #[serde(default = "default_output_on_startup")]
     pub output_on_startup: bool,
@@ -123,8 +119,6 @@ impl Default for Settings {
             usb_port: String::new(),
             usb_receiver_id: String::new(),
             output_on_startup: true,
-            pro_presenter: Default::default(),
-            proclaim: Default::default(),
             bitfocus: Default::default(),
             previous: mapping("PageUp", "/previous"),
             next: mapping("PageDown", "/next"),
@@ -140,12 +134,20 @@ impl Settings {
             .map(serde_json::from_value::<bool>)
             .transpose()?
             .unwrap_or(false);
+        let mut requires_enable = was_testing;
+        if let Some(object) = value.as_object_mut() {
+            for name in ["proPresenter", "proclaim"] {
+                requires_enable |= object
+                    .remove(name)
+                    .is_some_and(|config| config["enabled"].as_bool() == Some(true));
+            }
+        }
         let mut settings: Self = serde_json::from_value(value)?;
-        // A listener that previously suppressed output must be enabled explicitly.
-        if was_testing {
+        // Review the remaining mappings before resuming a retired output.
+        if requires_enable {
             settings.enabled = false;
         }
-        Ok((settings, was_testing))
+        Ok((settings, requires_enable))
     }
 
     pub fn validate(&self) -> Result<(), String> {
@@ -155,8 +157,6 @@ impl Settings {
         if self.usb_port.len() > 512 || self.usb_port.chars().any(char::is_control) {
             return Err("Invalid USB port".into());
         }
-        self.pro_presenter.validate()?;
-        self.proclaim.validate()?;
         if (self.bitfocus.host != "localhost" && self.bitfocus.host.parse::<Ipv4Addr>().is_err())
             || self.bitfocus.port == 0
         {
@@ -298,7 +298,6 @@ mod tests {
         let mut legacy = serde_json::to_value(&settings).unwrap();
         legacy.as_object_mut().unwrap().remove("outputOnStartup");
         legacy.as_object_mut().unwrap().remove("enabled");
-        legacy.as_object_mut().unwrap().remove("proclaim");
         legacy.as_object_mut().unwrap().remove("bitfocus");
         for button in ["previous", "next"] {
             legacy[button]["keyboard"]
@@ -309,7 +308,6 @@ mod tests {
         let restored: Settings = serde_json::from_value(legacy).unwrap();
         assert!(restored.output_on_startup);
         assert!(!restored.enabled);
-        assert!(!restored.proclaim.enabled);
         assert!(!restored.bitfocus.enabled);
         assert!(restored.next.keyboard.application.is_empty());
         assert_eq!(restored.next.osc.port, 9000);
@@ -336,6 +334,30 @@ mod tests {
                 .unwrap()
                 .get("testMode")
                 .is_none());
+        }
+    }
+    #[test]
+    fn saved_retired_outputs_are_removed_and_channels_using_them_are_paused() {
+        let mut settings = Settings::default();
+        settings.enabled = true;
+        settings.next.osc.enabled = true;
+        settings.next.osc.port = 9000;
+        for pro_presenter_enabled in [false, true] {
+            for proclaim_enabled in [false, true] {
+                let mut legacy = serde_json::to_value(&settings).unwrap();
+                legacy["proPresenter"] = serde_json::json!({"enabled": pro_presenter_enabled, "assignments": []});
+                legacy["proclaim"] = serde_json::json!({"enabled": proclaim_enabled, "host": "127.0.0.1", "password": "old-password"});
+                assert!(serde_json::from_value::<Settings>(legacy.clone()).is_err());
+                let (restored, requires_enable) =
+                    Settings::from_saved(&serde_json::to_vec(&legacy).unwrap()).unwrap();
+                assert_eq!(requires_enable, pro_presenter_enabled || proclaim_enabled);
+                assert_eq!(restored.enabled, !requires_enable);
+                assert!(restored.next.osc.enabled);
+                assert_eq!(restored.next.osc.port, 9000);
+                let saved = serde_json::to_value(restored).unwrap();
+                assert!(saved.get("proPresenter").is_none());
+                assert!(saved.get("proclaim").is_none());
+            }
         }
     }
     #[test]

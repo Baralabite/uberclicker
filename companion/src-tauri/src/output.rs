@@ -40,20 +40,38 @@ pub fn key(name: &str) -> Result<Key, String> {
         _ => return Err("Unsupported keyboard key".into()),
     })
 }
-pub fn osc_packet(osc: &Osc) -> Vec<u8> {
-    let mut bytes = osc.address.as_bytes().to_vec();
+pub fn is_keyed_osc(address: &str) -> bool {
+    matches!(address, "/clikka/next/key" | "/clikka/previous/key")
+}
+fn append_osc_string(bytes: &mut Vec<u8>, value: &str) {
+    bytes.extend_from_slice(value.as_bytes());
     bytes.push(0);
     while bytes.len() % 4 != 0 {
         bytes.push(0);
     }
-    bytes.extend_from_slice(b",i\0\0");
-    bytes.extend_from_slice(&osc.value.to_be_bytes());
+}
+pub fn osc_packet(osc: &Osc, press_key: &str) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    append_osc_string(&mut bytes, &osc.address);
+    if is_keyed_osc(&osc.address) {
+        bytes.extend_from_slice(b",s\0\0");
+        append_osc_string(&mut bytes, press_key);
+    } else {
+        bytes.extend_from_slice(b",i\0\0");
+        bytes.extend_from_slice(&osc.value.to_be_bytes());
+    }
     bytes
 }
-pub fn send_bitfocus(config: &Bitfocus, button: &str, transmitter_id: &str, transmitter_name: &str) -> Result<(), OutputError> {
+pub fn send_bitfocus(
+    config: &Bitfocus,
+    button: &str,
+    press_key: &str,
+    transmitter_id: &str,
+    transmitter_name: &str,
+) -> Result<(), OutputError> {
     let address = match button {
-        "previous" => "/clikka/previous",
-        "next" => "/clikka/next",
+        "previous" => "/clikka/previous/key",
+        "next" => "/clikka/next/key",
         _ => return Err("Invalid Bitfocus cue".into()),
     };
     let host = if config.host == "localhost" {
@@ -61,26 +79,15 @@ pub fn send_bitfocus(config: &Bitfocus, button: &str, transmitter_id: &str, tran
     } else {
         config.host.parse().map_err(|_| "Invalid Bitfocus host")?
     };
-    let message = Osc {
-        enabled: true,
-        host: config.host.clone(),
-        port: config.port,
-        address: address.into(),
-        value: 1,
-    };
-    let mut packet = osc_packet(&message);
-    if crate::model::is_transmitter_id(transmitter_id) && crate::model::is_transmitter_name(transmitter_name) {
-        // Replace the usual int32 type tag with an int32 and two OSC strings.
-        packet.truncate(packet.len() - 8);
-        packet.extend_from_slice(b",iss\0\0\0\0");
-        packet.extend_from_slice(&1i32.to_be_bytes());
-        for value in [transmitter_id, transmitter_name] {
-            packet.extend_from_slice(value.as_bytes());
-            packet.push(0);
-            while packet.len() % 4 != 0 {
-                packet.push(0);
-            }
-        }
+    let identified = crate::model::is_transmitter_id(transmitter_id)
+        && crate::model::is_transmitter_name(transmitter_name);
+    let mut packet = Vec::new();
+    append_osc_string(&mut packet, address);
+    append_osc_string(&mut packet, if identified { ",sss" } else { ",s" });
+    append_osc_string(&mut packet, press_key);
+    if identified {
+        append_osc_string(&mut packet, transmitter_id);
+        append_osc_string(&mut packet, transmitter_name);
     }
     send_osc(host, config.port, packet)
         .map_err(|_| "Bitfocus cue could not be sent".into())
@@ -91,12 +98,14 @@ pub fn send(mapping: &Mapping, keyboard: &mut Option<Enigo>) -> Result<(), Outpu
         mapping,
         keyboard,
         std::time::Instant::now() + std::time::Duration::from_millis(750),
+        "",
     )
 }
 pub fn send_before(
     mapping: &Mapping,
     keyboard: &mut Option<Enigo>,
     deadline: std::time::Instant,
+    press_key: &str,
 ) -> Result<(), OutputError> {
     let mut failure = None;
     if mapping.keyboard.enabled && !mapping.keyboard.application.is_empty() {
@@ -145,7 +154,7 @@ pub fn send_before(
                 .parse::<IpAddr>()
                 .map_err(|_| "Invalid OSC address")?
         };
-        if send_osc(ip, mapping.osc.port, osc_packet(&mapping.osc)).is_err() {
+        if send_osc(ip, mapping.osc.port, osc_packet(&mapping.osc, press_key)).is_err() {
             failure = Some("OSC packet could not be sent".into());
         }
     }

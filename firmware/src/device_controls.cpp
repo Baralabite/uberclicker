@@ -10,7 +10,7 @@ void Controller::setSnapshot(const Snapshot &s) {
                             ((s.remote.state == RemoteState::Pending) !=
                              (snapshot_.remote.state == RemoteState::Pending));
   if (s.radioPairing != snapshot_.radioPairing || s.paused != snapshot_.paused || s.setup != snapshot_.setup ||
-      s.recoveryRequired != snapshot_.recoveryRequired || remotePauseChanged) {
+      s.recoveryRequired != snapshot_.recoveryRequired || s.update.state != snapshot_.update.state || remotePauseChanged) {
     if (raw_[0] || raw_[1] || stable_[0] || stable_[1]) {
       draining_ = true;
     }
@@ -155,7 +155,7 @@ Action Controller::gesture(Button button) {
   }
   if (view_ == View::Menu || view_ == View::Device) {
     if (button == Button::First) {
-      selection_ = (selection_ + 1) % (snapshot_.role == Role::Tx ? 5 : 4);
+      selection_ = (selection_ + 1) % (snapshot_.role == Role::Tx ? 6 : 5);
       return Action::None;
     }
     unsigned chosen = selection_;
@@ -163,6 +163,10 @@ Action Controller::gesture(Button button) {
     if (chosen == 0) {
       view_ = View::RadioPairing;
       return Action::OpenRadioPairing;
+    }
+    if ((snapshot_.role == Role::Tx && chosen == 5) ||
+        (snapshot_.role == Role::Rx && chosen == 3)) {
+      return Action::OpenUpdates;
     }
     if (snapshot_.role == Role::Tx) {
       if (chosen == 4) {

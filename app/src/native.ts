@@ -7,6 +7,9 @@ export const nativeInvoke = invoke;
 export type OscPacket = { host: string; port: number; bytes: number[] };
 export const nativeCue = registerPlugin<{
   send(packet: OscPacket): Promise<void>;
+  checkPlayUpdate(): Promise<{ available: boolean; versionCode?: number }>;
+  openAppStore(): Promise<void>;
+  getStorefront(): Promise<{ country?: string }>;
   setBackground(options: { colour: string }): Promise<void>;
 }>("ClikkaCue");
 export type PortInfo = { path: string; label: string };

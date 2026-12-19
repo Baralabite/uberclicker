@@ -55,15 +55,13 @@ An active USB cue profile emits ready frames every second. The desktop listener 
 
 Profiles are `{name,previous:Action[],next:Action[]}`. Each event accepts 0–8 actions.
 An action has `{type,enabled,host,port,key,modifiers,midi,osc,payload}`; types are
-`lora`, `usb_companion`, `ble_keyboard`, `ble_midi`, `osc_udp`, `udp`, `tcp`, `propresenter`, `cloud`. Existing mapping
+`lora`, `usb_companion`, `ble_keyboard`, `ble_midi`, `osc_udp`, `udp`, `tcp`, `cloud`. Existing mapping
 bounds apply. Each network action owns its endpoint, so duplicate OSC actions can
 address different hosts/ports. Cloud retains its fixed HTTPS endpoint and sends
 button events through the cloud relay. LoRa sends only from TX. There is no global `route` or profile
 `output`/endpoint in schema 4. Disabled actions remain stored but are not executed.
 
-ProPresenter actions send a single HTTP GET to the configured host and API port,
-using the physical cue direction for `/v1/trigger/previous` or `/v1/trigger/next`.
-Firmware advertises support in `capabilities.outputs`.
+Firmware advertises supported actions in `capabilities.outputs`.
 
 Cloud-capable firmware reports `capabilities.cloud_output:true` and a separate
 status field `cloud:{room,configured}`. A trusted local serial request
@@ -230,8 +228,13 @@ previous settings. Names/SSID/payloads are byte bounded.
 The firmware tries networks in list order, allowing 15 seconds per attempt,
 cycling until connected. It keeps a working connection and starts from the first
 entry after disconnecting or applying settings. Joining runs outside the cue loop.
-Profiles ≤4; active indexes must exist; network outputs need host/port. OSC has one
-int32 argument; raw TCP appends LF. Native USB is unavailable until verified.
+Profiles ≤4; active indexes must exist; network outputs need host/port. OSC usually has one
+int32 argument. The reserved addresses `/clikka/next/key` and `/clikka/previous/key`
+carry the original press key as one OSC string (`s`), ignoring the configured integer.
+The Bitfocus preset uses the configured `/clikka/next` and `/clikka/previous` addresses
+with value `1` and sends the corresponding `/key` address with the press key,
+transmitter ID and name (`sss`).
+Raw TCP appends LF. Native USB is unavailable until verified.
 
 NVS stores compact JSON objects as bounded blobs in alternating slots, with SHA-256
 integrity. Legacy string/payload envelopes remain readable. Only the inactive slot

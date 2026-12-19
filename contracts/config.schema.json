@@ -180,7 +180,6 @@
             "osc_udp",
             "udp",
             "tcp",
-            "propresenter",
             "cloud"
           ]
         },

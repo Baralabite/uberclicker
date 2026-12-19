@@ -212,12 +212,13 @@ bool validMapping(JsonVariantConst a) {
          oneOf(m["type"].as<String>(), {"note", "cc", "program"}) && integer(m["channel"], 1, 16) &&
          integer(m["number"], 0, 127) && integer(m["value"], 0, 127);
 }
-bool validEndpoint(JsonVariantConst a, const char *typeKey) {
+bool validEndpoint(JsonVariantConst a, const char *typeKey, bool allowRemovedOutput) {
   if (!text(a["host"], 0, 63) || !integer(a["port"], 1, 65535)) {
     return false;
   }
   String type = a[typeKey].as<String>(), host = a["host"].as<String>();
-  if (!oneOf(type, {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "propresenter", "cloud"})) {
+  if (!oneOf(type, {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud"}) &&
+      !(allowRemovedOutput && type == "propresenter")) {
     return false;
   }
   for (char ch : host) {
@@ -230,7 +231,7 @@ bool validEndpoint(JsonVariantConst a, const char *typeKey) {
   }
   return type != "cloud" || ((host == "api.clikka.org" || host == "api.uberclicker.com") && a["port"] == 443);
 }
-bool validActions(JsonVariantConst actions) {
+bool validActions(JsonVariantConst actions, bool allowRemovedOutput) {
   if (!actions.is<JsonArrayConst>() || actions.size() > 8) {
     return false;
   }
@@ -246,14 +247,15 @@ bool validActions(JsonVariantConst actions) {
     }
     if (!hasOnlyKeys(
             a, {"type", "enabled", "host", "port", "key", "modifiers", "midi", "osc", "payload"}) ||
-        a.size() != 9 || !a["enabled"].is<bool>() || !validEndpoint(a, "type") ||
+        a.size() != 9 || !a["enabled"].is<bool>() || !validEndpoint(a, "type", allowRemovedOutput) ||
         !validMapping(a)) {
       return false;
     }
   }
   return true;
 }
-bool validConfig(JsonVariantConst config, const String &id, bool legacy = false) {
+bool validConfig(JsonVariantConst config, const String &id, bool legacy = false,
+                 bool allowRemovedOutput = false) {
   const bool validFields =
       legacy ? hasOnlyKeys(config, {"schemaVersion", "revision", "role", "route", "activeProfile",
                                     "profiles", "wifi", "radio", "peers", "activePeer"})
@@ -278,7 +280,7 @@ bool validConfig(JsonVariantConst config, const String &id, bool legacy = false)
     if (legacy) {
       if (!hasOnlyKeys(profile, {"name", "output", "host", "port", "previous", "next"}) ||
           profile.size() != 6 || !text(profile["name"], 1, 24) || profile["output"] == "lora" ||
-          !validEndpoint(profile, "output")) {
+          !validEndpoint(profile, "output", allowRemovedOutput)) {
         return false;
       }
       for (const char *event : {"previous", "next"}) {
@@ -288,8 +290,8 @@ bool validConfig(JsonVariantConst config, const String &id, bool legacy = false)
         }
       }
     } else if (!hasOnlyKeys(profile, {"name", "previous", "next"}) || profile.size() != 3 ||
-               !text(profile["name"], 1, 24) || !validActions(profile["previous"]) ||
-               !validActions(profile["next"])) {
+               !text(profile["name"], 1, 24) || !validActions(profile["previous"], allowRemovedOutput) ||
+               !validActions(profile["next"], allowRemovedOutput)) {
       return false;
     }
   }
@@ -536,13 +538,24 @@ struct ConfigService::Impl {
         r["config"]["schemaVersion"] = 3;
       }
       if (r["config"]["schemaVersion"] == 3) {
-        if (!validConfig(r["config"], device, true)) {
+        if (!validConfig(r["config"], device, true, true)) {
           continue;
         }
         migrateActions(r["config"]);
       }
-      if (!validConfig(r["config"], device)) {
+      if (!validConfig(r["config"], device, false, true)) {
         continue;
+      }
+      // Drop retired actions from saved profiles without changing the other mappings.
+      for (auto profile : r["config"]["profiles"].as<JsonArray>()) {
+        for (const char *event : {"previous", "next"}) {
+          auto actions = profile[event].as<JsonArray>();
+          for (size_t i = actions.size(); i > 0; --i) {
+            if (actions[i - 1]["type"] == "propresenter") {
+              actions.remove(i - 1);
+            }
+          }
+        }
       }
       bool validPairs = true;
       for (auto p : r["config"]["peers"].as<JsonArrayConst>()) {
@@ -774,7 +787,7 @@ struct ConfigService::Impl {
     replyBody["remoteEditing"] = editRemote && editing;
     replyBody["remotePending"] = remotePending;
     auto outputs = c["outputs"].to<JsonArray>();
-    for (auto s : {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "propresenter", "cloud"}) {
+    for (auto s : {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud"}) {
       outputs.add(s);
     }
     reply(id, true, nullptr, replyBody.as<JsonVariantConst>());
@@ -1147,7 +1160,8 @@ struct ConfigService::Impl {
       fail(id, "UNSUPPORTED");
       return;
     }
-    if (op != "read" && hooks.radioPairingActive && hooks.radioPairingActive()) {
+    if (op != "read" && ((hooks.radioPairingActive && hooks.radioPairingActive()) ||
+                         (hooks.updatesActive && hooks.updatesActive()))) {
       fail(id, "BUSY");
       return;
     }

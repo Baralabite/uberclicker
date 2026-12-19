@@ -6,9 +6,9 @@ Download `clikka-cloud-*.tgz` from the [Bitfocus Companion module releases](http
 
 ## Forward from Clikka Companion
 
-1. In Bitfocus Companion, open your Clikka connection and choose **Clikka remote / Companion (identified OSC)**. Set its UDP port (default 8000) and optionally the sender IPv4.
+1. In the updated Bitfocus Companion module, open your Clikka connection and choose **Clikka remote / Companion (identified OSC)**. Set its UDP port (default 8000) and optionally the sender IPv4.
 2. In Clikka Companion, open the Cloud channel and enable **Bitfocus Companion** under **Cue mappings**. Enter the Bitfocus computer's IPv4 address (or `127.0.0.1` if both apps are on the same computer) and match the port.
-3. Enable the channel's output and configure the triggers below. The module receives both cue directions automatically. Use a distinct port for each source connection, and use the forwarded mode on a trusted network.
+3. Enable the channel's output and configure the triggers below. Both directions use keyed OSC automatically, preserving the original press key and, when available, the remote's ID and name. Use a distinct port for each source connection, and use the forwarded mode on a trusted network.
 
 Disable the channel's Keyboard output if Bitfocus is your only destination.
 
@@ -33,7 +33,9 @@ Cloud connections fetch the last reported battery percentages of the clickers as
 
 ## Identified local remotes
 
-For a phone, computer or hardware clicker, choose **Clikka remote / Companion (identified OSC)**. Configure the remote's OSC endpoints for `/clikka/previous` and `/clikka/next`, both with value `1`, and the module's IP address and UDP port. The remote name and device ID travel with every cue. An M5 receiver forwarding LoRa cues preserves the originating transmitter's identity.
+For a phone, computer or hardware clicker, choose **Clikka remote / Companion (identified OSC)**. In Cue's OSC settings, select **Use Bitfocus Companion** for an endpoint. In hardware setup, add a **Bitfocus Companion** action to each button. Enter the module's IP address and UDP port. The presets configure `/clikka/previous` and `/clikka/next` with value `1`, which automatically send keyed cues with the originating device's ID and name. The module triggers once per key and ignores duplicate or conflicting cues for 30 seconds.
+
+Hardware, mobile and Clikka Companion all send `/clikka/previous/key` and `/clikka/next/key` with the key as the first argument, followed by the remote's ID and name when available. Configure the two `/key` addresses explicitly to send the key as the sole argument. The module also accepts legacy identified messages from older senders.
 
 ## Local hardware
 
@@ -45,7 +47,7 @@ Choose one input. Set the corresponding actions on the clicker to the Companion 
 | Raw UDP | `previous` | `next` |
 | TCP | `previous` | `next` |
 
-OSC expects one integer from 0 to 127. TCP expects one line per connection. The firmware adds the line ending. Match any custom addresses or payloads exactly. For multicast, enter the same IPv4 group as the UDP destination. Use distinct ports for separate UDP or OSC connections.
+Conventional OSC expects one integer from 0 to 127. The two keyed Clikka OSC addresses accept the key string and an optional pair of identity strings. TCP expects one line per connection. The firmware adds the line ending. Match any custom addresses or payloads exactly. For multicast, enter the same IPv4 group as the UDP destination. Use distinct ports for separate UDP or OSC connections.
 
 ## Run actions
 
@@ -55,4 +57,4 @@ OSC expects one integer from 0 to 127. TCP expects one line per connection. The 
 
 Use `last_cue` and `sender` for button labels. Cloud and identified OSC cues also expose `sender_name` and `sender_id`. The `remote_devices` variable lists the names and IDs heard by this connection. Conventional OSC, raw UDP and TCP inputs expose the sender IP. Use identified OSC input for the remote name and stable device ID. Use **Pause cues**, **Resume cues** or **Toggle pause** on buttons with **Listening for cues** and **Cues paused** feedback. Pause lasts until resumed or the connection restarts.
 
-When using multiple inputs, route each physical press to a given action once. LAN messages carry no shared Cloud cue ID, so sending both paths to the same action can fire it twice.
+Send redundant copies of a physical press to the same keyed OSC input for deduplication. Separate Bitfocus connections execute their actions independently.

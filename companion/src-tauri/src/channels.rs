@@ -24,7 +24,7 @@ impl Channels {
     pub fn load(
         directory: PathBuf,
         legacy: &Settings,
-        legacy_was_testing: bool,
+        legacy_requires_enable: bool,
         credentials: Option<Credentials>,
     ) -> Self {
         let channels = Self {
@@ -36,7 +36,7 @@ impl Channels {
             if !path.exists() {
                 if let Ok(client) = channels.get(&c.room) {
                     let mut settings = legacy.clone();
-                    settings.enabled = legacy.output_on_startup && !legacy_was_testing;
+                    settings.enabled = legacy.output_on_startup && !legacy_requires_enable;
                     let saved = serde_json::to_string(&c)
                         .ok()
                         .and_then(|json| entry(&c.room).ok()?.set_password(&json).ok());

@@ -4,9 +4,11 @@ const fail = message => { throw new Error(message); };
 export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n => n.toString(16).padStart(2, '0')).join('');
 }
-export function validateManifest(m, {local = false} = {}) {
+export function validateManifest(m, {local = false, board = BOARD} = {}) {
+  const tbeam = board === "tbeam_supreme_sx1262";
+  if (!tbeam && board !== BOARD) fail("Unsupported board.");
   if (!m || m.manifestVersion !== 1 || !VERSION.test(m.version) || m.version.length > 31 || m.channel !== 'prerelease' ||
-      m.board !== BOARD || m.chip !== 'esp32s3' || m.flashSize !== 4194304 ||
+      m.board !== board || m.chip !== 'esp32s3' || m.flashSize !== (tbeam ? 8388608 : 4194304) || (tbeam && m.firmwareRole !== 'rx') ||
       !/^[0-9a-f]{40}$/.test(m.sourceCommit) || (m.sourceDirty !== false && !(local && m.sourceDirty === true)) || m.hardwareValidated !== false ||
       ![1, 2, 4].includes(m.settingsSchemaVersion) || m.configProtocolVersion !== (m.settingsSchemaVersion === 1 ? 1 : 2) ||
       !(m.radioProtocolVersion === 1 || (m.settingsSchemaVersion === 4 && m.radioProtocolVersion === 2))) fail('Unsupported release metadata.');
@@ -47,14 +49,14 @@ export function validateManifest(m, {local = false} = {}) {
   }
   return m;
 }
-export async function validateImage(image, bytes, version) {
+export async function validateImage(image, bytes, version, board = BOARD) {
   if (bytes.length !== image.size || await sha256(bytes) !== image.sha256) fail(`Size or SHA-256 mismatch: ${image.file}`);
   if (['bootloader.bin', 'firmware.bin'].includes(image.file) &&
       (bytes.length < 24 || bytes[0] !== 0xe9 || new DataView(bytes.buffer, bytes.byteOffset).getUint16(12, true) !== 9)) fail('Image is not ESP32-S3 firmware.');
   if (image.file === 'firmware.bin' && version !== undefined) {
     const field = offset => new TextDecoder().decode(bytes.subarray(offset, offset + 32)).split('\0')[0];
     if (bytes.length < 112 || new DataView(bytes.buffer, bytes.byteOffset).getUint32(32, true) !== 0xabcd5432 ||
-        field(48) !== version || field(80) !== 'UberClicker') fail('Application descriptor version/project mismatch.');
+        field(48) !== version || field(80) !== (board === 'tbeam_supreme_sx1262' ? 'ClikkaTBeam' : 'UberClicker')) fail('Application descriptor version/project mismatch.');
   }
   return bytes;
 }
