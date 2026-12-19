@@ -188,8 +188,8 @@ out. Lift the fork to release the cable.
 
 ![M5 and T-Beam in their respective trays](previews/trays.png)
 
-The existing case measures 46.6 × 110.6 × 38.1 mm. With the 3.7 mm seat
-and 1.6 mm lid screw heads the stack is **43.4 mm**. Verify the assembled
+The case measures 46.6 × 110.6 × 38.1 mm with the screw heads recessed.
+The 3.7 mm seat brings the stack to **41.8 mm**. Verify the assembled
 height. The example 12 × 7 mm USB moulding enters the 15 × 9 mm opening
 by about 2.65 mm to reach the recessed jack.
 

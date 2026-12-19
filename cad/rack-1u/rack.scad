@@ -20,7 +20,6 @@ m5_gap = 0.35; // Per side in the tapered dock.
 tbeam_width = 46.6;
 tbeam_length = 110.6;
 tbeam_height = 38.1;
-tbeam_head = 1.6; // Maximum assumed screw head above the lid.
 
 /* [Slide fit] */
 slide_gap = 0.3; // Horizontal and vertical running clearance.
@@ -63,7 +62,7 @@ edge = 31.9;
 deck = 1.5;
 plate = 2.2;
 seat = deck+plate;
-usb_z = seat+23.9-1.55;
+usb_z = seat+tbeam_usb_height();
 m5_bed = plate+8;
 m5_axis = deck+m5_bed+m5_port;
 ink = "#253848";
@@ -76,7 +75,7 @@ assert(len(layout)==n, "Use six tray codes");
 for(k=[0:n-1]) assert(layout[k]=="M" || layout[k]=="T" || layout[k]=="-");
 assert(case_gap>=0.25 && case_gap<=0.8);
 assert(slide_gap>=0.15 && slide_gap<=0.5 && snap>=0.4 && snap+slide_gap<1.55);
-assert(seat+tbeam_height+tbeam_head < H, "Use lower profile lid screws");
+assert(seat+tbeam_height < H, "T-Beam case exceeds rack height");
 assert(m5_width/2+case_gap+2 < rail && tbeam_width/2+case_gap+2 < rail);
 assert(start+tbeam_length+case_gap+3 < tray_l);
 assert(m5_stop>=56.5 && m5_stop+34<=tray_l && m5_grip>=16,
@@ -237,8 +236,6 @@ module radio(t) {
             color("#36536a") lid();
             hardware();
             for(x=[0.72,9.02,24.65]) color(mint) translate([x,0,0]) key();
-            for(x=[-40.5,40.5],s=[-1,1]) color("silver")
-                translate([x,s*19.85,14.2]) cylinder(d=4.6,h=tbeam_head);
         }
     } else translate([0,-m5_grip,deck+m5_bed]) {
         color("#1b2530") {
