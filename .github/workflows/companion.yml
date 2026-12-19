@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            args: --target universal-apple-darwin --bundles dmg
+            args: --target universal-apple-darwin --bundles app,dmg
           - os: windows-latest
             args: --bundles nsis
           - os: ubuntu-24.04
