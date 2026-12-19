@@ -167,3 +167,30 @@ test('old website links move to Clikka and installed firmware keeps its OTA feed
   });
   assert.equal(await feed.text(), '/flash/releases/ota.json');
 });
+
+
+test('Companion download redirects to the newest complete published desktop build', async t => {
+  const assets = ['.dmg', '.exe', '.deb', '.AppImage'].map(extension => ({
+    name: 'Clikka Companion' + extension, size: 10, state: 'uploaded',
+  }));
+  const release = (tag_name, more = {}) => ({ tag_name, draft: false, assets, ...more });
+  t.mock.method(globalThis, 'fetch', async () => Response.json([
+    release('v0.1.0-ci.42.1'),
+    release('companion-build-503-1', { draft: true }),
+    release('companion-build-502-1', { assets: assets.slice(0, 3) }),
+    release('companion-build-501-1'),
+    release('companion-build-501-2'),
+    release('companion-build-500-1'),
+  ]));
+  const response = await worker.fetch(new Request('https://clikka.org/download/companion'), {});
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://github.com/Baralabite/uberclicker/releases/tag/companion-build-501-2');
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+});
+
+test('Companion download falls back to the release list during a GitHub outage', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
+  const response = await worker.fetch(new Request('https://clikka.org/download/companion', { method: 'HEAD' }), {});
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://github.com/Baralabite/uberclicker/releases?q=companion-build');
+});

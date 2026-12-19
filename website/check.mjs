@@ -11,7 +11,7 @@ assert(downloads, 'The main page must offer desktop downloads');
 for (const platform of ['macOS', 'Windows', 'Linux']) {
   assert(downloads.includes(platform), `Missing ${platform} download`);
 }
-assert.equal([...downloads.matchAll(/href="https:\/\/github\.com\/Baralabite\/uberclicker\/releases\?q=companion-build"/g)].length, 1, 'The desktop download CTA must open Companion GitHub releases');
+assert.equal([...downloads.matchAll(/href="https:\/\/clikka\.org\/download\/companion"/g)].length, 1, 'The desktop download CTA must open the latest Companion release');
 assert.match(html, /id="annual-price">\$25<\/strong>/);
 assert.match(html, /id="price-code">AUD<\/span> \/ year/);
 assert.match(html, /One channel free for 30 days from signup\./);
