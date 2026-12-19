@@ -1,11 +1,21 @@
-import { execFileSync } from 'node:child_process';
-import { cp, copyFile, rm } from 'node:fs/promises';
+import { cp, copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-execFileSync('npm', ['run', 'build', '--', '--base', './'], { cwd: path.join(root, 'app'), stdio: 'inherit' });
-const destination = path.join(root, 'website/dist/app');
-await rm(destination, { recursive: true, force: true });
-await cp(path.join(root, 'app/dist'), destination, { recursive: true });
-await copyFile(path.join(root, 'device-preview.html'), path.join(root, 'website/dist/device-preview.html'));
-console.log('Copied the real browser configuration app to /app/.');
+const source = path.join(root, 'website/dist');
+const site = path.join(root, 'website/site');
+await rm(site, { recursive: true, force: true });
+await cp(source, site, {
+  recursive: true,
+  filter: file => !['app', 'flash'].includes(path.relative(source, file)),
+});
+await cp(path.join(source, 'flash/releases'), path.join(site, 'flash/releases'), { recursive: true });
+await copyFile(path.join(root, 'device-preview.html'), path.join(site, 'device-preview.html'));
+
+// Static mirrors also send old bookmarks to the supported client.
+const downloads = 'https://clikka.org/#downloads';
+for (const entry of ['app', 'flash']) {
+  await mkdir(path.join(site, entry), { recursive: true });
+  await writeFile(path.join(site, entry, 'index.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${downloads}"><title>Get Started</title><a href="${downloads}">Download Clikka Companion</a>`);
+}

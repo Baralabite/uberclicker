@@ -13,7 +13,7 @@ Little Bird is an Australian retailer; its [education/delivery page](https://lit
 
 The manufacturer listing was indexed with the correct M5 model, but direct automated page retrieval returned HTTP 403; this is recorded as a research limitation rather than a stock or delivery guarantee. Other selected product pages were available through web research. Amazon/AliExpress/Alibaba results did not provide sufficiently verified direct listings for this selection; the examples in the request were illustrative, so established product pages were used instead.
 
-These listings sell the hardware with Meshtastic firmware. UberClicker firmware remains in development; the buying section says so explicitly. The radio-band descriptions identify the linked product variants and do not establish regulatory compliance for every destination within a region.
+These listings sell the hardware with Meshtastic firmware. Clikka firmware remains in development; the buying section says so explicitly. The radio-band descriptions identify the linked product variants and do not establish regulatory compliance for every destination within a region.
 
 Implementation: `website/dist/index.html` holds the links and accessible native selector; `website/dist/app.js` switches the four lists; `website/dist/style.css` reuses the existing Barlow, cream, ink and yellow design. `node website/check.mjs` checks the default, all four selections, exactly one visible list and three HTTPS product links per region.
 

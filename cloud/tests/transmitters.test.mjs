@@ -13,12 +13,21 @@ class Socket {
 }
 let session = 0;
 const module = { exports: {} };
-const source = ts.transpileModule(readFileSync(new URL("../src/index.ts", import.meta.url), "utf8"), {
+const compile = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const protocol = {};
+new Function("exports", compile("../src/cue-protocol.ts"))(protocol);
+const identity = {};
+new Function("exports", compile("../../contracts/device-identity.ts"))(identity);
+const source = compile("../src/index.ts");
 new Function("require", "module", "exports", "WebSocketPair", "WebSocketRequestResponsePair", "Response", "setTimeout", "clearTimeout", source)(
   name => {
     if (name === "cloudflare:workers") return { DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } };
+    if (name === "./integrations") return {};
+    if (name === "./listeners") return { validListener: async () => false };
+    if (name === "./cue-protocol") return protocol;
+    if (name === "../../contracts/device-identity") return identity;
     if (name === "./accounts") return { hash: async token => token, hex: () => (++session).toString(16).padStart(32, "0"), json: (_, status) => ({ status }) };
     if (name === "./billing" || name === "./billing-account" || name === "./clickers") return {};
     throw Error(name);
@@ -51,15 +60,30 @@ test("multiple transmitters retain their stable identity and acknowledgements ar
   const { ws: tx1 } = await connect("tx"), { ws: tx2, response } = await connect("tx");
   assert.equal(response.status, 101);
   for (const [tx, transmitterId] of [[tx1, "aabbccddeeff"], [tx2, "112233445566"]]) {
-    send(tx, { type: "click", seq: 1, button: "next", sentAt: Date.now(), transmitterId });
+    const idempotencyKey = `${transmitterId}:83af291b:00000412`;
+    send(tx, { type: "click", seq: 1, button: "next", sentAt: Date.now(), transmitterId, idempotencyKey });
     const click = receiver.messages.at(-1);
     assert.equal(click.type, "click"); assert.equal(click.transmitterId, transmitterId);
     assert.equal(click.id, `${tx.attachment.session}:1`);
+    assert.equal(click.idempotencyKey, idempotencyKey);
     send(receiver, { type: "ack", id: click.id, status: "submitted" });
     assert.equal(tx.messages.at(-1).id, click.id);
   }
   assert.equal(tx1.messages.filter(m => m.type === "result").length, 1);
   assert.equal(tx2.messages.filter(m => m.type === "result").length, 1);
+});
+
+test("malformed or mismatched hardware keys never reach listeners", async () => {
+  const { connect, send } = await room();
+  const { ws: receiver } = await connect("client");
+  await send(receiver, { type: "arm", armed: true });
+  for (const idempotencyKey of [null, 42, "invalid", "aabbccddeeff:00000000:00000001",
+    "aabbccddeeff:00000001:00000000", "112233445566:00000001:00000001"]) {
+    const { ws: tx } = await connect("tx");
+    await send(tx, { type: "click", seq: 1, button: "next", sentAt: Date.now(), transmitterId: "aabbccddeeff", idempotencyKey });
+    assert.equal(tx.closed, 1008);
+  }
+  assert.equal(receiver.messages.some(m => m.type === "click"), false);
 });
 
 test("legacy clicks remain compatible; malformed identities fail closed; room limits stay bounded", async () => {
@@ -69,6 +93,7 @@ test("legacy clicks remain compatible; malformed identities fail closed; room li
   send(legacy, { type: "click", seq: 1, button: "previous", sentAt: Date.now() });
   assert.equal(receiver.messages.at(-1).type, "click");
   assert.equal(receiver.messages.at(-1).transmitterId, undefined);
+  assert.equal(receiver.messages.at(-1).idempotencyKey, receiver.messages.at(-1).id);
   const count = receiver.messages.length;
   send(legacy, { type: "click", seq: 2, button: "next", sentAt: Date.now(), transmitterId: "invalid" });
   assert.equal(legacy.closed, 1008); assert.equal(receiver.messages.length, count);

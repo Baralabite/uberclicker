@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { browserEnvironment, capabilitiesFor, pageFor } from "../src/capabilities";
 
-test("phones never expose USB setup or desktop receiving, including unsupported deep links", () => {
+test("native phones open only Cue, including from old navigation links", () => {
   for (const runtime of ["ios", "android"] as const) for (const webSerial of [false, true]) {
     const caps = capabilitiesFor(runtime, webSerial);
-    assert.deepEqual(caps.pages, ["send", "account"]);
+    assert.deepEqual(caps.pages, ["send"]);
+    assert.equal(pageFor("", caps), "send");
+    assert.equal(pageFor("#account", caps), "send");
     assert.equal(caps.configureDevices, false);
     assert.equal(caps.receiveCloudClicks, false);
     assert.equal(caps.rememberRemoteDestinations, true);
@@ -18,20 +20,21 @@ test("phones never expose USB setup or desktop receiving, including unsupported 
 test("desktop setup stays visible but requires a supported browser to enable controls", () => {
   const desktop = capabilitiesFor("desktop", false);
   assert.equal(desktop.accountInApp, true);
-  assert.deepEqual(desktop.pages, ["send", "account", "install", "configure", "receive"]);
-  assert.equal(pageFor("", desktop), "receive");
-  assert.equal(pageFor("#configure", desktop), "configure");
+  assert.deepEqual(desktop.pages, ["account", "send", "devices", "integrations"]);
+  assert.equal(pageFor("", desktop), "account");
+  assert.equal(pageFor("#receive", desktop), "account");
+  assert.equal(pageFor("#configure", desktop), "devices");
   const browser = capabilitiesFor("browser", false);
-  assert.deepEqual(browser.pages, ["send", "account", "install", "configure"]);
+  assert.deepEqual(browser.pages, ["account", "send", "devices", "integrations"]);
   assert.equal(browser.canConfigureDevices, false);
-  assert.equal(pageFor("#configure", browser), "configure");
-  assert.equal(pageFor("#receive", browser), "configure");
-  assert.deepEqual(capabilitiesFor("browser", true).pages, ["send", "account", "install", "configure"]);
+  assert.equal(pageFor("#configure", browser), "devices");
+  assert.equal(pageFor("#receive", browser), "devices");
+  assert.deepEqual(capabilitiesFor("browser", true).pages, ["account", "send", "devices", "integrations"]);
 });
 
 test("browser starts with a usable task and keeps channel management deep links", () => {
   const caps = capabilitiesFor("browser", true);
-  assert.equal(pageFor("", caps), "configure");
+  assert.equal(pageFor("", caps), "devices");
   assert.equal(pageFor("#account", caps), "account");
 });
 
@@ -44,9 +47,9 @@ test("mobile browsers never expose setup, including tablets requesting desktop w
     browserEnvironment("Chrome/140.0", "Linux", 0, true),
   ]) {
     const caps = capabilitiesFor("browser", true, env);
-    assert.deepEqual(caps.pages, ["send", "account", "install"]);
+    assert.deepEqual(caps.pages, ["account", "send", "devices", "integrations"]);
     assert.equal(caps.canConfigureDevices, false);
-    assert.equal(pageFor("#configure", caps), "send");
+    assert.equal(pageFor("#configure", caps), "devices");
   }
 });
 
@@ -64,10 +67,23 @@ test("signed clicker links land on the remote on every platform", () => {
   for (const runtime of ["ios", "android", "browser", "desktop"] as const) assert.equal(pageFor("#send?invite=example", capabilitiesFor(runtime, true)), "send");
 });
 
-test("Install is available in Companion and the web app, including mobile download access", () => {
+test("Devices is available in Companion and the web app, including mobile download access", () => {
   for (const runtime of ["browser", "desktop", "ios", "android"] as const) {
     const caps = capabilitiesFor(runtime, false);
-    assert.equal(caps.pages.includes("install"), runtime === "browser" || runtime === "desktop");
-    assert.equal(pageFor("#install", caps), runtime === "browser" || runtime === "desktop" ? "install" : caps.home);
+    assert.equal(caps.pages.includes("devices"), runtime === "browser" || runtime === "desktop");
+    assert.equal(pageFor("#flash", caps), runtime === "browser" || runtime === "desktop" ? "devices" : caps.home);
+  }
+});
+
+
+test("old Install and Flash links open Devices", () => {
+  assert.equal(pageFor("#install", capabilitiesFor("desktop", false)), "devices");
+  assert.equal(pageFor("#flash", capabilitiesFor("browser", true)), "devices");
+});
+
+test("Integrations deep links open on desktop and web, preserving the native phone remote", () => {
+  for (const runtime of ["desktop", "browser", "ios", "android"] as const) {
+    const caps = capabilitiesFor(runtime, false);
+    assert.equal(pageFor("#integrations", caps), caps.accountInApp ? "integrations" : "send");
   }
 });

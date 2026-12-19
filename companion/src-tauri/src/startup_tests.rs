@@ -10,6 +10,7 @@ fn receiver(output_on_startup: bool) -> Shared {
         settings,
         status: Status::default(),
         epoch: 0,
+        history: Default::default(),
         startup_pending: output_on_startup,
     }
 }
@@ -26,6 +27,25 @@ fn startup_enables_once_after_connection_and_reconnect_stays_paused() {
     state.status.armed = false;
     state.connected();
     assert!(!state.status.armed);
+}
+
+#[test]
+fn waiting_for_an_application_survives_reconnect_and_resumes_once() {
+    let mut state = receiver(false);
+    state.settings.enabled = true;
+    state.status.waiting_for_application = Some("org.clikka.target".into());
+    state.startup_pending = true;
+    state.check_application(|_| panic!("cannot resume offline"));
+    state.connected();
+    assert!(!state.status.armed);
+    state.check_application(|id| id == "org.clikka.other");
+    assert!(!state.status.armed);
+    state.check_application(|id| id == "org.clikka.target");
+    assert!(state.status.armed);
+    assert!(state.status.waiting_for_application.is_none());
+    assert!(!state.startup_pending);
+    assert_eq!(state.epoch, 1);
+    state.check_application(|_| panic!("should stop polling once armed"));
 }
 
 #[test]
@@ -48,11 +68,12 @@ fn startup_off_and_explicit_pause_stay_paused() {
 #[test]
 fn startup_preference_survives_saving_to_disk() {
     let path =
-        std::env::temp_dir().join(format!("uberclicker-settings-{}.json", std::process::id()));
+        std::env::temp_dir().join(format!("clikka-settings-{}.json", std::process::id()));
     let state = receiver(false);
     let settings = state.settings.clone();
     let (commands, _) = watch::channel(None);
     let client = Client {
+        output: Default::default(),
         shared: Arc::new(Mutex::new(state)),
         commands,
         path: path.clone(),
@@ -77,7 +98,7 @@ fn autostart_registration_round_trip() {
         mock_builder()
             .plugin(
                 tauri_plugin_autostart::Builder::new()
-                    .app_name(format!("UberClicker-Autostart-Test-{}", std::process::id()))
+                    .app_name(format!("Clikka-Autostart-Test-{}", std::process::id()))
                     .arg("--list")
                     .build(),
             )
@@ -92,4 +113,14 @@ fn autostart_registration_round_trip() {
     assert!(manager.is_enabled().unwrap());
     manager.disable().unwrap();
     assert!(!manager.is_enabled().unwrap());
+}
+
+#[test]
+fn enabled_channel_arms_independently_of_legacy_startup_preference() {
+    let mut state = receiver(false);
+    state.settings.enabled = true;
+    state.startup_pending = true;
+    state.connected();
+    assert!(state.status.armed);
+    assert!(!state.startup_pending);
 }

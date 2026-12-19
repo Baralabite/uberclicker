@@ -1,0 +1,49 @@
+# Clikka Cloud and network receiver
+
+Add one connection per Cloud channel or network input. Cloud and local hardware inputs can receive Next and Previous while Clikka Companion is closed.
+
+Import `clikka-cloud-0.2.0.tgz` under **Modules → Import module package**, then add **Clikka → Cloud and network receiver** in **Connections**. To build the package from source, run `npm ci` and `npm run package` in the repository's `bitfocus` directory with Node 22.22.
+
+## Forward from Clikka Companion
+
+1. In Bitfocus Companion, open your Clikka connection and choose **Clikka remote / Companion (identified OSC)**. Set its UDP port (default 8000) and optionally the sender IPv4.
+2. In Clikka Companion, open the Cloud channel and enable **Bitfocus Companion** under **Cue mappings**. Enter the Bitfocus computer's IPv4 address (or `127.0.0.1` if both apps are on the same computer) and match the port.
+3. Enable the channel's output and configure the triggers below. The module receives both cue directions automatically. Use a distinct port for each source connection, and use the forwarded mode on a trusted network.
+
+Disable the channel's Keyboard output if Bitfocus is your only destination.
+
+## Clikka Cloud
+
+1. Choose **Clikka Cloud**, enter your Clikka email, tick **Email me a code on save** and save.
+2. Reopen the connection, enter the six-digit code and save. With one active channel, listening starts automatically.
+3. For multiple active channels, reopen the connection, choose **Cloud channel** and save within ten minutes.
+
+Use an active channel with a clicker already routed to it. Manage channels and clicker routing in Clikka. To change channels, request another code. **Forget saved channel** removes this connection's saved listener credential. Switching to a local input also clears it.
+
+Cloud reception reconnects automatically and discards stale and duplicate cues. A submitted acknowledgement means the module passed the cue to Companion. Check the destination to confirm the action ran.
+
+## Identified local remotes
+
+For a phone, computer or hardware clicker, choose **Clikka remote / Companion (identified OSC)**. Configure the remote's OSC endpoints for `/clikka/previous` and `/clikka/next`, both with value `1`, and the module's IP address and UDP port. The remote name and device ID travel with every cue. An M5 receiver forwarding LoRa cues preserves the originating transmitter's identity.
+
+## Local hardware
+
+Choose one input. Set the corresponding actions on the clicker to the Companion computer's LAN IPv4 and the same port (default 8000). Use a trusted network. Set the sender IPv4 to accept a single device.
+
+| Input | Previous | Next |
+| --- | --- | --- |
+| OSC over UDP | `/previous` | `/next` |
+| Raw UDP | `previous` | `next` |
+| TCP | `previous` | `next` |
+
+OSC expects one integer from 0 to 127. TCP expects one line per connection. The firmware adds the line ending. Match any custom addresses or payloads exactly. For multicast, enter the same IPv4 group as the UDP destination. Use distinct ports for separate UDP or OSC connections.
+
+## Run actions
+
+1. In **Triggers**, add an **On variable change** event for this connection's **Next cue ID** (`next_id`). Add a condition that the ID is greater than zero to ignore cleared variables.
+2. Add the desired actions or use **Internal → Press and release** to run an existing button. Enable the trigger.
+3. Repeat for **Previous cue ID** (`previous_id`). Each press changes its ID, including consecutive presses in one direction.
+
+Use `last_cue` and `sender` for button labels. Cloud and identified OSC cues also expose `sender_name` and `sender_id`. The `remote_devices` variable lists the names and IDs heard by this connection. Conventional OSC, raw UDP and TCP inputs expose the sender IP. Use identified OSC input for the remote name and stable device ID. Use **Pause cues**, **Resume cues** or **Toggle pause** on buttons with **Listening for cues** and **Cues paused** feedback. Pause lasts until resumed or the connection restarts.
+
+When using multiple inputs, route each physical press to a given action once. LAN messages carry no shared Cloud cue ID, so sending both paths to the same action can fire it twice.

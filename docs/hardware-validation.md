@@ -1,4 +1,4 @@
-> Current broadcast implementation (1 November 2026): see [user guide](user-guide.md). USB serial configuration only on TX and RX; Bluetooth is reserved for keyboard/MIDI output; no radio configuration, no saved app credentials, and no RX radio replies. Sections below describing BLE configuration and paired radio/admin flows are historical.
+> See the [current pairing instructions](user-guide.md#pair-a-lora-group). LoRa pairing is the only two-way radio operation. Clicks remain one-way. General configuration uses USB serial. Bluetooth is reserved for keyboard and MIDI output. Earlier BLE configuration and remote administration sections below are historical.
 
 # Hardware acceptance record
 
@@ -8,6 +8,33 @@ evidence and this limited recovery check are separate from hardware acceptance.
 Stable promotion is blocked until UI review and these physical gates pass. Record
 board revision/serial, firmware commit/version, app build, host/OS and test date
 with every result; retain logs and photos without exposing passkeys or secrets.
+
+## Authenticated LoRa acceptance (pending)
+
+- Install pairing-capable firmware on an M5 TX, an M5 RX and a T-Beam RX.
+  Disconnect USB data. Verify that matching digits and physical confirmation
+  on both devices are required. Test B1 cancellation, BOOT gestures, expiry,
+  interrupted transfer, a lost receipt and failure to persist. Check that USB
+  edits cannot overlap pairing and that confirmation never generates a click.
+- Pair each receiver in turn with different starting presets. Verify the TX
+  retains its group, both receivers discover it and each outputs exactly once per
+  click after returning home. Repeat across resets and power loss.
+- Pair a second TX with a different key on the same preset. Alternate clicks
+  without touching the RX, then browse signals with B1/B2 or BOOT while
+  continuing to send clicks. Verify both TXs control both receivers. Test
+  overlapping packets separately and record losses. Repeat after reboot and
+  after one TX is silent for 45 seconds. Test a mismatched preset and check
+  the RX warns without retuning. Align presets and verify both TXs work.
+  Re-pair one TX and verify the other still works. Fill the list, check that
+  another TX is refused and confirm all entries survive a power cycle.
+- Repeat with a different key on one RX. It should ignore both discovery and
+  clicks. Confirm that clearing a key disables LoRa and leaves local TX actions working.
+- Check both radio presets. Power-cycle each endpoint separately, allow discovery
+  to expire, then verify the first fresh packet establishes a silent baseline.
+  Verify normal operation after key rotation and after settings-only edits.
+- Measure flash write latency, sustained NVS usage and button-to-output timing
+  with multiple active transmitters. Check power loss during counter commits.
+  No output may occur before a successful commit.
 
 ## 1 November 2026 reset recovery
 
@@ -26,7 +53,7 @@ the written image hashes. On a subsequent reset, serial output reached
 `Startup complete: TX, radio ready, display frame queued` and
 `E-paper first refresh returned`, with no pending-reset halt. TX is the default
 role after the previously requested factory reset; the RX must be configured again.
-The boot log is retained locally at `/tmp/uberclicker-rx-boot-after.log`.
+The boot log is retained locally at `/tmp/clikka-rx-boot-after.log`.
 
 The user confirmed that the physical screen changed from Factory reset to the
 setup/claim screen after this recovery. This checks flashing, reset recovery and

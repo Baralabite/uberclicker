@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+  "id": "clikka-cloud",
+  "name": "Clikka Cloud",
+  "shortname": "clikka",
+  "description": "Receive cues from Clikka Cloud, Clikka Companion, OSC, UDP or TCP.",
+  "version": "0.2.0",
+  "license": "MIT",
+  "repository": "git+https://github.com/Baralabite/uberclicker.git",
+  "bugs": "https://github.com/Baralabite/uberclicker/issues",
+  "maintainers": [{ "name": "John Board" }],
+  "runtime": {
+    "type": "node22",
+    "api": "nodejs-ipc",
+    "apiVersion": "1.14.1",
+    "entrypoint": "../dist/main.cjs"
+  },
+  "legacyIds": [],
+  "manufacturer": "Clikka",
+  "products": ["Cloud and network receiver"],
+  "keywords": ["clicker", "presentation", "M5", "OSC", "UDP", "TCP"]
+}

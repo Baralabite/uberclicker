@@ -1,4 +1,4 @@
-import { NativeSerialPort, nativeInvoke, type PortInfo } from "./native";
+import { NativeSerialPort, nativeInvoke } from "./native";
 
 // The pinned esptool Transport expects the Web Serial port shape, not its browser chooser.
 export class NativeFlashPort {
@@ -24,12 +24,5 @@ export class NativeFlashPort {
   }
 }
 
-export const nativeInstaller = {
-  ports: () => nativeInvoke<PortInfo[]>("serial_ports"),
-  port: (path: string) => new NativeFlashPort(path),
-  bytes: async (path: string) => new Uint8Array(await nativeInvoke<number[]>("firmware_download", { path })),
-};
-
-declare global {
-  interface Window { uberclickerInstaller?: typeof nativeInstaller; }
-}
+export const firmwareBytes = async (path: string, expectedSha256?: string) =>
+  new Uint8Array(await nativeInvoke<number[]>("firmware_download", { path, expectedSha256 }));

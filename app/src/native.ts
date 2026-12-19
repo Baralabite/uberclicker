@@ -1,9 +1,14 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 
 export const desktop = isTauri();
 export const mobile = Capacitor.isNativePlatform();
 export const nativeInvoke = invoke;
+export type OscPacket = { host: string; port: number; bytes: number[] };
+export const nativeCue = registerPlugin<{
+  send(packet: OscPacket): Promise<void>;
+  setBackground(options: { colour: string }): Promise<void>;
+}>("ClikkaCue");
 export type PortInfo = { path: string; label: string };
 
 export class NativeSerialPort {

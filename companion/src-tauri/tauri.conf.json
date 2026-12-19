@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "UberClicker Companion",
+  "productName": "Clikka Companion",
   "version": "0.1.0",
-  "identifier": "com.uberclicker.companion",
+  "identifier": "org.clikka.companion",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "UberClicker Companion",
+        "title": "Clikka Companion",
         "width": 760,
         "height": 780,
         "minWidth": 540,
@@ -21,14 +21,14 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.uberclicker.com wss://api.uberclicker.com; style-src 'self'; img-src 'self' asset: http://asset.localhost data:; object-src 'none'; base-uri 'self'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.clikka.org wss://api.clikka.org; style-src 'self'; img-src 'self' asset: http://asset.localhost data:; object-src 'none'; base-uri 'self'"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Utility",
-    "shortDescription": "Receive UberClicker Cloud clicks as keyboard and OSC actions.",
+    "shortDescription": "Receive Clikka Cloud clicks as keyboard and OSC actions.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

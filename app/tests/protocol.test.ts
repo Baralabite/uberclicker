@@ -31,13 +31,19 @@ test("shared readable fixture validates and contains no secrets", () => {
   assert.equal(validate(bad), false);
 });
 test("Cloud settings preserve the HTTPS root and reject other endpoints", async () => {
-  const { checkedConfig } = await import("../src/protocol");
+  const { newAction } = await import("../src/protocol");
   const config = structuredClone(fixture);
+  for (const event of ["previous", "next"] as const) {
+    config.profiles[0][event].push(newAction("cloud", event));
+    const action = checkedConfig(config).profiles[0][event].at(-1)!;
+    assert.equal(action.host, "api.uberclicker.com");
+    assert.equal(action.port, 443);
+  }
   const profile = config.profiles[0].next[0];
   profile.type = "cloud";
-  profile.host = "api.uberclicker.com";
+  profile.host = "api.clikka.org";
   profile.port = 443;
-  assert.equal(checkedConfig(JSON.parse(JSON.stringify(config))).profiles[0].next[0].host, "api.uberclicker.com");
+  assert.equal(checkedConfig(JSON.parse(JSON.stringify(config))).profiles[0].next[0].host, "api.clikka.org");
   profile.port = 80;
   assert.throws(() => checkedConfig(config), /Cloud root URL/);
   profile.port = 443;
@@ -580,6 +586,10 @@ test("per-event actions retain independent OSC destinations and reject invalid l
   ]);
   config.profiles[0].next[2].enabled = false;
   assert.equal(checkedConfig(config).profiles[0].next[2].enabled, false);
+  config.profiles[0].previous = [newAction("propresenter", "previous")];
+  assert.throws(() => checkedConfig(config), /destination host/);
+  config.profiles[0].previous[0].host = "stage.local";
+  assert.equal(checkedConfig(config).profiles[0].previous[0].port, 50001);
   config.profiles[0].next = Array.from({ length: MAX_ACTIONS }, () => newAction("ble_keyboard", "next"));
   checkedConfig(config);
   config.profiles[0].next.push(newAction("ble_keyboard", "next"));
@@ -592,4 +602,57 @@ test("per-event actions retain independent OSC destinations and reject invalid l
   config.profiles[0].next[0].payload = "next\0cue";
   assert.throws(() => checkedConfig(config), /null characters/);
   assert.throws(() => checkedConfig(JSON.parse(readFileSync(new URL("../../contracts/fixtures/config-v3.json", import.meta.url), "utf8"))));
+});
+
+test("LoRa group keys stay in USB secret edits and require firmware support", async () => {
+  const { radioKeyEdit, randomHex } = await import("../src/protocol");
+  const key = randomHex(32);
+  const replace = radioKeyEdit("replace", " " + key.toUpperCase() + " ");
+  assert.deepEqual(replace, { op: "replace", value: key });
+  for (const op of ["keep", "clear"]) assert.deepEqual(radioKeyEdit(op, key), { op });
+  for (const invalid of ["", "0".repeat(64), key.slice(1), "x".repeat(64)])
+    assert.throws(() => radioKeyEdit("replace", invalid));
+  let supported = false, configured = false;
+  const session = new DeviceSession({
+    async request(op, args) {
+      if (op === "status") return {
+        deviceId: "aabbccddeeff", protocolVersion: 2, schemaVersion: 4, claimed: false,
+        setup: false, radioKeyConfigured: configured,
+        capabilities: { serial_config: true, radio_hmac: supported },
+      };
+      if (op === "begin" || op === "read") return { session: "s", config: structuredClone(fixture) };
+      if (op === "validate") {
+        assert.deepEqual(args?.secrets, { radioKey: replace, wifi: [], pairs: [] });
+        assert.ok(!JSON.stringify(args?.config).includes(key));
+      } else if (op === "apply") {
+        assert.ok(!JSON.stringify(args).includes(key));
+        configured = true;
+      } else assert.fail(op);
+      return {};
+    },
+    async disconnect() {},
+  });
+  await session.refresh();
+  const draft = await session.begin();
+  const secrets = { radioKey: replace, wifi: [], pairs: [] };
+  await assert.rejects(session.apply(draft, secrets), /authenticated LoRa/);
+  supported = true;
+  await session.refresh();
+  await session.apply(draft, secrets);
+  assert.equal(session.status?.radioKeyConfigured, true);
+  assert.ok(!JSON.stringify(session.config).includes(key));
+});
+test("USB to Companion is exclusive with a keyboard on the same button", async () => {
+  const { newAction } = await import("../src/protocol");
+  const config = structuredClone(fixture);
+  const profile = config.profiles[0];
+  profile.next = [newAction("usb_companion", "next")];
+  profile.previous = [newAction("ble_keyboard", "previous")];
+  assert.equal(checkedConfig(config), config);
+  profile.next.push(newAction("ble_keyboard", "next"));
+  assert.throws(() => checkedConfig(config), /either Keyboard/);
+  profile.next[1].enabled = false;
+  assert.equal(checkedConfig(config), config);
+  profile.next.push(newAction("usb_companion", "next"));
+  assert.throws(() => checkedConfig(config), /either Keyboard/);
 });

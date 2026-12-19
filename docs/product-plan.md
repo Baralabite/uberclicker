@@ -1,9 +1,9 @@
-# UberClicker product plan
+# Clikka product plan
 
 Original delivery targets, 29 October 2026. See the [current implementation status](../README.md)
 for experimental firmware, apps, releases and dock prototypes, and the
 [hardware acceptance record](hardware-validation.md) for the remaining gates.
-This is a delivery plan, not a feature availability statement. UberClicker's authored
+This is a delivery plan, not a feature availability statement. Clikka's authored
 source is MIT; linked firmware also carries [dependency license terms](dependencies.md).
 The separate `gathermesh-lora` reference remains untouched and is not included here.
 
@@ -11,7 +11,7 @@ The separate `gathermesh-lora` reference remains untouched and is not included h
 
 The ThinkNode M5 has a monochrome 200×200 e-paper display with an approximately two-second full refresh, according to the [Elecrow manual](https://www.elecrow.com/download/product/ILM13205D/ThinkNode_M5_User_Manual.pdf). Use release-based actions on its two buttons and a deliberate two-button chord for menus. Prefer the quiet action-first transmitter screen, status-first receiver screen, and a split action variant for review. Detailed interaction behavior belongs in [device-interface.md](device-interface.md).
 
-Remove GPS from UberClicker firmware. Avoid per-click display animations, invented slide numbers, and a persistent “connected” claim inferred from an old packet. A LoRa ACK means historical receipt by the peer; a timeout leaves the outcome unknown. An ACK does not establish that presentation software changed slides. UDP can report “Sent,” not “Delivered.”
+Remove GPS from Clikka firmware. Avoid per-click display animations, invented slide numbers, and a persistent “connected” claim inferred from an old packet. A LoRa ACK means historical receipt by the peer; a timeout leaves the outcome unknown. An ACK does not establish that presentation software changed slides. UDP can report “Sent,” not “Delivered.”
 
 Keep display refresh independent from click/radio handling. Measure button-to-output latency while the display refreshes. Benchmark new radio presets on hardware before publishing latency or range claims.
 
@@ -44,4 +44,4 @@ User documentation must cover flashing/recovery, pairing, Tx/Rx setup, all stand
 
 ## Publication
 
-The public repository is [Baralabite/uberclicker](https://github.com/Baralabite/uberclicker). The approved website is deployed on GitHub Pages, with production verification completed on 29 October 2026 before custom-domain hookup. This project operates noncommercially and is MIT licensed. The user confirmed preserving `uberclicker.com` in Pages settings; authoritative DNS points to GitHub, while DNS propagation and HTTPS remain pending. The [website address](https://uberclicker.com/) may remain unavailable until those finish. See [deployment.md](deployment.md) for verification evidence, website CI and domain setup.
+The public source is [on GitHub](https://github.com/Baralabite/uberclicker) under the MIT license. The original GitHub Pages deployment was verified on 29 October 2026. The [Clikka website](https://clikka.org/) uses the Cloudflare configuration described in [deployment.md](deployment.md).

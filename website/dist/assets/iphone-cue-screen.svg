@@ -9,7 +9,7 @@
     <rect x="350" y="21" width="22" height="11" rx="3" fill="none" stroke="#17243a"/><rect x="352" y="23" width="17" height="7" rx="1" fill="#17243a"/><path d="M374 24v5" stroke="#17243a" stroke-width="2"/>
     <rect x="135" y="12" width="120" height="35" rx="18" fill="#090a0c"/><circle cx="235" cy="29" r="5" fill="#141c29"/>
     <svg x="24" y="73" width="32" height="32" viewBox="0 0 256 256"><rect width="256" height="256" rx="52" fill="#2c50c8"/><path d="M112 68 44 128l68 60zm32 0v120l68-60z" fill="#fff"/></svg>
-    <text x="66" y="98" fill="#17243a" font-size="24" font-weight="750" letter-spacing="-1">UberClicker</text>
+    <text x="66" y="98" fill="#17243a" font-size="24" font-weight="750" letter-spacing="-1">Clikka</text>
     <circle cx="344" cy="89" r="22" fill="#e8eefc"/><text x="344" y="95" fill="#2c50c8" font-size="16" font-weight="600" text-anchor="middle">U</text>
     <path d="M0 122h390M0 173h390" stroke="#d7dee8"/>
     <g font-size="14" font-weight="650"><text x="24" y="154" fill="#2c50c8">Cue</text><text x="77" y="154" fill="#52617a">Cloud</text></g>

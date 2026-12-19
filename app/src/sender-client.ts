@@ -1,10 +1,11 @@
+import type { DeviceIdentity } from "../../contracts/device-identity";
 import { parseCloudPairing } from "./protocol";
 
 export type Destination = { room: string; token: string; name: string };
 export type Outcome = "submitted" | "rejected" | "unknown";
 export type SenderState = { connected: boolean; connecting?: boolean; busy: boolean; receivers: number; message: string; pairingCode?: string; linked?: boolean; unlinked?: boolean };
 const TTL = 750;
-const API = "wss://api.uberclicker.com";
+const API = "wss://api.clikka.org";
 
 export function destination(code: string, name: string): Destination {
   const credentials = parseCloudPairing(code);
@@ -44,6 +45,7 @@ export class SenderClient {
     private changed: (state: SenderState) => void,
     private socketFactory = (url: string, protocols: string[]) => new WebSocket(url, protocols),
     private now = () => performance.now(),
+    private identity?: () => DeviceIdentity,
   ) {}
 
   private update(message?: string) {
@@ -61,7 +63,7 @@ export class SenderClient {
     this.state.connecting = true;
     this.update("Connecting to channel…");
     // The capability travels in an upgrade header, never in the URL.
-    const socket = this.socket = this.socketFactory(`${API}/v1/rooms/${target.room}/tx`, ["uberclicker.v1", `auth.${target.token}`]);
+    const socket = this.socket = this.socketFactory(`${API}/v1/rooms/${target.room}/tx`, ["clikka.v1", `auth.${target.token}`]);
     this.connectionTimeout = setTimeout(() => this.disconnect("Connection timed out. Reconnecting…"), 10000);
     socket.onmessage = event => {
       if (this.socket !== socket) return;
@@ -80,7 +82,7 @@ export class SenderClient {
             if (this.socket !== socket) return;
             clearTimeout(this.connectionTimeout);
             this.state.connecting = false; this.state.connected = true;
-            this.update(this.state.pairingCode ? "Enter this code in Cloud Channels to link this clicker." : this.state.receivers ? "Ready to send." : "Choose a channel in your account and enable a Client Companion’s output.");
+            this.update(this.state.pairingCode ? "Enter this code in Cloud Channels to link this clicker." : this.state.receivers ? "Ready to send." : "Choose a channel in your account and enable output in Clikka Companion.");
           }).catch(() => { if (this.socket === socket) this.disconnect("Clock synchronization failed. Reconnect before sending."); });
           this.heartbeat = setInterval(() => {
             if (this.now() - this.lastMessage > 60_000) { this.disconnect("Connection stopped responding. Reconnect before sending."); return; }
@@ -102,7 +104,7 @@ export class SenderClient {
           sync.resolve();
         } else if (data.type === "presence" && Number.isInteger(data.receivers) && data.receivers >= 0 && data.receivers <= 160) {
           this.state.receivers = data.receivers;
-          this.update(data.receivers ? "Ready to send." : "Enable output in a Client Companion.");
+          this.update(data.receivers ? "Ready to send." : "Enable output in Clikka Companion.");
         } else if (data.type === "result" && data.id === this.pending?.id && ["submitted", "rejected", "unknown"].includes(data.status)) {
           this.finish(data.status);
         }
@@ -119,7 +121,7 @@ export class SenderClient {
       this.syncing = { nonce, start: this.now(), resolve, reject, timer: setTimeout(() => {
         this.syncing = undefined; reject(Error("Cloud clock timed out"));
       }, 500) };
-      try { socket.send(JSON.stringify({ v: 1, type: "sync", nonce })); }
+      try { socket.send(JSON.stringify({ v: 1, type: "sync", nonce, ...this.identity?.() })); }
       catch { clearTimeout(this.syncing.timer); this.syncing = undefined; reject(Error("Cloud disconnected")); }
     });
   }
@@ -127,7 +129,7 @@ export class SenderClient {
   async click(button: "previous" | "next"): Promise<Outcome> {
     if (!this.state.connected || !this.socket || this.socket.readyState !== 1) throw Error("Reconnect before sending");
     if (this.state.busy) throw Error("Wait for the previous click result");
-    if (!this.state.receivers) throw Error("Enable output in a Client Companion first");
+    if (!this.state.receivers) throw Error("Enable output in Clikka Companion first");
     const pressed = this.now(), generation = this.generation;
     this.state.busy = true; this.update("Sending…");
     try {
@@ -140,7 +142,7 @@ export class SenderClient {
       const sentAt = Math.round(this.serverTime + pressed - this.localTime);
       return await new Promise<Outcome>(resolve => {
         this.pending = { id: `${this.session}:${seq}`, resolve, timer: setTimeout(() => this.finish("unknown"), Math.max(1, TTL - (this.now() - pressed))) };
-        try { this.socket!.send(JSON.stringify({ v: 1, type: "click", seq, button, sentAt })); }
+        try { this.socket!.send(JSON.stringify({ v: 1, type: "click", seq, button, sentAt, idempotencyKey: this.pending.id })); }
         catch { this.finish("unknown"); this.disconnect("Connection lost. Delivery is unconfirmed; check the listeners before clicking again."); }
       });
     } finally { this.state.busy = false; this.update(); }

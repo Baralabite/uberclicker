@@ -73,8 +73,8 @@ rebuilt with Xcode 26.3. Every final browser asset, LICENSE and notice was compa
 byte-for-byte with both archives. The packages are development builds:
 
 ```text
-350b6ccfe262e9b52f1e45a5587473eb8ef81ebf2313ef95a436649f4278bebe  uberclicker-config-v2-debug.apk
-730b33bfbca4d448e5a0083722e0a3fb7a3699d7dc40073cdabb56cc53e873ed  uberclicker-config-v2-ios-simulator.zip
+350b6ccfe262e9b52f1e45a5587473eb8ef81ebf2313ef95a436649f4278bebe  clikka-config-v2-debug.apk
+730b33bfbca4d448e5a0083722e0a3fb7a3699d7dc40073cdabb56cc53e873ed  clikka-config-v2-ios-simulator.zip
 ```
 
 See `app/artifacts/build-evidence-v2.json` for local sizes/hashes. The simulator

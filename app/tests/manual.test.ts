@@ -62,3 +62,15 @@ test("Manual times out slow synchronization and rejects malformed cue data", t =
     t.mock.timers.tick(501); assert.equal(f.sockets[1].readyState, 3);
   } finally { f.client.disconnect(); }
 });
+test("Manual uses the hardware key across Cloud sessions and keeps distinct rapid clicks", () => {
+  const f = fixture();
+  const transmitterId = "aabbccddeeff";
+  const idempotencyKey = transmitterId + ":00000002:00000003";
+  try {
+    f.sockets[0].message({ ...f.click(1), transmitterId, idempotencyKey });
+    f.client.connect("ws://localhost/manual"); f.ready(f.sockets[1]);
+    f.sockets[1].message({ ...f.click(2), transmitterId, idempotencyKey });
+    f.sockets[1].message({ ...f.click(3), transmitterId, idempotencyKey: transmitterId + ":00000002:00000004" });
+    assert.deepEqual(f.displayed, ["next", "next"]);
+  } finally { f.client.disconnect(); }
+});

@@ -8,6 +8,8 @@
 }
 * {
   box-sizing: border-box;
+  /* Prevent double-tap zoom while keeping scrolling and pinch zoom. */
+  touch-action: manipulation;
 }
 body {
   margin: 0;
@@ -277,38 +279,34 @@ footer {
     filter: brightness(0.94);
   }
 }
-.event-config { margin-top: 30px; padding: 20px; }
-.event-action { border-top: 1px solid var(--line); padding: 20px 0 12px; }
-.action-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.action-heading h3 { font-size: 19px; margin: 0; }
-.action-toggle { flex-direction: row; align-items: center; gap: 8px; }
+.event-config { margin-top: 24px; padding: 0; border: 0; }
+.event-config legend { padding: 0; font-size: 18px; }
+.event-config .hint { margin: 4px 0 12px; }
+.action-list { width: 100%; border-collapse: collapse; text-align: left; }
+.action-list th, .action-list td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.action-list th { color: #52617a; font-size: 13px; }
+.action-list td:first-child { width: 3ch; font-variant-numeric: tabular-nums; }
+.action-list td:last-child, .action-list th:last-child { text-align: right; }
+.action-list tbody tr { cursor: pointer; }
+.action-list tbody tr:hover, .action-list tbody tr:focus-within { background: #e8eefc; }
+.action-link { display: block; background: transparent; color: var(--accent); margin: 0; padding: 0; text-align: left; }
+.action-list small { display: block; overflow-wrap: anywhere; color: #52617a; }
+.action-list small:empty, .action-dialog .fields:empty { display: none; }
+.action-picker, .action-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.action-picker { margin: 12px 0 16px; }
+.action-picker select { width: auto; max-width: 100%; }
+.action-dialog .action-toggle { flex-direction: row; align-items: center; }
 .action-toggle input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--accent); }
-.action-disabled .action-heading h3 { color: #52617a; }
-.action-controls { display: flex; flex-wrap: wrap; }
-.event-config .action-picker { padding-top: 18px; border-top: 1px solid var(--line); }
-.event-config .action-picker summary { font-size: 16px; color: var(--accent); }
-.action-types { margin-top: 12px; display: flex; flex-wrap: wrap; }
+.action-tools { border-top: 1px solid var(--line); margin-top: 16px; }
+.action-footer { margin-top: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 600px) { .event-config { padding: 12px; } .action-heading { align-items: flex-start; } }
 
 .notice:empty { display: none; }
 textarea { resize: vertical; }
 h1, h2, h3 { overflow-wrap: anywhere; }
 .app-nav { overflow-x: auto; white-space: nowrap; }
-button, summary, a { touch-action: manipulation; }
-.device-setup details > summary { color: var(--accent); }
-.device-setup .identity details { padding: 8px 0 0; border: 0; }
-.event-action .hint { margin: 8px 0; }
-.event-action .fields:empty { display: none; }
-.action-options { margin-top: 8px; }
-.action-options summary { color: #52617a; }
 @media (max-width: 600px) { input, select, textarea { font-size: 16px; } }
 
-.event-config { border: 0; border-radius: 0; padding: 0; }
-.event-config legend { padding: 0; font-size: 18px; }
-.event-config .event-action { padding: 12px 0; border-top: 1px solid var(--line); }
-.event-config .event-action > summary { font-size: 16px; color: #17243a; }
-.event-action > .action-heading { justify-content: flex-end; margin: 8px 0; }
 #profiles { padding: 8px 0; border: 0; }
 summary { min-height: 44px; align-content: center; }
 ::selection { background: #d7e1ff; color: #17243a; }

@@ -1,5 +1,5 @@
 {
-  "name": "uberclicker-cloud",
+  "name": "clikka-cloud",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,8 +16,10 @@
     "ws": "^8.18.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "better-auth": "^1.7.15",
     "drizzle-orm": "^0.45.4",
-    "stripe": "^23.1.0"
+    "stripe": "^23.1.0",
+    "zod": "4.6.7"
   }
 }

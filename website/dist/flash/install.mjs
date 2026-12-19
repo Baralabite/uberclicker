@@ -1,116 +1,127 @@
-import { ESPLoader, Transport } from './vendor/esptool-js-0.7.0.js';
-import { BOARD, verifyRelease } from './validate.mjs';
-import { FlashSession } from './session.mjs';
+import { ESPLoader } from './vendor/esptool-js-0.7.0.js';
+import { verifyLocalRelease, verifyRelease } from './validate.mjs';
+import { FlashSession, FlashTransport } from './session.mjs';
 
 const $ = id => document.getElementById(id);
-// Only the same-origin Companion parent supplies this narrow native bridge.
-let native;
-try { if (window.parent.location.origin === location.origin) native = window.parent.uberclickerInstaller; } catch {}
-const supported = !!crypto.subtle && (!!native || (isSecureContext && 'serial' in navigator));
-let entries = [], verified, session, busy = false, writing = false;
+let selected;
+try { if (window.parent.location.origin === location.origin) selected = window.parent.clikkaInstaller; } catch {}
+const supported = !!crypto.subtle && (!!selected?.bytes || (isSecureContext && 'serial' in navigator));
+let entries = [], localRelease, session, busy = false, removed = false;
 const status = message => { $('status').textContent = message; };
-function log(message) { $('log').textContent = ($('log').textContent + message + '\n').slice(-16000); }
+const role = () => $('rx').checked ? 'rx' : 'tx';
+const releases = () => entries.filter(entry => entry.firmwareRole === role());
+const availableLocal = () => localRelease?.manifest.firmwareRole === role();
 function controls() {
-  $('connect').disabled = !supported || busy || !!session || $('board').value !== BOARD || !$('release').value || ($('mode').value === 'erase' && !$('erase-consent').checked);
-  $('write').disabled = busy || !session?.ready;
-  $('disconnect').disabled = busy || !session;
-  for (const id of ['board', 'channel', 'release', 'mode', 'erase-consent']) $(id).disabled = busy || !!session || (id === 'release' && !entries.some(e => e.channel === $('channel').value));
-  $('port').disabled = $('refresh-ports').disabled = busy || !!session;
-  $('refresh-releases').disabled = busy || !!session;
-  if (native && !$('port').value) $('connect').disabled = true;
-}
-async function bytes(url) {
-  if (native) return new Uint8Array(await native.bytes(url));
-  const response = await fetch(url, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Download failed (${response.status}): ${url}`);
-  const size = Number(response.headers.get('Content-Length'));
-  if (size > 4194304) throw new Error('Download exceeds maximum image size.');
-  const body = new Uint8Array(await response.arrayBuffer());
-  if (body.length > 4194304) throw new Error('Download exceeds maximum image size.');
-  return body;
+  for (const id of ['tx', 'rx', 'erase']) $(id).disabled = busy || removed;
+  $('local-files').disabled = !supported || busy || removed;
+  $('release').disabled = busy || removed || (!releases().length && !availableLocal());
+  $('write').disabled = !supported || removed || busy || !$('release').value;
+  $('erase-note').hidden = !$('erase').checked;
 }
 function versions() {
-  const available = entries.filter(e => e.channel === $('channel').value);
-  $('release').replaceChildren(...available.map(e => new Option(e.version, e.version)));
-  if (!available.length) $('release').add(new Option('No published releases in this channel', ''));
-  $('release-detail').textContent = available.length ? 'Choose a firmware version to install.' : 'No published releases in this channel. Choose another channel.';
+  if (!busy) $('progress').hidden = true;
+  const available = releases();
+  const options = available.map((entry, i) => new Option(i === 0 ? `${entry.version} (latest published)` : entry.version, entry.version));
+  if (availableLocal()) options.unshift(new Option(`${localRelease.manifest.version} (local build)`, 'local'));
+  $('release').replaceChildren(...options);
+  if (!options.length) $('release').add(new Option('No firmware available', ''));
+  if (!busy) status(!supported ? 'USB flashing requires desktop Chrome, Edge or Companion.' :
+    options.length ? '' : `No published ${role().toUpperCase()} firmware is available.`);
   controls();
 }
-async function close() {
-  if (session) { const old = session; session = undefined; try { await old.disconnect(); } catch (error) { log(error.message); } }
-  verified = undefined;
-  controls();
+async function bytes(path, expectedSha256) {
+  if (selected?.bytes) return new Uint8Array(await selected.bytes(path, expectedSha256));
+  const response = await fetch(path, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`Firmware download failed (${response.status}).`);
+  if (Number(response.headers.get('Content-Length')) > 4194304) throw new Error('Download exceeds maximum image size.');
+  const data = new Uint8Array(await response.arrayBuffer());
+  if (data.length > 4194304) throw new Error('Download exceeds maximum image size.');
+  return data;
 }
-$('support').textContent = native ? 'Native USB flashing available. Disconnect the device in Configure before connecting here.' : supported ? 'Web Serial available. A port opens only after you choose Connect.' : 'This browser cannot flash over Web Serial. Use desktop Chrome or Edge on HTTPS, or the command-line recovery instructions. iPhone/iPad browsers are unsupported.';
-if (native) {
-  $('native-ports').hidden = false;
-  $('prepare-help').textContent = 'Connect your ThinkNode M5 with a USB data cable. Close other serial apps. After installing, use Configure to select Transmitter or Receiver.';
-  $('channel').value = 'prerelease';
-  const refresh = async () => {
-    busy = true; controls();
-    try {
-      const ports = await native.ports();
-      $('port').replaceChildren(new Option('Select a USB device…', ''), ...ports.map(port => new Option(port.label, port.path)));
-      status(ports.length ? 'Choose the USB device to flash. Nothing has been written.' : 'No USB devices found. Check the data cable and refresh.');
-    } catch (error) { status(`USB discovery failed: ${error.message ?? error}`); }
-    finally { busy = false; controls(); }
-  };
-  $('refresh-ports').addEventListener('click', refresh);
-  $('port').addEventListener('change', controls);
-  await refresh();
-}
-$('channel').addEventListener('change', versions);
-for (const id of ['board', 'release', 'mode', 'erase-consent']) $(id).addEventListener('change', controls);
-$('connect').addEventListener('click', async () => {
-  busy = true; controls(); $('progress').value = 0;
+if (selected?.role === 'rx') $('rx').checked = true;
+$('local-picker').hidden = !selected?.bytes;
+$('local-files').addEventListener('change', async () => {
+  if (busy || removed || !$('local-files').files.length) return;
+  busy = true; selected.onLock(true); controls();
+  $('progress').hidden = true;
+  status('Verifying local firmware…');
   try {
-    // Request permission in the click gesture; do not open the port until validation.
-    const port = native ? native.port($('port').value) : await navigator.serial.requestPort();
-    status('Downloading and verifying manifest, chip headers and every image…');
-    verified = await verifyRelease(entries.find(e => e.version === $('release').value), bytes);
-    status('Downloads verified. Connecting resets the device into its bootloader.');
-    const transport = new Transport(port, true);
-    const loader = new ESPLoader({ transport, baudrate: 115200, terminal: { clean() {}, write: log, writeLine: log }, debugLogging: false });
-    session = new FlashSession(verified, loader, transport);
-    await session.connect($('mode').value, $('erase-consent').checked);
-    status(`ESP32-S3 / 4 MB verified for ${verified.manifest.version}. Ready. Press Write firmware to begin. Nothing written yet.`);
-  } catch (error) {
-    status(error.name === 'NotFoundError' ? 'Port selection cancelled. Nothing written.' : `${error.message ?? error} Reconnect with a data cable; close other serial apps. No automatic erase or retry.`);
-    await close();
-  } finally { busy = false; controls(); }
-});
-$('write').addEventListener('click', async () => {
-  busy = writing = true; controls();
-  const active = session;
-  try {
-    status('Writing firmware. Keep power and cable connected…');
-    await active.write((index, written, total) => {
-      $('progress').value = ((index + written / total) / verified.files.length) * 100;
-      status(`Writing image ${index + 1}/${verified.files.length}: ${Math.floor(written / total * 100)}%. Read-back verification follows.`);
-    });
-    $('progress').value = 100;
-    status('Write and SHA-256 read-back verification complete. Device reset requested.');
-  } catch (error) { status(`Write failed: ${error.message ?? error} Keep the device powered, reconnect in bootloader mode and reinstall. No automatic retry.`); }
-  finally { writing = false; await close(); busy = false; controls(); }
-});
-$('disconnect').addEventListener('click', async () => { await close(); status('Disconnected. Reconnect or power-cycle to leave the bootloader.'); });
-if (!native && 'serial' in navigator) navigator.serial.addEventListener('disconnect', () => {
-  session?.invalidate();
-  if (!writing) { void close(); status('Serial device disconnected. Reconnect to verify compatibility again.'); }
-  controls();
-});
-async function loadReleases() {
-  busy = true; controls();
-  $('release-detail').textContent = 'Loading published release index…';
-  try {
-    const index = JSON.parse(new TextDecoder().decode(await bytes('releases/index.json')));
-    if (index.indexVersion !== 1 || !Array.isArray(index.releases)) throw new Error('Unsupported release index.');
-    entries = index.releases;
+    localRelease = await verifyLocalRelease($('local-files').files);
+    if (removed) throw Error('USB device disconnected.');
+    $(localRelease.manifest.firmwareRole).checked = true;
     versions();
+    status(`Local ${role().toUpperCase()} firmware verified. Ready to flash.`);
   } catch (error) {
-    entries = []; versions();
-    $('release-detail').textContent = `Release index unavailable: ${error.message ?? error}. Choose Refresh releases to retry.`;
-  } finally { busy = false; controls(); }
+    localRelease = undefined;
+    versions();
+    status(`Local firmware unavailable. ${error.message ?? error}`);
+  } finally {
+    $('local-files').value = '';
+    busy = false; controls(); selected.onLock(false);
+  }
+});
+for (const id of ['tx', 'rx']) $(id).addEventListener('change', versions);
+$('erase').addEventListener('change', controls);
+$('release').addEventListener('change', () => { $('progress').hidden = true; status(''); });
+$('write').addEventListener('click', async () => {
+  if ($('write').disabled) return;
+  busy = true; controls(); selected?.onLock(true);
+  const erase = $('erase').checked;
+  const progress = $('progress');
+  progress.hidden = false; progress.removeAttribute('value');
+  status('Selecting USB device…');
+  let flashed, failure;
+  try {
+    // A standalone installer needs the chooser inside the user's click gesture.
+    const port = selected ? selected.port() : await navigator.serial.requestPort();
+    status('Verifying firmware…');
+    const verified = $('release').value === 'local' && availableLocal() ? localRelease :
+      await verifyRelease(releases().find(entry => entry.version === $('release').value), bytes);
+    if (removed) throw Error('USB device disconnected.');
+    await selected?.releasePort();
+    status('Checking chip and flash layout…');
+    const transport = new FlashTransport(port);
+    const loader = new ESPLoader({ transport, baudrate: 115200, terminal: { clean() {}, write() {}, writeLine() {} }, debugLogging: false });
+    session = new FlashSession(verified, loader, transport);
+    await session.connect(erase ? 'erase' : 'preserve', erase);
+    if (removed) throw Error('USB device disconnected.');
+    status(erase ? 'Erasing flash…' : 'Preparing to write firmware…');
+    await session.write((phase, percent) => {
+      progress.value = percent;
+      const message = `${percent}% · ${phase} ${role().toUpperCase()}…`;
+      if ($('status').textContent !== message) status(message);
+    });
+    flashed = `${role().toUpperCase()} firmware ${verified.manifest.version}`;
+    status('99% · Releasing USB…');
+  } catch (error) {
+    failure = error.name === 'NotFoundError' ? 'Port selection cancelled.' : `Flash failed. ${error.message ?? error}`;
+    status(failure);
+  } finally {
+    let cleanupError;
+    try { await session?.disconnect(); } catch (error) { cleanupError = `USB disconnect failed. ${error.message ?? error}`; }
+    session = undefined; busy = false; controls(); selected?.onLock(false);
+    progress.hidden = !flashed;
+    if (flashed) progress.value = 100;
+    const result = flashed ? `100% · Flash complete. ${flashed} verified.` : failure;
+    status(cleanupError ? `${result} ${cleanupError}` : result);
+  }
+});
+function disconnected() {
+  removed = !!selected; session?.invalidate();
+  if ($('progress').hidden || $('progress').value !== 100) status('USB device disconnected.');
+  controls();
 }
-$('refresh-releases').addEventListener('click', loadReleases);
-await loadReleases();
+if (selected) window.addEventListener('clikka:usb-disconnect', disconnected);
+if (!selected?.bytes && 'serial' in navigator) navigator.serial.addEventListener('disconnect', event => {
+  if (!selected || event.target === selected.port()) disconnected();
+});
+
+try {
+  const index = JSON.parse(new TextDecoder().decode(await bytes('releases/index.json')));
+  if (index.indexVersion !== 1 || !Array.isArray(index.releases)) throw Error('Unsupported release index.');
+  entries = index.releases.sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
+  versions();
+} catch (error) {
+  versions();
+  if (!busy && !availableLocal()) status(`Firmware list unavailable. ${error.message ?? error}`);
+}

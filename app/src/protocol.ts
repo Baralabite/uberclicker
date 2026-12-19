@@ -2,7 +2,7 @@ import schemaCheck from "./generated/config-validator";
 export const MAX_MESSAGE = 8192;
 export const MAX_ACTIONS = 8;
 export interface Action {
-  type: "lora" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "cloud";
+  type: "lora" | "usb_companion" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "propresenter" | "cloud";
   enabled: boolean;
   host: string;
   port: number;
@@ -24,8 +24,9 @@ export interface Profile {
 }
 export function newAction(type: Action["type"], event: "previous" | "next"): Action {
   const previous = event === "previous";
+  // Older TX firmware validates this hostname literally; current firmware accepts both.
   return { type, enabled: true, host: type === "cloud" ? "api.uberclicker.com" : "",
-    port: type === "cloud" ? 443 : 8000, key: previous ? 80 : 79, modifiers: 0,
+    port: type === "cloud" ? 443 : type === "propresenter" ? 50001 : 8000, key: previous ? 80 : 79, modifiers: 0,
     midi: { type: "note", channel: 1, number: previous ? 60 : 62, value: 100 },
     osc: `/${event}`, payload: event };
 }
@@ -53,11 +54,16 @@ export function checkedConfig(value: unknown): Config {
   for (const p of c.profiles) {
     if (new TextEncoder().encode(p.name).length > 24)
       throw Error("Device names must fit 24 UTF-8 bytes");
+    for (const actions of [p.previous, p.next]) {
+      const usb = actions.filter(a => a.enabled && a.type === "usb_companion");
+      if (usb.length && (usb.length > 1 || actions.some(a => a.enabled && a.type === "ble_keyboard")))
+        throw Error("Choose either Keyboard or USB to Companion for each button");
+    }
     for (const a of [...p.previous, ...p.next]) {
-      if (["osc_udp", "udp", "tcp"].includes(a.type) && !a.host)
+      if (["osc_udp", "udp", "tcp", "propresenter"].includes(a.type) && !a.host)
         throw Error("Network actions need a destination host");
-      if (a.type === "cloud" && (a.host !== "api.uberclicker.com" || a.port !== 443))
-        throw Error("Cloud root URL must be https://api.uberclicker.com");
+      if (a.type === "cloud" && (!["api.clikka.org", "api.uberclicker.com"].includes(a.host) || a.port !== 443))
+        throw Error("Cloud root URL must be https://api.clikka.org");
       if (new TextEncoder().encode(a.payload).length > 128 || a.payload.includes("\0"))
         throw Error("Action text must fit 128 UTF-8 bytes and contain no null characters");
 
@@ -84,12 +90,20 @@ export function checkedConfig(value: unknown): Config {
 export type Secret =
   | { op: "keep" | "clear" }
   | { op: "replace"; value: string };
+export function radioKeyEdit(op: string, value: string): Secret {
+  if (op === "keep" || op === "clear") return { op };
+  const key = value.trim().toLowerCase();
+  if (op !== "replace" || !/^[0-9a-f]{64}$/.test(key) || /^0+$/.test(key))
+    throw Error("Generate a LoRa group key or paste the 64 hexadecimal characters from your group.");
+  return { op, value: key };
+}
 export interface Secrets {
+  radioKey?: Secret;
   wifi: ({ ssid: string } & Secret)[];
   pairs: ({ deviceId: string } & Secret)[];
 }
 export interface Status {
-  cloud?: { room: string; configured: boolean };
+  cloud?: { room: string; configured: boolean; wifiConnected?: boolean; connected?: boolean; pairingCode?: string };
   deviceId: string;
   boardId: string;
   firmwareVersion: string;
@@ -100,9 +114,12 @@ export interface Status {
   editing: boolean;
   claimed: boolean;
   recoveryRequired?: boolean;
+  radioKeyConfigured?: boolean;
+  radioTransmitterCount?: number;
   capabilities: {
     ble_config: boolean;
     serial_config?: boolean;
+    native_usb?: boolean;
     cloud_output?: boolean;
     fixed_role?: "tx" | "rx";
     lan_config: boolean;
@@ -113,11 +130,15 @@ export interface Status {
     ota_session?: boolean;
     physical_recovery?: boolean;
     broadcast_radio?: boolean;
+    radio_hmac?: boolean;
+    radio_pairing?: boolean;
+    radio_listen_all?: boolean;
+    maxRadioTransmitters?: number;
   };
 }
 export function parseCloudPairing(code: string): { room: string; token: string } {
   let data: any;
-  try { data = JSON.parse(code); } catch { throw Error("Paste the TX pairing code from UberClicker Companion"); }
+  try { data = JSON.parse(code); } catch { throw Error("Paste the TX pairing code from Clikka Companion"); }
   if (!data || data.v !== 1 || Object.keys(data).sort().join(",") !== "room,token,v" ||
       typeof data.room !== "string" || !/^[a-f0-9]{32}$/.test(data.room) ||
       typeof data.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token))
@@ -318,6 +339,9 @@ export class DeviceSession {
   async apply(config: Config, secrets: Secrets) {
     if (!this.session) throw Error("Start editing first");
     checkedConfig(config);
+    if (secrets.radioKey && (!this.status?.capabilities.radio_hmac ||
+        !this.status.capabilities.serial_config || this.transport instanceof ReceiverTransport))
+      throw Error("Connect a device with authenticated LoRa firmware over USB.");
     try {
       await this.transport.request("validate", {
         session: this.session,
@@ -349,6 +373,7 @@ export class DeviceSession {
       this.session = undefined;
       this.leaseExpiresAt = undefined;
       await this.read();
+      if (secrets.radioKey) await this.refresh();
       if (this.pendingApply) {
         await this.journal?.clear();
         this.pendingApply = undefined;

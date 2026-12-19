@@ -1,4 +1,4 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 fn main() {
-    uberclicker_companion::run();
+    clikka_companion::run();
 }

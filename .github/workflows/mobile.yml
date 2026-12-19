@@ -28,7 +28,7 @@ jobs:
         working-directory: app/android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: uberclicker-android-debug
+          name: clikka-android-debug
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
   ios:
@@ -44,9 +44,9 @@ jobs:
         working-directory: app
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath artifacts/ios-simulator CODE_SIGNING_ALLOWED=NO build
         working-directory: app
-      - run: ditto -c -k --keepParent app/artifacts/ios-simulator/Build/Products/Debug-iphonesimulator/App.app app/artifacts/UberClicker-iOS-simulator.zip
+      - run: ditto -c -k --keepParent app/artifacts/ios-simulator/Build/Products/Debug-iphonesimulator/App.app app/artifacts/Clikka-iOS-simulator.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: uberclicker-ios-simulator
-          path: app/artifacts/UberClicker-iOS-simulator.zip
+          name: clikka-ios-simulator
+          path: app/artifacts/Clikka-iOS-simulator.zip
           if-no-files-found: error

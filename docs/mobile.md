@@ -1,53 +1,57 @@
-# UberClicker mobile remote
+# Clikka mobile remote
 
-The Capacitor iOS and Android apps use the same `app/src` frontend as the website
-and Tauri companion. Phones send Previous and Next to a Cloud Channel;
-keyboard and OSC output run on that computer, not on the phone. USB configuration
-requires the desktop companion or desktop Chrome.
+The Capacitor iOS and Android apps use the same `app/src` frontend as the Tauri companion. In Cloud mode, phones send Previous and Next to a Cloud Channel and the receiving computer runs keyboard and OSC output. In OSC mode, phones send commands directly over UDP. USB configuration
+requires the desktop companion.
 
-The internal capability map in `app/src/capabilities.ts` controls navigation,
-mounted screens and deep links. iOS and Android show only **Cloud** and
-**Cue**. **Configure** is available only through native desktop
-USB or desktop Chrome exposing Web Serial; **Listen** is desktop-only.
-Mobile web also hides Configure. Other desktop browsers show setup disabled with a compatibility note.
-Unsupported mobile deep links return to an available screen rather than exposing an
-unusable device editor.
+The iOS and Android apps open directly to **Cue**. The remote fills the screen
+without a header, account menu or navigation tabs. Old links to other screens
+open Cue. Manage channels and clickers in the web portal or desktop companion.
 
-## Pair and use
+## Settings
 
-1. Create a channel in the account dashboard and activate its Pro access.
-   Each account can manage multiple channels. Billing is per channel,
-   not per phone or hardware clicker.
+Tap the mode name in the top left of Cue to open **Settings**, even before pairing. Cloud is the default. The mode, endpoints and appearance are saved locally. Under **Appearance**, tap either colour to change the background or arrows, then adjust foreground opacity. **Reset colours** restores blue and white. Tap **Save** to apply changes.
+
+## Direct OSC
+
+1. Choose **OSC**. Enter the receiver’s IPv4 address and UDP port. Use `localhost` only for a receiver on the same device.
+2. Set the Next and Previous addresses and optional values. The defaults send `/next` and `/previous` with integer `1`. Enter a decimal such as `1.0` for a float, other text for a string, or leave the value empty to send only the address.
+3. Use **Add endpoint** to control more receivers. Each tap sends one OSC message to every listed endpoint. Save and test the arrows before presenting. Allow local network access if prompted on iOS.
+
+OSC works without internet access, pairing or a Cloud subscription. UDP does not confirm delivery. Switching back to **Cloud** restores the pairing. Direct OSC is available in the mobile apps and Clikka Companion. The browser supports Cloud only.
+
+## Pair and use Cloud
+
+1. Choose the number of channel slots for your account and create a channel in the dashboard.
+   Each slot can serve multiple phones and hardware clickers.
 2. Connect the desktop companion with the channel's Client Companion code, configure
    keyboard/OSC mappings, and enable output.
-3. Open **Cue**. The screen automatically displays a pairing code. Enter it in the portal's **Cue Remote → Add** form.
+3. Open the phone app. An unpaired phone displays a pairing code. Enter it in the portal's **Cue Remote → Add** form.
 4. Tap the clicker in the portal table, tick its Cloud Channels, and save.
-5. Once linked, the phone shows only white Previous/Next arrows on a blue background. The large Forward arrow is centered, with a small Back arrow at the bottom and navigation tabs above. The layout supports portrait and landscape; supported devices provide light tap haptics. Dim arrows indicate unavailable output. Connection failures never queue or retry clicks.
+5. Once linked, the phone shows white Previous/Next arrows on a blue background. In portrait, the large Next arrow is centered above a small Previous arrow. In landscape, the arrows are the same size, with Previous on the left and Next on the right. The Device button opens a dialog with an editable device name, a persistent 32-character public device ID, and the eight-character pairing code with a **Roll pairing code** action. Supported devices provide light tap haptics. Dim arrows indicate unavailable output. Connection failures never queue or retry clicks.
 
-As an alternative to entering a code, choose **Copy link** beside a channel in the portal and open the link on the sending browser. It links that browser clicker to the account and that channel, then opens the remote. Each signed link registers one clicker and expires after ten minutes.
+Additional listeners can use the same pairing ID to link the clicker and select their own Cloud Channels. The code remains valid until you roll it. Rolling the pairing code requires the phone to be online and replaces the code for future pairings while existing listeners stay linked.
 
-The remote reconnects automatically while visible. Account management stays in the portal, with profile editing, Billing and Sign out in the top-right avatar. Previously saved connections are retained; the selected connection remains active. The shared logo, header and tabs remain above the remote; on desktop the header and tabs stay visible while pages scroll.
+The remote reconnects automatically while visible. Account management stays in the portal, with profile editing, Billing and Sign out in the top-right avatar. Previously saved connections are retained; the selected connection remains active.
 
 Native mobile stores codes in iOS Keychain / Android secure storage. iCloud
 synchronization is disabled, and iOS entries use WhenUnlockedThisDeviceOnly.
 Browser and desktop sender controls keep imported codes only in memory for that
-session. Unlink a clicker from its portal dialog. The phone receives the unlink
-notification immediately if connected, or when it reconnects after being offline.
-Choose **Retry** to get a fresh pairing code, then link it again in the portal.
-The mobile apps do not use Bluetooth or local-network configuration permissions.
+session. Unlink a clicker from its portal dialog to stop sending cues to that account’s channels. If all listeners unlink, the phone shows its pairing ID again and can be linked with that code.
+The mobile apps do not use Bluetooth. Direct OSC uses local network access when sending to local devices. For identified Bitfocus Companion cues, use /clikka/next and /clikka/previous with value 1.
 
-Going offline or putting the app in the background disconnects the sender and
+In Cloud mode, going offline or putting the app in the background disconnects the sender and
 invalidates pending clicks. Returning to the foreground reconnects the selected
 channel; past clicks are never retried. An unconfirmed result means the click
 may have reached the computer: check the channel before clicking again.
 Submitted means the computer's output API accepted it, not that presentation
 software changed slides. The phone needs to remain awake and in the foreground.
 
-## Transport and idle usage
+## Cloud transport and idle usage
 
-The shared sender opens `wss://api.uberclicker.com/v1/rooms/{room}/tx` with
-subprotocols `uberclicker.v1` and `auth.{txToken}`. The server authenticates the
-upgrade headers and selects only `uberclicker.v1`; credentials never enter URLs.
+The shared sender opens `wss://api.clikka.org/v1/rooms/{room}/tx` with
+subprotocols `clikka.v1` and `auth.{txToken}`. The server authenticates the
+upgrade headers and selects the cue subprotocol offered by the client. It also
+accepts the original subprotocol from installed apps. Credentials never enter URLs.
 The existing relay protocol provides per-connection sessions, increasing sequence
 numbers, 750 ms freshness and correlated results. A sender allows only one pending
 click and never buffers offline clicks.

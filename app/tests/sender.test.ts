@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readRemoteIdentity, saveRemoteIdentity } from "../src/remote-identity";
 import { destination, storedDestinations, SenderClient } from "../src/sender-client";
 
 const room = "a".repeat(32), token = "b".repeat(64), session = "c".repeat(32);
@@ -14,15 +15,15 @@ class Socket {
   close() { this.readyState = 3; this.onclose?.(); }
   message(data: unknown) { this.onmessage?.({ data: typeof data === "string" ? data : JSON.stringify(data) }); }
 }
-async function fixture() {
+async function fixture(identity?: () => { transmitterId: string; transmitterName: string }) {
   let now = 0;
   const sockets: Socket[] = [];
   const client = new SenderClient(() => {}, (url, protocols) => {
-    assert.equal(url, `wss://api.uberclicker.com/v1/rooms/${room}/tx`);
+    assert.equal(url, `wss://api.clikka.org/v1/rooms/${room}/tx`);
     assert.ok(!url.includes(token));
-    assert.deepEqual(protocols, ["uberclicker.v1", `auth.${token}`]);
+    assert.deepEqual(protocols, ["clikka.v1", `auth.${token}`]);
     const socket = new Socket(); sockets.push(socket); return socket as unknown as WebSocket;
-  }, () => now);
+  }, () => now, identity);
   function ready(socket: Socket) {
     socket.message({ v: 1, type: "ready", session, receivers: 1 });
     const sync = socket.sent.at(-1);
@@ -43,6 +44,7 @@ test("sender authenticates in headers, waits for clock/receiver, and correlates 
       const frame = socket.sent.at(-1);
       assert.equal(frame.button, button); assert.equal(frame.seq, index + 1);
       assert.ok(Number.isSafeInteger(frame.sentAt));
+      assert.equal(frame.idempotencyKey, `${session}:${frame.seq}`);
       await assert.rejects(f.client.click("next"), /Wait/);
       socket.message({ v: 1, type: "result", id: `${session}:999`, status: "submitted" });
       assert.equal(f.client.state.busy, true);
@@ -204,4 +206,42 @@ test("unlink during the reconnect handshake enables recovery without sending a c
     client.disconnect("Background");
     assert.equal(client.state.unlinked, true);
   } finally { client.disconnect(); }
+});
+
+test("a remote advertises the same device ID across reconnects and sends its renamed device name", async () => {
+  const identity = { transmitterId: "d".repeat(32), transmitterName: "Phone" };
+  const f = await fixture(() => identity);
+  try {
+    assert.equal(f.sockets[0].sent[0].transmitterId, identity.transmitterId);
+    assert.equal(f.sockets[0].sent[0].transmitterName, "Phone");
+    identity.transmitterName = "Lectern phone";
+    f.client.connect(target);
+    f.ready(f.sockets[1]);
+    await Promise.resolve();
+    assert.equal(f.sockets[1].sent[0].transmitterId, identity.transmitterId);
+    assert.equal(f.sockets[1].sent[0].transmitterName, "Lectern phone");
+  } finally { f.client.disconnect(); }
+});
+
+test("a generated device identity survives reading and renaming in local preferences", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  } });
+  try {
+    const first = readRemoteIdentity("Computer clicker");
+    assert.match(first.transmitterId, /^[a-f0-9]{32}$/);
+    assert.deepEqual(readRemoteIdentity("Phone clicker"), first);
+    const renamed = { ...first, transmitterName: "Stage computer" };
+    saveRemoteIdentity(renamed);
+    assert.deepEqual(readRemoteIdentity("Computer clicker"), renamed);
+    assert.throws(() => saveRemoteIdentity({ ...first, transmitterName: " " }));
+    values.clear();
+    assert.notEqual(readRemoteIdentity("Computer clicker").transmitterId, first.transmitterId);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
 });

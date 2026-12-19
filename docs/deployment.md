@@ -1,14 +1,37 @@
 # Website deployment
 
-## Current Cloudflare production — 1 November 2026
+## Cue keys and source details on 19 December 2026
 
-- Marketing: [uberclicker.com](https://uberclicker.com) and [www.uberclicker.com](https://www.uberclicker.com), served by `uberclicker-website`.
-- App/accounts: [app.uberclicker.com](https://app.uberclicker.com), served by `uberclicker-cloud` with D1, Durable Objects and Cloudflare Email Service.
-- Relay: `wss://api.uberclicker.com`; active Pro entitlement required per destination.
+Cloudflare routed 100% of traffic to Worker `131f0297-7ae5-40c3-8c35-f7849c3c37fa`. This deployment adds cue key validation and source forwarding to `ab17f5b6-1f5e-4e74-b9d7-9acbce189f57`. It uses the existing clicker name and WebSocket session for source details. The bindings and runtime matched the previous version, and D1 remained at migration 0005.
+
+The live bundle matched the isolated test build byte for byte. Local WebSocket tests covered direct and linked senders, legacy key fallback, mismatched keys, acknowledgements and reconnects. Production checks covered relay health and account configuration. No live presentation cues were sent. [Testing USB and Cloud together](redundant-clicks.md) requires compatible TX and RX firmware.
+
+## TX reconnect fix on 19 December 2026
+
+Cloudflare deployed Worker version `ab17f5b6-1f5e-4e74-b9d7-9acbce189f57` to 100% of traffic. It contains only the account clicker reconnect changes on top of `c7151448-e394-482e-98ed-4ecd3fdcf8e5`. The deployed bundle matched the isolated test build. Bindings and the production database schema stayed unchanged at migration 0005.
+
+A ThinkNode M5 TX that had repeatedly received HTTP 409 reconnected after two restarts. Both times it registered with HTTP 200, linked to its existing account and synchronized its clock. The local relay test verified first-cue delivery and acknowledgement with an armed listener across a TX restart. No live presentation cue was sent during verification.
+
+## Clikka domain cutover
+
+- Marketing and privacy: [clikka.org](https://clikka.org) and [www.clikka.org](https://www.clikka.org).
+- Companion accounts and billing: `app.clikka.org` with D1, Durable Objects and Cloudflare Email Service.
+- Relay: `wss://api.clikka.org`; active Pro entitlement required per destination.
+- Store reviewer stage: `review.clikka.org`. See the [store review package](../app/store-review/README.md).
 - Pricing: AUD $25/year per channel with one calendar month free. Stripe Checkout, signed webhooks and customer portal are configured. The user confirmed live magic-link sign-in and Checkout.
-- The Login button links to the account app; old `/app` links redirect to device setup there.
+- **Get Started** opens the Companion download section. The retired app, setup and flash pages direct visitors there. The Stripe return page prompts users to reopen Companion.
 
-The apex A and www CNAME records are now **proxied** through Cloudflare. Worker routes `uberclicker.com/*` and `www.uberclicker.com/*` serve the new assets without contacting the legacy GitHub origin. Preserve email DNS records. Normal HTTPS requests to both domains returned HTTP 200; certificate verification was not bypassed.
+On 16 December 2026 (AEST), Cloudflare activated the Clikka zone and the three Workers were deployed. The account and relay version is `c7151448-e394-482e-98ed-4ecd3fdcf8e5`, the website version is `6e3f2843-4875-4e20-96c7-520e58ce2f78`, and the reviewer stage version is `185bf733-b384-4600-ade6-4c91c9f6227b`. D1 applied migration `0005_channel_capacity.sql`, and Cloudflare enabled outbound sending for `clikka.org`.
+
+HTTPS passed on the site, account, relay and reviewer hosts. Both reviewer stages paired a new sender, moved through slides 1 → 2 → 3 → 2, and recognized the pairing after reconnect. The Google stage test ran the Clikka Android app in an emulator. The Apple stage test ran the shared app sender client against the live stage.
+
+On 2 November 2026, website Worker version `6604d144-3472-4fd8-9942-64b670e667ab` and cloud Worker version `bf795706-dab8-431d-b660-bc0716a0d146` retired the hosted UI. [Companion installers](https://github.com/Baralabite/uberclicker/releases/tag/companion-build-41439987992-1) with native account sign-in were published for macOS, Windows and Linux before cutover. The account API, desktop billing return page, relay health and OTA feed were checked in production. The retirement deployment used the released database schema.
+
+Cloud Worker version `c5167e74-2566-4167-b651-43f09e023ff5` added the authenticated channel listener endpoint and relay support for Companion’s **Enable output** button on 2 November 2026. It uses the existing production schema and checks channel ownership and Pro access before issuing a receive-only credential.
+
+Activate the Clikka zone in the existing Cloudflare account and verify DNS and TLS on all five hosts before shipping clients. The website uses Worker routes on proxied DNS records. The API and reviewer stage use Worker custom domains. All three use the existing Workers so their Durable Objects, D1 data and reviewer secrets remain available. The original API and OTA paths support installed clients and published firmware. Old website pages redirect to Clikka. Verify the Clikka login sender, move the Stripe webhook to the new account host, and update any old name in Stripe Checkout, product and portal branding. If Google OAuth is enabled, register the new callback before testing sign-in.
+
+Smoke-test HTTPS for the website, support and privacy pages, phone registration and pairing, WebSocket cue delivery, both reviewer stages, account email and billing. Test an upgrade from build 1 with an existing phone pairing and use the same store app identifiers. The firmware keeps its OTA project identifier so installed devices can accept future branded builds.
 
 Production deployment is manual from this workspace:
 
@@ -19,7 +42,7 @@ node scripts/build-website.mjs
 node website/check.mjs
 npm run check --prefix cloud
 npm test --prefix cloud
-(cd cloud && npx wrangler d1 migrations apply uberclicker-accounts --remote && npm run deploy)
+(cd cloud && npx wrangler d1 migrations apply DB --remote && npm run deploy)
 ./cloud/node_modules/.bin/wrangler deploy --config website/wrangler.jsonc
 ```
 

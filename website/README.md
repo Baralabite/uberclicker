@@ -1,13 +1,12 @@
-# UberClicker website preview
+# Clikka website preview
 
-The approved marketing design is preserved in `dist/index.html`, with USB installation in the web app at `https://app.uberclicker.com/#install`, the real desktop browser USB serial configuration app at `/app/`,
-and firmware-derived device review at `/device-preview.html`. Fonts, Three.js and
-the pinned esptool-js bundle are local. Opening as `file://` does not load modules.
+The marketing site directs users to the Companion installers under **Get Started**. Build the public site before previewing or deploying. The firmware release mirror stays available at `/flash/releases/` for device updates.
 
 From the repository root:
 
 ```sh
-python3 -m http.server 4173 --bind 127.0.0.1 --directory website/dist
+node scripts/build-website.mjs
+python3 -m http.server 4173 --bind 127.0.0.1 --directory website/site
 ```
 
 Open <http://127.0.0.1:4173>. Stop the server with Ctrl+C.
@@ -25,20 +24,15 @@ The Worker supplies a visitor country without caching it; static previews fall
 back to the browser region. Visitors can also choose a currency. Unsupported
 regions or failed rate requests retain the AUD price. Checkout remains in AUD.
 
-Before serving, run `npm ci --prefix app` and `node scripts/build-website.mjs` to
-copy the built app and device preview. The homepage demonstrations remain labelled
-simulation. The separate setup/installer pages can connect to hardware only by
-explicit user action in supported secure-context browsers. The Cloudflare account dashboard and Pro relay are deployed separately at `app.uberclicker.com` and `api.uberclicker.com`. Protected LAN/hotspot configuration is unavailable.
-
 Source: <https://github.com/Baralabite/uberclicker>. Local functionality and source remain free under MIT; Cloud Channels are an optional paid Pro feature.
 
-Production is served by the `uberclicker-website` Cloudflare Worker, using `wrangler.jsonc`. Deploy from the repository root after building with:
+Production is served by the `clikka-website` Cloudflare Worker, using `wrangler.jsonc`. Deploy from the repository root after building with:
 
 ```sh
 ./cloud/node_modules/.bin/wrangler deploy --config website/wrangler.jsonc
 ```
 
-Cloudflare proxies the apex/www DNS records and routes their traffic to the Worker. Both domains have working HTTPS. `/app/` redirects to the app's device configuration section; the homepage Login button opens the account dashboard. The existing GitHub Pages workflow remains a legacy mirror/build check; it does not deploy updates to Cloudflare. See [deployment](../docs/deployment.md) for the current manual release commands and historical Pages evidence.
+Cloudflare proxies the apex/www DNS records and routes their traffic to the Worker. Both domains have working HTTPS. The old `/app/` and `/flash/` links redirect to Get Started. The existing GitHub Pages workflow remains a legacy mirror/build check; it does not deploy updates to Cloudflare. See [deployment](../docs/deployment.md) for the current manual release commands and historical Pages evidence.
 
 See `docs/website-design.md` for decisions, sources, checks and known limits. `qa/` contains browser review screenshots; it is outside the served directory.
 
@@ -82,17 +76,9 @@ The dark accent footer links to GitHub Issues, the MIT license and `privacy.html
 The privacy contact uses the existing project account address documented in
 `docs/cloud.md`: `info@qcecollective.com`.
 
-## Web app installation
+## Companion installation
 
-Install is a browser-only page (`#install`), containing Companion download links
-and the USB installer. `app/scripts/installer.mjs` copies the existing flasher,
-release index, vendored dependencies and styles into the ignored
-`app/public/installer/` directory before development and builds. The installer
-runs in a same-origin iframe so its IDs and USB workflow remain isolated from
-configuration. The embedding grants serial access but does not select a device
-or write firmware automatically. Run release mirroring before the app build to
-include the latest verified releases. The website Worker redirects old `/flash/`
-entry links to the web app; the installer source remains here for release tools.
+Desktop Companion embeds the USB installer prepared by `app/scripts/installer.mjs`. The public build in `website/site/` includes firmware release files and omits the shared app and browser installer.
 
 The Companion download CTA uses Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
 

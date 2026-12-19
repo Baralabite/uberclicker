@@ -3,45 +3,77 @@
 Implemented in the experimental M5 firmware, compile/host checked. BLE HID/MIDI
 and Wi-Fi device behavior require physical acceptance before stable release.
 Configure each profile’s **Previous button click** and **Next button click** action
-lists. Each event can contain up to eight actions: LoRa TX, BLE keyboard, BLE MIDI,
-OSC, UDP, TCP or Cloud TX. Add the same network type multiple
-times for independent destinations. Enable, duplicate, reorder or remove actions
-in the app. RX runs these lists for received events; its physical buttons select a TX.
-LoRa TX broadcasts only from a transmitter. Remove or disable it for local-only clicks.
+lists. Each event can contain up to eight actions: LoRa TX, keyboard, USB to Companion, BLE MIDI,
+OSC, UDP, TCP, ProPresenter or Cloud TX. Add the same network type multiple
+times for independent destinations. Enable, duplicate or remove actions
+in the app. RX runs these lists for all paired transmitters on its radio preset. Its buttons browse signal strength.
+LoRa TX broadcasts only from a transmitter with a [group key](user-guide.md#pair-a-lora-group). Remove or disable it for local-only clicks.
 
 All routes stop during physical pairing, configuration editing and device menus.
 Connecting USB and reading settings leaves the BLE keyboard connected and output
 active; Apply/Cancel resumes output after a settings edit.
-No output cue is retried or replayed after reconnect. Busy inputs are rejected
-without an event queue. Enabled actions within one event run in list order, waiting
-for network completion or a BLE release as needed. A failed action does not prevent
-later actions from running; a mixture of success and failure reports Unknown.
-The whole event expires after 750 ms, so slow destinations can exhaust its budget.
-Pause, profile changes and reconnect cancel remaining actions without replay.
+The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud.
+It visits actions in list order within each group. If an output is busy, the
+others proceed immediately. Completion order can differ from submission order.
+A mixture of success and failure reports Unknown.
+
+A new click can start immediately. It replaces any actions still waiting for
+dispatch. Workers use the original click time and may finish work already
+submitted. Late results cannot change the new click’s status. The firmware
+allows 80 ms for local sockets, 100 ms to start a keyboard or MIDI report and
+150 ms overall, including Cloud acknowledgements and waiting for a busy radio.
+A transmission already on air continues. Use Balanced for rapid LoRa clicks.
+Long Range can occupy the radio for more than 200 ms, during which other
+outputs remain available. No cue is retried after a reconnect. Pause and
+profile changes cancel outstanding work on all routes.
+
 Each network action owns its host and port; there are at most 4 profiles. Total
 settings and secrets must also fit the existing 8192-byte storage/message limit. Device names are 1..24 UTF-8 bytes, hostname/IPv4
 at most 63 ASCII letters/digits/dots/hyphens, and port 1..65535. IPv6 literals and
 URL schemes are not accepted. The config service validates complete settings;
 codecs enforce wire payload bounds again at submission.
 
+## USB to Companion
+
+Choose **Send using → USB to Companion** on a supported keyboard action. This sends one serial cue carrying the original TX identity and press key. Enabling it disables direct keyboard output for that button. T-Beam Supreme uses USB HID for direct keyboard actions. The M5 uses BLE for direct keyboard actions and its CH340 for serial.
+
+See [channel input, deduplication and log exports](redundant-clicks.md) for setup.
+
 ## Cloud TX
 
 Add **Cloud TX** to an event to save the fixed root URL
-`https://api.uberclicker.com`. Actions store this as type `cloud`, host
-`api.uberclicker.com` and port `443`; HTTPS is implicit for this output.
+`https://api.clikka.org`. Actions store this as type `cloud`, host
+`api.clikka.org` and port `443`; HTTPS is implicit for this output.
 Cloud TX uses a persistent certificate-verified WebSocket to a private relay room.
-Create a room in UberClicker Companion, paste its TX pairing code into **Cloud
-connection** in the USB setup app, then add Cloud TX actions and save Wi-Fi.
+Add Cloud TX actions and save Wi-Fi, then enter the clicker's displayed pairing
+code in **Cloud → Cue Remote → Add** and select its channels. In Companion, open
+a channel's modal, configure its mappings and enable output. Older transmitters
+can use the manual clicker code shown when creating a channel.
 The sender token is write-only over USB, persists with the atomic configuration
 record, and is cleared by removing the connection or factory reset. It is never
 returned in status or readable settings. The companion maps Previous/Next to
-keyboard and OSC outputs; the TX sends button events rather than desktop commands.
+configured cue outputs; the TX sends button events through the cloud.
 
 Cloud work runs in its own task. Offline, stale and busy cues are rejected; a cue
 is never resent after reconnect. A companion acknowledgement reports Submitted
 when the local OS/network API accepted the output, not that the target application
 acted. A lost acknowledgement is Unknown and must not trigger a retry. TX needs
 NTP once for TLS certificate validation. See [Cloud setup and protocol](cloud.md).
+
+## ProPresenter direct
+
+Add a **ProPresenter** action to the TX's Previous and Next button lists, enter
+the ProPresenter computer's LAN IP address or resolvable hostname and its API
+port (default 50001), then save the TX's Wi-Fi network and apply settings.
+In ProPresenter, enable Network in Settings and verify the API port. The TX
+sends each button's corresponding HTTP trigger directly over Wi-Fi using the
+[ProPresenter API](https://openapi.propresenter.com/). Clikka Cloud and Companion
+may be closed. A successful HTTP response confirms API acceptance. Missing or
+uncertain responses are never retried.
+
+These direct actions control the active playlist or library. Companion's
+transmitter-specific presentation assignments apply only to cues handled by
+Companion.
 
 ## BLE keyboard
 
@@ -51,7 +83,7 @@ modifiers 0..255 match the configuration schema. Default Previous/Next are Left
 Arrow (80) and Right Arrow (79). This is BLE HID, not USB HID through CH340.
 
 Open **Bluetooth pairing** on the device, select its displayed name (such as
-`UberClicker RX: John Board`) in the host OS, and enter the six-digit passkey. Exit setup before testing clicks. One BLE output-host connection is supported at a time.
+`Clikka RX: John Board`) in the host OS, and enter the six-digit passkey. Exit setup before testing clicks. One BLE output-host connection is supported at a time.
 Configuration uses USB serial only and can run while the output host stays connected. A connected,
 MITM-authenticated, encrypted, subscribed host and successful initial release are required. After
 disconnect, the next connection receives zero reports before it can accept a
@@ -114,11 +146,10 @@ these output routes. Use a trusted local network.
 
 For payload `next`, UDP bytes are `6e 65 78 74`; TCP bytes are
 `6e 65 78 74 0a`. DNS resolves every enabled destination in the active profile in a separate background task; cues are rejected while
-the hostname is unresolved. Numeric IPv4 avoids DNS. Socket connect runs in a
-separate worker, with one active cue and a 750 ms pre-submission expiry. A cue is rejected if Wi-Fi is
-unavailable, setup has opened, settings changed, or its deadline elapsed before
-the actual send. TCP connection attempts use a 300 ms select deadline and exactly one nonblocking
-write; partial writes are never completed by an automatic second write. A successful
+the hostname is unresolved. Numeric IPv4 avoids DNS. A worker polls a separate nonblocking
+socket for each destination. Connect, write and HTTP response share the 80 ms
+budget. The worker checks Wi-Fi, setup state, configuration and expiry before
+writing. It attempts one write and never retries a partial write. A successful
 socket send is shown as Sent, not Delivered. A partial/uncertain write is
 Unknown and must not be retried automatically.
 

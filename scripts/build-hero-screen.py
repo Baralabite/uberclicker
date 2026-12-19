@@ -9,7 +9,7 @@ import zlib
 
 root = Path(__file__).resolve().parents[1]
 assets = root / 'website/dist/assets'
-with tempfile.TemporaryDirectory(prefix='uberclicker-hero-') as directory:
+with tempfile.TemporaryDirectory(prefix='clikka-hero-') as directory:
     work = Path(directory)
     source = work / 'hero.cpp'
     source.write_text('''#include "device_ui.h"
@@ -28,7 +28,8 @@ int main() {
 }
 ''')
     binary = work / 'hero'
-    subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I' + str(root / 'firmware/include'), str(root / 'firmware/src/device_ui.cpp'), str(source), '-o', str(binary)], check=True)
+    subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I' + str(root / 'firmware/include'), str(root / 'firmware/src/device_ui.cpp'),
+                    str(root / 'firmware/src/device_controls.cpp'), str(source), '-o', str(binary)], check=True)
     bits = subprocess.check_output([str(binary)])
 assert len(bits) == 5000
 pixels = bytes(0 if bits[i // 8] & (128 >> (i % 8)) else 255 for i in range(40000))

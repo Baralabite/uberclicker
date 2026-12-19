@@ -1,11 +1,28 @@
-.install-page { max-width:1000px; }
-.install-page > section { margin-top:32px; padding-top:28px; border-top:1px solid var(--line); border-bottom:0; }
-.install-page h2 { margin:0 0 12px; }
 .companion-downloads { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; list-style:none; padding:0; margin:24px 0; }
 .companion-downloads a { display:block; height:100%; padding:20px 16px; border:1px solid var(--line); border-radius:6px; text-decoration:none; color:var(--accent); background:white; }
 .companion-downloads a:hover { border-color:var(--accent); }
 .companion-downloads a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 .companion-downloads strong, .companion-downloads span { display:block; }
 .companion-downloads span { margin-top:8px; font-size:13px; color:#52617a; }
-.firmware-installer { display:block; width:100%; height:1200px; border:0; margin-top:20px; }
+.firmware-installer { display:block; width:100%; height:250px; border:0; margin-top:0; }
 @media(max-width:680px) { .companion-downloads { grid-template-columns:1fr; } }
+
+.devices-page { max-width:1040px; }
+.devices-layout { display:grid; grid-template-columns:minmax(185px, 26%) minmax(0, 1fr); gap:28px; margin:24px 0; }
+.devices-layout aside { border-right:1px solid var(--line); padding-right:20px; }
+.devices-layout aside h2 { font-size:16px; }
+.usb-list button { display:block; width:100%; text-align:left; padding:10px 12px; white-space:pre-line; overflow-wrap:anywhere; color:inherit; background:white; border-color:var(--line); }
+.usb-list button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); background:#e8eefc; }
+.device-modes { display:flex; gap:16px; border-bottom:1px solid var(--line); margin-bottom:20px; }
+.device-modes button { margin:0; padding:6px 0; background:none; color:#52617a; border:0; border-radius:0; border-bottom:3px solid transparent; }
+.device-modes button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
+.device-panel { line-height:1.5; }
+@media(max-width:680px) {
+  .devices-layout { grid-template-columns:1fr; gap:20px; }
+  .devices-layout aside { border:0; border-bottom:1px solid var(--line); padding:0 0 16px; }
+}
+.usb-connecting { display:flex; align-items:center; gap:10px; color:#52617a; }
+.usb-list button[aria-busy=true]::after { content:""; display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:usb-spin .7s linear infinite; }
+.usb-list button[aria-busy=true]::after { margin-left:8px; vertical-align:middle; }
+@keyframes usb-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .usb-list button[aria-busy=true]::after { animation:none; } }

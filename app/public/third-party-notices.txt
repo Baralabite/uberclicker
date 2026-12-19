@@ -1,4 +1,4 @@
-UberClicker dependency notices
+Clikka dependency notices
 Project: MIT (see LICENSE). Dependency licenses follow.
 
 

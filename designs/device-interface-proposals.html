@@ -1,29 +1,29 @@
-<div id="uberclicker-device-designs">
+<div id="clikka-device-designs">
   <style>
-    #uberclicker-device-designs { --uc-ink: light-dark(#181818, #eeeeec); --uc-surface: light-dark(#ffffff, #242424); --uc-line: light-dark(#b9b9b5, #62625f); color: var(--uc-ink); font: 400 14px/1.45 system-ui, sans-serif; }
-    #uberclicker-device-designs .uc-stage { min-height: 590px; box-sizing: border-box; padding: 20px 12px 22px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-    #uberclicker-device-designs .uc-heading { width: min(100%, 430px); padding-right: 76px; box-sizing: border-box; }
-    #uberclicker-device-designs .uc-name { font-size: 18px; font-weight: 500; }
-    #uberclicker-device-designs .uc-caption { font-size: 12px; margin-top: 3px; }
-    #uberclicker-device-designs .uc-controls { display: flex; flex-wrap: wrap; gap: 10px; width: min(100%, 430px); }
-    #uberclicker-device-designs .uc-controls label { flex: 1 1 160px; display: grid; gap: 4px; font-size: 12px; }
-    #uberclicker-device-designs select { width: 100%; border: 1px solid var(--uc-line); border-radius: 6px; padding: 8px; background: var(--uc-surface); color: var(--uc-ink); font: inherit; }
-    #uberclicker-device-designs .uc-screen { display: block; width: 300px; height: 300px; background: #fff; color: #000; border: 1px solid var(--uc-line); image-rendering: pixelated; }
-    #uberclicker-device-designs .uc-display { display: grid; justify-items: center; gap: 8px; }
-    #uberclicker-device-designs .uc-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 430px); }
-    #uberclicker-device-designs button { border: 1px solid var(--uc-line); border-radius: 6px; background: var(--uc-surface); color: var(--uc-ink); padding: 10px 15px; min-height: 44px; font: 500 14px/1.2 system-ui, sans-serif; }
-    #uberclicker-device-designs button:active { background: var(--uc-ink); color: var(--uc-surface); }
-    #uberclicker-device-designs .uc-event { font-size: 12px; text-align: center; min-height: 18px; max-width: 430px; }
-    @media (max-width: 380px) { #uberclicker-device-designs .uc-stage { min-height: 675px; padding-inline: 4px; } #uberclicker-device-designs .uc-screen { width: 268px; height: 268px; } #uberclicker-device-designs .uc-heading { padding-right: 70px; } }
+    #clikka-device-designs { --uc-ink: light-dark(#181818, #eeeeec); --uc-surface: light-dark(#ffffff, #242424); --uc-line: light-dark(#b9b9b5, #62625f); color: var(--uc-ink); font: 400 14px/1.45 system-ui, sans-serif; }
+    #clikka-device-designs .uc-stage { min-height: 590px; box-sizing: border-box; padding: 20px 12px 22px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    #clikka-device-designs .uc-heading { width: min(100%, 430px); padding-right: 76px; box-sizing: border-box; }
+    #clikka-device-designs .uc-name { font-size: 18px; font-weight: 500; }
+    #clikka-device-designs .uc-caption { font-size: 12px; margin-top: 3px; }
+    #clikka-device-designs .uc-controls { display: flex; flex-wrap: wrap; gap: 10px; width: min(100%, 430px); }
+    #clikka-device-designs .uc-controls label { flex: 1 1 160px; display: grid; gap: 4px; font-size: 12px; }
+    #clikka-device-designs select { width: 100%; border: 1px solid var(--uc-line); border-radius: 6px; padding: 8px; background: var(--uc-surface); color: var(--uc-ink); font: inherit; }
+    #clikka-device-designs .uc-screen { display: block; width: 300px; height: 300px; background: #fff; color: #000; border: 1px solid var(--uc-line); image-rendering: pixelated; }
+    #clikka-device-designs .uc-display { display: grid; justify-items: center; gap: 8px; }
+    #clikka-device-designs .uc-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 430px); }
+    #clikka-device-designs button { border: 1px solid var(--uc-line); border-radius: 6px; background: var(--uc-surface); color: var(--uc-ink); padding: 10px 15px; min-height: 44px; font: 500 14px/1.2 system-ui, sans-serif; }
+    #clikka-device-designs button:active { background: var(--uc-ink); color: var(--uc-surface); }
+    #clikka-device-designs .uc-event { font-size: 12px; text-align: center; min-height: 18px; max-width: 430px; }
+    @media (max-width: 380px) { #clikka-device-designs .uc-stage { min-height: 675px; padding-inline: 4px; } #clikka-device-designs .uc-screen { width: 268px; height: 268px; } #clikka-device-designs .uc-heading { padding-right: 70px; } }
   </style>
-  <div class="viz-carousel viz-dotted-background" aria-label="UberClicker device screen designs">
+  <div class="viz-carousel viz-dotted-background" aria-label="Clikka device screen designs">
     <section data-variant="Quiet action-first" aria-label="Quiet action-first design"><div class="uc-stage" data-design="quiet"></div></section>
     <section data-variant="Status-first" aria-label="Status-first design" hidden><div class="uc-stage" data-design="status"></div></section>
     <section data-variant="Split actions" aria-label="Split actions design" hidden><div class="uc-stage" data-design="split"></div></section>
   </div>
   <script>
     (() => {
-      const root = document.getElementById('uberclicker-device-designs');
+      const root = document.getElementById('clikka-device-designs');
       const names = { quiet: 'Quiet action-first', status: 'Status-first', split: 'Split actions' };
       const modeNames = { tx: 'LoRa transmitter', rx: 'LoRa receiver', osc: 'Direct OSC · proposal', usb: 'USB keyboard · proposal' };
       const stateNames = { home: 'Home', last: 'Last action', uncertain: 'Unconfirmed / offline', menu: 'Menu', setup: 'Wi-Fi fallback · proposal', ble: 'App / BLE setup · proposal', lan: 'LAN setup · proposal', low: 'Low battery', pair: 'Pairing · proposal', reset: 'Factory reset · proposal' };
@@ -109,13 +109,13 @@
           screenDescription = `Erase settings? ${m.resetArmed ? 'Hold both buttons three seconds to erase; either individual button cancels.' : m.resetChoice ? 'Erase selected. B2 arms confirmation; B1 changes selection.' : 'Cancel selected. B1 selects Erase; B2 cancels.'} Clears local Wi-Fi, BLE, app link and profiles. Account unlink is separate.`;
         } else if (m.view === 'ble') {
           text(ctx, 'App setup', 12, 63, 24);
-          text(ctx, 'Open UberClicker app', 12, 88, 16);
+          text(ctx, 'Open Clikka app', 12, 88, 16);
           text(ctx, 'BLE · proposed setup', 12, 110, 14);
-          text(ctx, 'UberClicker A7', 12, 134, 17);
+          text(ctx, 'Clikka A7', 12, 134, 17);
           text(ctx, 'Demo code: 482 916', 12, 153, 15);
           text(ctx, 'Clicks paused', 12, 168, 12);
           line(ctx, 174); text(ctx, 'Either button: back', 12, 188, 13);
-          screenDescription = 'Proposed Bluetooth app setup. Open UberClicker app. Demonstration device UberClicker A7, pairing code 482 916. Either button returns home.';
+          screenDescription = 'Proposed Bluetooth app setup. Open Clikka app. Demonstration device Clikka A7, pairing code 482 916. Either button returns home.';
         } else if (m.view === 'lan') {
           text(ctx, 'LAN setup', 12, 63, 24);
           text(ctx, 'Same Wi-Fi as your app', 12, 91, 14);
@@ -127,12 +127,12 @@
         } else if (m.view === 'setup') {
           text(ctx, 'Phone setup', 12, 64, 24);
           text(ctx, 'Proposed Wi-Fi hotspot', 12, 89, 14);
-          text(ctx, 'UberClicker-Setup', 12, 116, 16);
+          text(ctx, 'Clikka-Setup', 12, 116, 16);
           text(ctx, 'Then open', 12, 139, 14);
           text(ctx, '192.168.4.1', 12, 155, 18);
           text(ctx, 'Clicks paused', 12, 170, 12);
           line(ctx, 174); text(ctx, 'Either button: back', 12, 188, 13);
-          screenDescription = 'Proposed phone setup: join demonstration hotspot UberClicker-Setup, then open 192.168.4.1. Either button returns home.';
+          screenDescription = 'Proposed phone setup: join demonstration hotspot Clikka-Setup, then open 192.168.4.1. Either button returns home.';
         } else if (m.view === 'pair') {
           text(ctx, 'Pair receiver', 12, 63, 24);
           text(ctx, 'Proposed flow', 12, 87, 15);

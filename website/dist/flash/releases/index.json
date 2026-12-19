@@ -2,6 +2,38 @@
   "indexVersion": 1,
   "releases": [
     {
+      "version": "0.1.0-ci.11.1",
+      "channel": "prerelease",
+      "firmwareRole": "tx",
+      "manifestSha256": "e51ebdb72973e0d7ecb525da95d519729ed1160c9f1197d3ca3139366fd013a1",
+      "publishedAt": "2026-11-01T14:38:01Z",
+      "releaseUrl": "https://github.com/Baralabite/uberclicker/releases/tag/v0.1.0-ci.11.1"
+    },
+    {
+      "version": "0.1.0-ci.11.1",
+      "channel": "prerelease",
+      "firmwareRole": "rx",
+      "manifestSha256": "567663b2a229bf0e3e6704b7f2022b43847937041bdae6eedb52feb802b35c33",
+      "publishedAt": "2026-11-01T14:38:01Z",
+      "releaseUrl": "https://github.com/Baralabite/uberclicker/releases/tag/v0.1.0-ci.11.1"
+    },
+    {
+      "version": "0.1.0-ci.12.1",
+      "channel": "prerelease",
+      "firmwareRole": "tx",
+      "manifestSha256": "6b15d082cb3be40fee35dc4ba24c9e1bc71e2a48e54c6332c60779dfdfff7a76",
+      "publishedAt": "2026-11-01T14:37:28Z",
+      "releaseUrl": "https://github.com/Baralabite/uberclicker/releases/tag/v0.1.0-ci.12.1"
+    },
+    {
+      "version": "0.1.0-ci.12.1",
+      "channel": "prerelease",
+      "firmwareRole": "rx",
+      "manifestSha256": "b18041f1860e42372d5ad1a74f22d145401b0fa50611490eebfc788e128970cd",
+      "publishedAt": "2026-11-01T14:37:28Z",
+      "releaseUrl": "https://github.com/Baralabite/uberclicker/releases/tag/v0.1.0-ci.12.1"
+    },
+    {
       "version": "0.2.0-experimental.1",
       "channel": "prerelease",
       "manifestSha256": "284a5740c55c10b6eebd7ae92ef77958d1b27fb95bef21bedd9cd60ee5215fab",

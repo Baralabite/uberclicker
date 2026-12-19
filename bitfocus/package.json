@@ -1,0 +1,26 @@
+{
+  "name": "companion-module-clikka-cloud",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "esbuild src/main.ts --bundle --packages=external --platform=node --format=cjs --target=node22 --outfile=dist/main.cjs",
+    "test": "tsx --test tests/*.test.ts ../app/tests/manual.test.ts",
+    "package": "npm run check && npm run build && companion-module-build"
+  },
+  "dependencies": {
+    "@companion-module/base": "1.14.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@companion-module/tools": "2.9.1",
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.0",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.0"
+  }
+}

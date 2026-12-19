@@ -7,6 +7,14 @@
   "workers_dev": true,
   "routes": [
     {
+      "pattern": "api.clikka.org",
+      "custom_domain": true
+    },
+    {
+      "pattern": "app.clikka.org",
+      "custom_domain": true
+    },
+    {
       "pattern": "api.uberclicker.com",
       "custom_domain": true
     },
@@ -15,12 +23,6 @@
       "custom_domain": true
     }
   ],
-  "assets": {
-    "directory": "../app/dist",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "not_found_handling": "single-page-application"
-  },
   "durable_objects": {
     "bindings": [
       {
@@ -59,6 +61,11 @@
   ],
   "ratelimits": [
     {
+      "name": "INTEGRATION_LIMIT",
+      "namespace_id": "1003",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
       "name": "CREATE_LIMIT",
       "namespace_id": "1001",
       "simple": {
@@ -95,7 +102,7 @@
     }
   ],
   "vars": {
-    "APP_ORIGIN": "https://app.uberclicker.com",
+    "APP_ORIGIN": "https://app.clikka.org",
     "EMAIL_ENABLED": "true",
     "STRIPE_MONTHLY_PRICE": "price_1UWwBBHFbpUgloJtvT9YrsBV",
     "STRIPE_YEARLY_PRICE": "price_1UWwFZHFbpUgloJtYj7UHryO"

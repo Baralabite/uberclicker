@@ -1,18 +1,21 @@
+import { deviceIdentity, validTransmitterId, validTransmitterName, type DeviceIdentity } from "../../contracts/device-identity";
+import { validListener } from "./listeners";
 import { DurableObject } from "cloudflare:workers";
 
 import { accounts, hex, hash, json } from "./accounts";
-import { registerClicker, type CloudClicker } from "./clickers";
+import { integrationRequest } from "./integrations";
+import { cueProtocol, cueProtocolHeaders, validIdempotencyKey } from "./cue-protocol";
+import { clickerPairingCode, registerClicker, type CloudClicker } from "./clickers";
 export { CloudClicker } from "./clickers";
 import type { BillingAccount } from "./billing-account";
 export { BillingAccount } from "./billing-account";
-import { hasPro } from "./billing";
 
 export interface Env {
-  ASSETS: Fetcher;
   ROOMS: DurableObjectNamespace<ClickRoom>;
   CLICKERS: DurableObjectNamespace<CloudClicker>;
   CREATE_LIMIT: RateLimit;
   AUTH_LIMIT: RateLimit;
+  INTEGRATION_LIMIT: RateLimit;
   DB: D1Database;
   BILLING: DurableObjectNamespace<BillingAccount>;
   EMAIL: SendEmail;
@@ -26,10 +29,11 @@ export interface Env {
   STRIPE_MONTHLY_PRICE?: string; // Archived price, retained only to reconcile legacy subscriptions.
   STRIPE_YEARLY_PRICE: string;
 }
+type RoutedClick = { id: string; idempotencyKey?: string; button: string; sentAt: number; transmitterId: string; transmitterName: string };
 type Role = "tx" | "client" | "manual";
 type Member = {
   role: Role; session: string; seq: number; armed: boolean;
-  window: number; count: number; pending: string[]; warmUntil: number; routed?: Record<string, string>;
+  window: number; count: number; pending: string[]; warmUntil: number; routed?: Record<string, string>; identity?: DeviceIdentity;
 };
 type Credentials = { tx: string; client: string };
 const TTL = 750;
@@ -39,21 +43,23 @@ const roomPattern = /^[a-f0-9]{32}$/;
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/setup") return Response.redirect(`${url.origin}/setup/`, 302);
-    if (url.pathname.startsWith("/setup/") && (request.method === "GET" || request.method === "HEAD")) {
-      url.pathname = url.pathname.slice(6);
-      return env.ASSETS.fetch(new Request(url, request));
+    // The previous Companion release uses the original account host and its cookies.
+    if (url.origin === "https://app.uberclicker.com") env = { ...env, APP_ORIGIN: url.origin };
+    if (["/v1/channel", "/v1/cues", "/mcp"].includes(url.pathname)) {
+      try { return await integrationRequest(request, env); }
+      catch { return json({ error: "Integration unavailable. Check output before sending another cue." }, 503); }
     }
-    if (url.pathname === "/v1/clickers" && ["POST", "OPTIONS"].includes(request.method)) {
+    const pairingRoute = /^\/v1\/clickers\/([a-f0-9]{32})\/pairing$/.exec(url.pathname);
+    if ((url.pathname === "/v1/clickers" || pairingRoute) && ["POST", "OPTIONS"].includes(request.method)) {
       const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type" };
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
       let response: Response;
-      try { response = await registerClicker(request, env); }
+      try { response = pairingRoute ? await clickerPairingCode(request, env, pairingRoute[1]) : await registerClicker(request, env); }
       catch { response = json({ error: "Could not link clicker. Try again." }, 503); }
       for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
       return response;
     }
-    if (url.pathname === "/health" && request.method === "GET") return json({ service: "uberclicker-cloud", protocol: 1 });
+    if (url.pathname === "/health" && request.method === "GET") return json({ service: "clikka-cloud", protocol: 1 });
     if (url.pathname.startsWith("/api/") || url.pathname === "/v1/rooms") {
       try { return await accounts(request, env); }
       catch (e) {
@@ -62,20 +68,24 @@ export default {
         return json({ error: "This request could not be completed. Please try again." }, 503);
       }
     }
-    if (url.origin === env.APP_ORIGIN && /^\/manual\/[a-f0-9]{32}\/?$/.test(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
-      url.pathname = "/";
-      // Native builds use relative assets; public deep links resolve them from the web root.
-      const page = await env.ASSETS.fetch(new Request(url, request));
-      return new HTMLRewriter().on("head", { element(head) { head.prepend('<base href="/">', { html: true }); } }).transform(page);
+    if (["GET", "HEAD"].includes(request.method)) {
+      if (url.origin === env.APP_ORIGIN && url.pathname === "/desktop-billing") {
+        return new Response(request.method === "HEAD" ? null : "Return to Clikka Companion to refresh your account. You can close this tab.", {
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }
+      if ((url.origin === env.APP_ORIGIN && !url.pathname.startsWith("/v1/")) ||
+          url.pathname === "/setup" || url.pathname.startsWith("/setup/")) {
+        return Response.redirect("https://clikka.org/#downloads", 302);
+      }
     }
-    if (url.origin === env.APP_ORIGIN && ["GET", "HEAD"].includes(request.method) && !url.pathname.startsWith("/v1/")) return env.ASSETS.fetch(request);
     const route = /^\/v1\/rooms\/([a-f0-9]{32})\/(tx|client|manual)$/.exec(url.pathname);
     if (!route || request.method !== "GET" || !roomPattern.test(route[1])) return json({ error: "Not found" }, 404);
     const upgrade = request.headers.get("Upgrade")?.toLowerCase() === "websocket";
     if (!upgrade && route[2] !== "manual") return json({ error: "WebSocket required" }, 426);
     const protocols = request.headers.get("Sec-WebSocket-Protocol")?.split(",").map(s => s.trim()) ?? [];
     const browserToken = protocols.find(p => /^auth\.[a-f0-9]{64}$/.test(p))?.slice(5);
-    if (route[2] === "tx" && protocols.includes("uberclicker.v1") && browserToken) {
+    if (route[2] === "tx" && cueProtocol(request) && browserToken) {
       const headers = new Headers(request.headers); headers.set("Authorization", `Bearer ${browserToken}`);
       request = new Request(request, { headers });
     }
@@ -85,10 +95,10 @@ export default {
       return env.CLICKERS.get(env.CLICKERS.idFromName(route[1])).fetch(request);
     }
     // Existing anonymous rooms have no owner and cannot bypass the Pro entitlement.
-    const billing = await env.DB.prepare("SELECT name, status, pro_until FROM rooms WHERE id = ? AND revoked = 0").bind(route[1]).first<{ name: string; status: string; pro_until: number }>();
+    const billing = await env.DB.prepare("SELECT name, pro_until FROM channel_access WHERE id = ?").bind(route[1]).first<{ name: string; pro_until: number }>();
     if (route[2] === "manual" && !billing) return json({ error: "This channel is unavailable. Check the link with its owner." }, 404);
-    if (!hasPro(billing)) return json({ error: "An active UberClicker Pro subscription is required" }, 402);
-    if (!upgrade) return json({ name: billing!.name });
+    if (!billing || billing.pro_until <= Date.now()) return json({ error: "This channel is outside the account’s channel allowance" }, 402);
+    if (!upgrade) return json({ name: billing.name });
     const stub = env.ROOMS.get(env.ROOMS.idFromName(route[1]));
     await stub.refreshEntitlement(route[1]);
     return stub.fetch(request);
@@ -102,7 +112,10 @@ export class ClickRoom extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
-    ctx.blockConcurrencyWhile(async () => { this.proUntil = await ctx.storage.get<number>("proUntil") ?? 0; });
+    ctx.blockConcurrencyWhile(async () => {
+      const room = await ctx.storage.get<string>("roomId");
+      if (room) await this.loadEntitlement(room);
+    });
     this.updateWarmth();
   }
 
@@ -117,10 +130,11 @@ export class ClickRoom extends DurableObject<Env> {
 
   async refreshEntitlement(room: string): Promise<void> {
     await this.ctx.storage.put("roomId", room);
-    await this.ctx.blockConcurrencyWhile(async () => {
-      const current = await this.env.DB.prepare("SELECT status, pro_until FROM rooms WHERE id = ? AND revoked = 0").bind(room).first<{ status: string; pro_until: number }>();
-      await this.setEntitlement(hasPro(current) ? current!.pro_until : 0);
-    });
+    await this.ctx.blockConcurrencyWhile(() => this.loadEntitlement(room));
+  }
+  private async loadEntitlement(room: string) {
+    const until = await this.env.DB.prepare("SELECT pro_until FROM channel_access WHERE id = ?").bind(room).first<number>("pro_until");
+    await this.setEntitlement(until ?? 0);
   }
 
   async setEntitlement(until: number): Promise<void> {
@@ -128,7 +142,7 @@ export class ClickRoom extends DurableObject<Env> {
     await this.ctx.storage.put("proUntil", until);
     if (until <= Date.now()) {
       await this.ctx.storage.deleteAlarm();
-      for (const ws of this.ctx.getWebSockets()) try { ws.close(1008, "UberClicker Pro access ended"); } catch {}
+      for (const ws of this.ctx.getWebSockets()) try { ws.close(1008, "Clikka Pro access ended"); } catch {}
     } else await this.ctx.storage.setAlarm(until);
   }
   async alarm(): Promise<void> {
@@ -136,13 +150,19 @@ export class ClickRoom extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (this.proUntil <= Date.now()) return json({ error: "UberClicker Pro required" }, 402);
+    if (this.proUntil <= Date.now()) return json({ error: "Clikka Pro required" }, 402);
     const role = new URL(request.url).pathname.split("/").pop() as Role;
     if (role !== "tx" && role !== "client" && role !== "manual") return json({ error: "Not found" }, 404);
     const credentials = await this.ctx.storage.get<Credentials>("credentials");
     const token = request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
-    if (!credentials || (role !== "manual" && (!tokenPattern.test(token) || await hash(token) !== credentials[role]))) return json({ error: "Unauthorized" }, 401);
-    if (this.proUntil <= Date.now()) return json({ error: "UberClicker Pro required" }, 402);
+    if (!credentials) return json({ error: "Unauthorized" }, 401);
+    if (role !== "manual") {
+      if (!tokenPattern.test(token)) return json({ error: "Unauthorized" }, 401);
+      const legacy = await hash(token) === credentials[role];
+      const room = new URL(request.url).pathname.split("/")[3];
+      if (!legacy && !(role === "client" && await validListener(this.env, room, token))) return json({ error: "Unauthorized" }, 401);
+    }
+    if (this.proUntil <= Date.now()) return json({ error: "Clikka Pro required" }, 402);
     const connections = role === "tx" ? this.ctx.getWebSockets("tx") : [...this.ctx.getWebSockets("client"), ...this.ctx.getWebSockets("manual")];
     if (connections.length >= 8) return json({ error: "Channel connection limit reached" }, 409);
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
@@ -151,8 +171,7 @@ export class ClickRoom extends DurableObject<Env> {
     server.serializeAttachment(member);
     this.send(server, { v: 1, type: "ready", session: member.session, now: Date.now(), receivers: this.receivers().length });
     this.presence();
-    const protocols = request.headers.get("Sec-WebSocket-Protocol")?.split(",").map(s => s.trim()) ?? [];
-    return new Response(null, { status: 101, webSocket: client, ...(protocols.includes("uberclicker.v1") ? { headers: { "Sec-WebSocket-Protocol": "uberclicker.v1" } } : {}) });
+    return new Response(null, { status: 101, webSocket: client, headers: cueProtocolHeaders(request) });
   }
 
   private send(ws: WebSocket, message: unknown): boolean {
@@ -160,18 +179,39 @@ export class ClickRoom extends DurableObject<Env> {
     catch { try { ws.close(1011, "Connection unavailable"); } catch {} return false; }
   }
   listenerCount(): number { return this.proUntil > Date.now() ? this.receivers().length : 0; }
-  async publishClicker(device: string, click: { id: string; button: string; sentAt: number; transmitterId?: string }): Promise<boolean> {
+  async publishClicker(device: string, click: RoutedClick): Promise<boolean> {
+    return this.dispatch(click, device);
+  }
+  private dispatch(click: RoutedClick, device?: string): boolean {
     if (this.proUntil <= Date.now() || Date.now() - click.sentAt >= TTL) return false;
     let sent = false;
     for (const ws of this.receivers()) {
       const member = ws.deserializeAttachment() as Member;
       member.pending = [...member.pending.slice(-31), click.id];
       member.routed = Object.fromEntries(Object.entries(member.routed ?? {}).filter(([id]) => member.pending.includes(id)));
-      member.routed[click.id] = device; ws.serializeAttachment(member);
-      sent = this.send(ws, { v: 1, type: "click", ...click, expiresAt: click.sentAt + TTL }) || sent;
+      if (device) member.routed[click.id] = device;
+      ws.serializeAttachment(member);
+      sent = this.send(ws, { v: 1, type: "click", ...click, idempotencyKey: click.idempotencyKey ?? click.id, expiresAt: click.sentAt + TTL }) || sent;
     }
     return sent;
   }
+  private integrationReplies = new Map<string, (status: string) => void>();
+
+  async integrationCue(button: "previous" | "next", transmitterId: string, source: string, sentAt: number): Promise<string> {
+    const id = hex(16) + ":1";
+    if (!this.dispatch({ id, button, sentAt, transmitterId, transmitterName: "Clikka " + source })) return "rejected";
+    // As for a WebSocket sender, report the first listener reply. Never retry on timeout.
+    return new Promise(resolve => {
+      const finish = (status: string) => {
+        clearTimeout(timer);
+        this.integrationReplies.delete(id);
+        resolve(status);
+      };
+      const timer = setTimeout(() => finish("unknown"), Math.max(1, sentAt + TTL - Date.now()));
+      this.integrationReplies.set(id, finish);
+    });
+  }
+
   private receivers(): WebSocket[] {
     return [...this.ctx.getWebSockets("client"), ...this.ctx.getWebSockets("manual")].filter(ws => ws.deserializeAttachment()?.armed);
   }
@@ -195,7 +235,7 @@ export class ClickRoom extends DurableObject<Env> {
   }
 
   webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
-    if (this.proUntil <= Date.now()) { ws.close(1008, "UberClicker Pro access ended"); return; }
+    if (this.proUntil <= Date.now()) { ws.close(1008, "Clikka Pro access ended"); return; }
     const member = ws.deserializeAttachment() as Member | undefined;
     if (!member || typeof message !== "string" || message.length > 512) { ws.close(1008, "Invalid message"); return; }
     const now = Date.now();
@@ -206,6 +246,11 @@ export class ClickRoom extends DurableObject<Env> {
     try { m = JSON.parse(message); } catch { ws.close(1008, "Invalid JSON"); return; }
     if (!m || typeof m !== "object" || Array.isArray(m) || m.v !== 1) { ws.close(1008, "Invalid protocol"); return; }
     if (m.type === "sync" && Number.isSafeInteger(m.nonce)) {
+      const identity = deviceIdentity(m);
+      if (member.role === "tx" && identity) {
+        member.identity = identity;
+        ws.serializeAttachment(member);
+      }
       this.send(ws, { v: 1, type: "sync", nonce: m.nonce, now }); return;
     }
     if (member.role !== "tx" && m.type === "arm" && typeof m.armed === "boolean") {
@@ -217,6 +262,8 @@ export class ClickRoom extends DurableObject<Env> {
         ["submitted", "rejected", "unknown"].includes(String(m.status))) {
       if (!member.pending.includes(m.id)) return;
       member.pending = member.pending.filter(id => id !== m.id); ws.serializeAttachment(member);
+      const reply = this.integrationReplies.get(m.id);
+      if (reply) { reply(String(m.status)); return; }
       const device = member.routed?.[m.id];
       if (device) {
         delete member.routed![m.id]; ws.serializeAttachment(member);
@@ -229,15 +276,19 @@ export class ClickRoom extends DurableObject<Env> {
       }
       return;
     }
+    const transportId = `${member.session}:${m.seq}`;
+    const idempotencyKey = m.idempotencyKey === undefined ? transportId : m.idempotencyKey;
     if (member.role !== "tx" || m.type !== "click" ||
+        (idempotencyKey !== transportId && !validIdempotencyKey(idempotencyKey, m.transmitterId)) ||
         !Number.isSafeInteger(m.seq) || Number(m.seq) <= member.seq || Number(m.seq) > 0xffffffff ||
         (m.button !== "previous" && m.button !== "next") || !Number.isSafeInteger(m.sentAt) ||
-        (m.transmitterId !== undefined && (typeof m.transmitterId !== "string" || !/^[a-f0-9]{12}$/.test(m.transmitterId)))) {
+        (m.transmitterId !== undefined && !validTransmitterId(m.transmitterId)) ||
+        (m.transmitterName !== undefined && !validTransmitterName(m.transmitterName))) {
       ws.close(1008, "Invalid click"); return;
     }
     member.seq = Number(m.seq);
     ws.serializeAttachment(member);
-    const id = `${member.session}:${m.seq}`, sentAt = Number(m.sentAt);
+    const id = transportId, sentAt = Number(m.sentAt);
     if (sentAt > now + 100 || now - sentAt >= TTL) {
       this.send(ws, { v: 1, type: "result", id, status: "rejected" }); return;
     }
@@ -247,7 +298,7 @@ export class ClickRoom extends DurableObject<Env> {
     for (const receiver of this.receivers()) {
       const target = receiver.deserializeAttachment() as Member;
       target.pending = [...target.pending.slice(-31), id]; receiver.serializeAttachment(target);
-      sent = this.send(receiver, { v: 1, type: "click", id, transmitterId: m.transmitterId, button: m.button, sentAt, expiresAt: sentAt + TTL }) || sent;
+      sent = this.send(receiver, { v: 1, type: "click", id, idempotencyKey, transmitterId: m.transmitterId ?? member.identity?.transmitterId, transmitterName: m.transmitterName ?? member.identity?.transmitterName, button: m.button, sentAt, expiresAt: sentAt + TTL }) || sent;
     }
     // Never queue clicks for an offline or paused receiver.
     if (!sent) this.send(ws, { v: 1, type: "result", id, status: "rejected" });

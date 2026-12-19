@@ -1,0 +1,11 @@
+{
+  "name": "uberclicker-review-stage",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-30",
+  "account_id": "ecb7d7f0a38ffceb8ad7f96c022b43f2",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "review.clikka.org", "custom_domain": true }],
+  "observability": { "enabled": false },
+  "assets": { "directory": "public", "binding": "ASSETS" }
+}

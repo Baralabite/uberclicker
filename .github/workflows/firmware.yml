@@ -26,7 +26,7 @@ jobs:
         run: |
           npm ci --prefix app
           npm test --prefix app
-          node scripts/build-website.mjs
+          npm run build --prefix app
       - name: Host tests and installer safety checks
         run: |
           python scripts/tests/test-package-release.py
@@ -101,17 +101,17 @@ jobs:
           cat > notes.md <<'EOF'
           Experimental ThinkNode M5 candidate. Device UI review and physical hardware acceptance remain required. No device flashing has been performed by CI. Not a stable or hardware-validated release.
 
-          Install directly from the desktop Companion's Install tab. The browser installer at https://uberclicker.com/flash/ requires the published assets to be mirrored and deployed to the live website. Select Prereleases. These install configurable firmware: select Transmitter or Receiver in Configure afterward. USB programming uses CH340 serial; native USB keyboard/MIDI is unverified. Preserve mode requires an identical partition layout; full erase destroys settings and credentials.
+          Download Companion from https://clikka.org/#downloads, select your device, open Flash and choose TX or RX. USB programming uses CH340 serial; native USB keyboard/MIDI is unverified. Preserve mode requires an identical partition layout; full erase destroys settings and credentials.
 
-          For command-line recovery with a fixed role, download thinknode-m5-tx.zip or thinknode-m5-rx.zip. Each archive includes its own exact flash images, manifest, checksums, source and licenses. Do not mix images between packages. Top-level binary assets and manifest.json are the configurable build used by the installers and OTA.
+          For command-line recovery with a fixed role, download thinknode-m5-tx.zip or thinknode-m5-rx.zip. Each archive includes its own exact flash images, manifest, checksums, source and licenses. Do not mix images between packages. Top-level binary assets and manifest.json are the configurable build used for OTA and command-line recovery.
 
           Opt-in OTA: after a one-time USB installation of the two-slot layout, connect by USB serial and choose Firmware update with Wi-Fi configured. Use the clicker buttons to Check, review the experimental version, then Install. Only releases matching the installed settings schema and protocol are offered over OTA; update TX and RX together for the broadcast-radio firmware.
 
           Exact build-derived offsets, source commit, sizes and SHA-256 hashes are in manifest.json. Recovery: https://github.com/Baralabite/uberclicker/blob/main/docs/flashing.md
 
-          UberClicker's source is MIT. The linked firmware includes GPLv3 GxEPD2 and is distributed under GPLv3 terms; firmware-source.zip and COPYING-GPL-3.txt accompany the binary assets. See THIRD_PARTY_NOTICES.md for dependency attribution.
+          Clikka's source is MIT. The linked firmware includes GPLv3 GxEPD2 and is distributed under GPLv3 terms; firmware-source.zip and COPYING-GPL-3.txt accompany the binary assets. See THIRD_PARTY_NOTICES.md for dependency attribution.
           EOF
           args=()
           if [ "$REF_TYPE" = tag ]; then args+=(--verify-tag); fi
-          gh release create "$TAG" firmware/* "${args[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "UberClicker $TAG (experimental)" --notes-file notes.md
+          gh release create "$TAG" firmware/* "${args[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka $TAG (experimental)" --notes-file notes.md
           gh release edit "$TAG" --draft=false

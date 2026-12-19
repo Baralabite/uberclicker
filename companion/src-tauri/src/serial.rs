@@ -20,9 +20,39 @@ pub struct SerialState {
     next: AtomicU32,
 }
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PortInfo {
     path: String,
     label: String,
+    usb_vendor_id: u16,
+    usb_product_id: u16,
+}
+
+pub(crate) fn receiver_port(path: &str) -> Result<Box<dyn SerialPort>, String> {
+    let info = ports()?
+        .into_iter()
+        .find(|p| {
+            p.path == path
+                && matches!(
+                    (p.usb_vendor_id, p.usb_product_id),
+                    (0x1a86, 0x7523 | 0x5523 | 0x7522) | (0x303a, 0x0002 | 0x1001)
+                )
+        })
+        .ok_or("Waiting for USB receiver")?;
+    let mut port = serialport::new(path, 115_200)
+        .timeout(Duration::from_millis(100))
+        .open()
+        .map_err(|_| "USB port busy. Close device configuration or other serial apps.")?;
+    if info.usb_vendor_id == 0x303a {
+        // Arduino's native CDC interface waits for both lines before reporting connected.
+        port.write_data_terminal_ready(true)
+            .map_err(|e| e.to_string())?;
+        port.write_request_to_send(true)
+            .map_err(|e| e.to_string())?;
+    }
+    port.clear(serialport::ClearBuffer::Input)
+        .map_err(|e| e.to_string())?;
+    Ok(port)
 }
 
 fn ports() -> Result<Vec<PortInfo>, String> {
@@ -30,18 +60,14 @@ fn ports() -> Result<Vec<PortInfo>, String> {
         .map_err(|_| "Could not list USB serial devices")?
         .into_iter()
         .filter_map(|port| {
-            let label = match port.port_type {
-                SerialPortType::UsbPort(usb) => format!(
-                    "{} — {}",
-                    usb.product.unwrap_or_else(|| "USB serial".into()),
-                    port.port_name
-                ),
-                SerialPortType::Unknown => port.port_name.clone(),
-                _ => return None,
+            let SerialPortType::UsbPort(usb) = port.port_type else {
+                return None;
             };
             Some(PortInfo {
+                label: usb.product.unwrap_or_else(|| "USB serial".into()),
                 path: port.port_name,
-                label,
+                usb_vendor_id: usb.vid,
+                usb_product_id: usb.pid,
             })
         })
         .collect::<Vec<_>>();
@@ -73,7 +99,7 @@ pub async fn serial_open(path: String, state: State<'_, SerialState>) -> Result<
             .timeout(Duration::from_millis(100))
             .open()
             .map_err(|_| {
-                "Could not open USB device. Close other serial apps and check device permissions."
+                "Could not open USB device. Disable the channel using this receiver and close other serial apps."
             })?;
         *active = Some(Connection { session, port });
         Ok(session)
@@ -107,7 +133,7 @@ pub async fn serial_read(session: u32, state: State<'_, SerialState>) -> Result<
     .map_err(|_| "USB read failed")?
 }
 
-fn read_chunk(reader: &mut impl Read) -> std::io::Result<Vec<u8>> {
+pub(crate) fn read_chunk(reader: &mut impl Read) -> std::io::Result<Vec<u8>> {
     let mut bytes = [0; 1024];
     match reader.read(&mut bytes) {
         Ok(0) => Err(ErrorKind::UnexpectedEof.into()),

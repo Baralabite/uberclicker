@@ -1,21 +1,10 @@
 import type { Env } from "./index";
-import { hash, hex, json } from "./accounts";
+import { hash, json } from "./accounts";
 
 async function key(env: Env) {
   return crypto.subtle.importKey("raw", new TextEncoder().encode(env.BETTER_AUTH_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 const payload = (id: string, expires: number) => new TextEncoder().encode(`clicker-invite-v1:${id}.${expires}`);
-
-export async function createClickerInvite(env: Env, user: string, room: string): Promise<Response> {
-  if (!await env.DB.prepare("SELECT id FROM rooms WHERE id = ? AND user_id = ? AND revoked = 0").bind(room, user).first()) return json({ error: "Channel not found" }, 404);
-  const id = hex(16), expires = Date.now() + 600000;
-  const signature = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", await key(env), payload(id, expires))), b => b.toString(16).padStart(2, "0")).join("");
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM clicker_invites WHERE expires < ?").bind(Date.now() - 86400000),
-    env.DB.prepare("INSERT INTO clicker_invites (id, room_id, user_id, expires) VALUES (?, ?, ?, ?)").bind(id, room, user, expires),
-  ]);
-  return json({ url: `${env.APP_ORIGIN}/#send?invite=${id}.${expires}.${signature}`, expires });
-}
 
 export async function redeemClickerInvite(env: Env, invite: unknown, id: string, token: string, name: string): Promise<Response> {
   if (typeof invite !== "string" || !/^[a-f0-9]{32}\.\d{13}\.[a-f0-9]{64}$/.test(invite)) return json({ error: "Invalid clicker link. Ask for a new link." }, 400);

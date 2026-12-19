@@ -106,7 +106,7 @@ impl Config {
                 rule.compile()
                     .map_err(|e| format!("{} — name rule {}: {e}", a.name, index + 1))?;
             }
-            if !crate::model::is_hex(&a.transmitter_id, 12)
+            if !crate::model::is_transmitter_id(&a.transmitter_id)
                 || !transmitters.insert(&a.transmitter_id)
                 || a.name.trim().is_empty()
                 || a.name.len() > 80
@@ -114,7 +114,7 @@ impl Config {
                 || a.presentation_ids.iter().any(|id| !uuid(id))
             {
                 return Err(
-                    "Use a unique 12-character transmitter ID, a name, and valid presentation IDs"
+                    "Use a unique 12- or 32-character transmitter ID, a name, and valid presentation IDs"
                         .into(),
                 );
             }

@@ -26,7 +26,7 @@ def png(pixels, width=200, height=200):
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 frames, raw = {}, {}
-with tempfile.TemporaryDirectory(prefix="uberclicker-ui-") as work:
+with tempfile.TemporaryDirectory(prefix="clikka-ui-") as work:
     work = Path(work)
     binary = work / "ui-test"
     rendered = work / "frames"
@@ -34,6 +34,7 @@ with tempfile.TemporaryDirectory(prefix="uberclicker-ui-") as work:
     subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
                     "-I" + str(root / "firmware/include"),
                     str(root / "firmware/src/device_ui.cpp"),
+                    str(root / "firmware/src/device_controls.cpp"),
                     str(root / "firmware/tests/ui/device_ui_test.cpp"),
                     "-o", str(binary)], check=True)
     subprocess.run([str(binary), str(rendered)], check=True)
@@ -41,7 +42,9 @@ with tempfile.TemporaryDirectory(prefix="uberclicker-ui-") as work:
     subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-DARDUINO",
                     "-I" + str(root / "firmware/tests/ui/stubs"),
                     "-I" + str(root / "firmware/include"),
+                    str(root / "firmware/src/device_display.cpp"),
                     str(root / "firmware/src/device_ui.cpp"),
+                    str(root / "firmware/src/device_controls.cpp"),
                     str(root / "firmware/tests/ui/display_adapter_test.cpp"),
                     "-o", str(adapter)], check=True)
     subprocess.run([str(adapter)], check=True)

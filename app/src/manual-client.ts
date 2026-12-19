@@ -1,4 +1,5 @@
-export type Cue = { id: string; button: "next" | "previous"; sentAt: number; expiresAt: number };
+import { validTransmitterId, validTransmitterName } from "../../contracts/device-identity.js";
+export type Cue = { id: string; idempotencyKey?: string; button: "next" | "previous"; sentAt: number; expiresAt: number; transmitterId?: string; transmitterName?: string };
 
 export class ManualClient {
   private socket?: WebSocket;
@@ -16,7 +17,7 @@ export class ManualClient {
 
   constructor(
     private changed: (connected: boolean, message: string) => void,
-    private display: (button: Cue["button"]) => boolean,
+    private display: (button: Cue["button"], cue: Cue) => boolean,
     private socketFactory = (url: string) => new WebSocket(url),
     private now = () => performance.now(),
   ) {}
@@ -56,9 +57,11 @@ export class ManualClient {
           if (typeof data.id !== "string" || !/^[a-f0-9]{32}:\d+$/.test(data.id) ||
               !["next", "previous"].includes(data.button) || !Number.isSafeInteger(data.sentAt) ||
               data.expiresAt !== data.sentAt + 750) throw Error();
-          if (this.seen.has(data.id)) return;
-          this.seen.add(data.id);
-          if (this.seen.size > 128) this.seen.delete(this.seen.values().next().value!);
+          if (!validTransmitterId(data.transmitterId)) delete data.transmitterId;
+          if (!validTransmitterName(data.transmitterName)) delete data.transmitterName;
+          if (data.idempotencyKey !== undefined && data.idempotencyKey !== data.id &&
+              !(typeof data.idempotencyKey === "string" && /^[0-9a-f]{12}:(?!00000000)[0-9a-f]{8}:(?!00000000)[0-9a-f]{8}$/.test(data.idempotencyKey) &&
+                data.idempotencyKey.slice(0,12) === data.transmitterId)) throw Error();
           if (this.now() - this.lastSync > 300000) {
             if (this.pending.length >= 32) throw Error();
             this.pending.push(data); this.syncClock();
@@ -66,7 +69,7 @@ export class ManualClient {
         }
       } catch { this.disconnect("Connection could not be verified. Retrying…"); }
     };
-    socket.onerror = () => { if (this.socket === socket) this.disconnect("Unable to connect. Check the network, channel plan and listener limit. Retrying…"); };
+    socket.onerror = () => { if (this.socket === socket) this.disconnect("Unable to connect. Check the network, account channel allowance and listener limit. Retrying…"); };
     socket.onclose = () => { if (this.socket === socket) this.disconnect("Disconnected. Retrying…"); };
   }
 
@@ -83,13 +86,20 @@ export class ManualClient {
   private deliver(cue: Cue) {
     const now = this.serverTime + this.now() - this.localTime;
     const fresh = cue.sentAt <= now + 100 && cue.expiresAt > now;
-    const displayed = fresh && this.display(cue.button);
+    const key = cue.idempotencyKey ?? cue.id;
+    if (this.seen.has(key) || this.seen.has(cue.id)) return;
+    if (fresh) {
+      this.seen.add(key);
+      this.seen.add(cue.id);
+      while (this.seen.size > 512) this.seen.delete(this.seen.values().next().value!);
+    }
+    const displayed = fresh && this.display(cue.button, cue);
     this.send({ type: "ack", id: cue.id, status: displayed ? "submitted" : "rejected" });
   }
   disconnect(message = "Disconnected.") {
     const socket = this.socket; this.socket = undefined;
     clearInterval(this.heartbeat); clearTimeout(this.timeout);
-    this.sync = undefined; this.armed = false; this.pending = []; this.seen.clear(); this.lastSync = -Infinity;
+    this.sync = undefined; this.armed = false; this.pending = []; this.lastSync = -Infinity;
     socket?.close();
     this.changed(false, message);
   }

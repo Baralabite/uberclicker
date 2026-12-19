@@ -1,0 +1,415 @@
+{
+  "status": "Fit prototype. Physical fit, load and power untested.",
+  "tool": "OpenSCAD version 2026.06.12",
+  "meshes": [
+    {
+      "file": "exports/frame-left.stl",
+      "triangles": 796,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -58.8,
+          0.0,
+          0.0
+        ],
+        [
+          39.9,
+          116.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        98.7,
+        116.0,
+        43.6
+      ],
+      "volume_mm3": 105088.23
+    },
+    {
+      "file": "exports/frame.stl",
+      "triangles": 1156,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -36.5,
+          0.0,
+          0.0
+        ],
+        [
+          39.9,
+          116.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        76.4,
+        116.0,
+        43.6
+      ],
+      "volume_mm3": 71560.37
+    },
+    {
+      "file": "exports/frame-right.stl",
+      "triangles": 786,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -36.5,
+          0.0,
+          0.0
+        ],
+        [
+          58.8,
+          116.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        95.3,
+        116.0,
+        43.6
+      ],
+      "volume_mm3": 98919.97
+    },
+    {
+      "file": "exports/tray-m5.stl",
+      "triangles": 1388,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -33.1,
+          -10.0,
+          0.0
+        ],
+        [
+          33.1,
+          96.0,
+          34.6
+        ]
+      ],
+      "size_mm": [
+        66.2,
+        106.0,
+        34.6
+      ],
+      "volume_mm3": 57223.04
+    },
+    {
+      "file": "exports/tray-tbeam.stl",
+      "triangles": 2982,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -33.1,
+          -25.0,
+          0.0
+        ],
+        [
+          33.1,
+          96.0,
+          8.0
+        ]
+      ],
+      "size_mm": [
+        66.2,
+        121.0,
+        8.0
+      ],
+      "volume_mm3": 14238.33
+    },
+    {
+      "file": "exports/case-clip.stl",
+      "triangles": 44,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -26.15,
+          0.2,
+          0.0
+        ],
+        [
+          26.15,
+          41.9,
+          5.2
+        ]
+      ],
+      "size_mm": [
+        52.3,
+        41.7,
+        5.2
+      ],
+      "volume_mm3": 1235.78
+    },
+    {
+      "file": "exports/half-left.stl",
+      "triangles": 1236,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -241.3,
+          0.0,
+          0.0
+        ],
+        [
+          3.4,
+          116.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        244.7,
+        116.0,
+        43.6
+      ],
+      "volume_mm3": 300616.69
+    },
+    {
+      "file": "exports/half-right.stl",
+      "triangles": 1218,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          241.3,
+          116.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        241.3,
+        116.0,
+        43.6
+      ],
+      "volume_mm3": 294448.44
+    },
+    {
+      "file": "exports/keys.stl",
+      "triangles": 688,
+      "connected_solids": 4,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -16.4,
+          -9.0,
+          0.0
+        ],
+        [
+          16.4,
+          27.6,
+          35.1
+        ]
+      ],
+      "size_mm": [
+        32.8,
+        36.6,
+        35.1
+      ],
+      "volume_mm3": 23493.44
+    },
+    {
+      "file": "exports/mounts.stl",
+      "triangles": 1152,
+      "connected_solids": 8,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -8.0,
+          -5.0,
+          0.0
+        ],
+        [
+          42.0,
+          94.206,
+          8.4
+        ]
+      ],
+      "size_mm": [
+        50.0,
+        99.206,
+        8.4
+      ],
+      "volume_mm3": 14919.96
+    },
+    {
+      "file": "exports/wedges.stl",
+      "triangles": 48,
+      "connected_solids": 2,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          89.65,
+          4.4
+        ]
+      ],
+      "size_mm": [
+        9.0,
+        89.65,
+        4.4
+      ],
+      "volume_mm3": 1670.95
+    },
+    {
+      "file": "exports/ear-test.stl",
+      "triangles": 72,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -9.0,
+          0.0,
+          0.0
+        ],
+        [
+          9.0,
+          12.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        18.0,
+        12.0,
+        43.6
+      ],
+      "volume_mm3": 6566.4
+    },
+    {
+      "file": "exports/kobra-plate.stl",
+      "triangles": 4294,
+      "connected_solids": 14,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -189.4,
+          -126.0,
+          0.0
+        ],
+        [
+          190.0,
+          126.0,
+          43.6
+        ]
+      ],
+      "size_mm": [
+        379.4,
+        252.0,
+        43.6
+      ],
+      "volume_mm3": 633478.51
+    }
+  ],
+  "checks": [
+    {
+      "part": "kobra-plate",
+      "printer": "Anycubic Kobra 3 Max",
+      "volume_mm": [
+        420,
+        420,
+        500
+      ],
+      "fits_centered": true,
+      "edge_margin_mm": [
+        20.0,
+        84.0
+      ]
+    },
+    {
+      "part": "check-joints",
+      "empty_intersection": true,
+      "seam_keys": 4,
+      "rail_pins": 6,
+      "wedges": 2
+    },
+    {
+      "part": "check-shoulders",
+      "contact_regions": 8
+    },
+    {
+      "part": "check-wedge",
+      "contact_regions": 3
+    },
+    {
+      "part": "check-usb",
+      "straight_corridor_mm": [
+        16,
+        10
+      ],
+      "empty_intersection": true
+    },
+    {
+      "part": "check-m5",
+      "empty_intersection": true,
+      "withdrawal_mm": [
+        0,
+        6,
+        45,
+        100
+      ]
+    },
+    {
+      "part": "check-tbeam",
+      "empty_intersection": true,
+      "withdrawal_mm": [
+        0,
+        6,
+        45,
+        100
+      ]
+    },
+    {
+      "part": "check-pull",
+      "empty_intersection": true,
+      "fixed": "frame, M5 tray and USB assembly",
+      "withdrawal_mm": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        10,
+        17,
+        30,
+        45,
+        60,
+        100
+      ]
+    },
+    {
+      "part": "check-catches",
+      "stops_engaged": 2,
+      "forced_travel_mm": 1.5
+    }
+  ]
+}

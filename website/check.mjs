@@ -14,7 +14,8 @@ for (const platform of ['macOS', 'Windows', 'Linux']) {
 assert.equal([...downloads.matchAll(/href="https:\/\/github\.com\/Baralabite\/uberclicker\/releases\?q=companion-build"/g)].length, 1, 'The desktop download CTA must open Companion GitHub releases');
 assert.match(html, /id="annual-price">\$25<\/strong>/);
 assert.match(html, /id="price-code">AUD<\/span> \/ year/);
-assert.match(html, /Your first month is free\./);
+assert.match(html, /One channel free for 30 days from signup\./);
+assert.match(html, /No payment method needed for the trial\./);
 assert.doesNotMatch(html, /\$3|AUD \/ month|monthly/i, 'Only annual pricing is advertised');
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'HTML ids must be unique');

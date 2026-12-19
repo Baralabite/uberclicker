@@ -104,35 +104,50 @@ test('diagram tabs switch panels and support arrow, Home and End keys', () => {
 });
 
 test('country endpoint is private and preserves existing asset and app routes', async () => {
-  const request = new Request('https://uberclicker.com/api/country');
+  const request = new Request('https://clikka.org/api/country');
   request.cf = { country: 'NZ' };
   const response = await worker.fetch(request, {});
   assert.deepEqual(await response.json(), { country: 'NZ' });
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
-  const redirect = await worker.fetch(new Request('https://uberclicker.com/app/'), {});
-  assert.equal(redirect.headers.get('location'), 'https://app.uberclicker.com/#configure');
-  const asset = await worker.fetch(new Request('https://uberclicker.com/'), { ASSETS: { fetch: () => new Response('asset') } });
+  const redirect = await worker.fetch(new Request('https://clikka.org/app/'), {});
+  assert.equal(redirect.headers.get('location'), 'https://clikka.org/#downloads');
+  const asset = await worker.fetch(new Request('https://clikka.org/'), { ASSETS: { fetch: () => new Response('asset') } });
   assert.equal(await asset.text(), 'asset');
 });
 
 test('testing notices are removed, with three connection options and the requested headline present', async () => {
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  assert.match(html, /href="#downloads">Get Started<\/a>/);
+  assert.match(html, /id="downloads-heading">Get Started<\/h2>/);
+  assert.doesNotMatch(html, /app\.clikka\.org|>Launch<|>Web clickers<|>Browser displays</);
   assert.match(html, /Slide Control<br>Done Right/);
   assert.match(html, /Robust\. Flexible\.<br>Open Source\./);
-  assert.match(html, /Cloud to the Companion App/);
+  assert.match(html, /Cloud to Clikka Companion/);
+  assert.match(html, /aria-label="Download Clikka Companion for macOS, Windows, and Linux"/);
   assert.match(html, /LoRa receiver to keyboard control/);
   assert.match(html, /OSC over Wi-Fi to slide software/);
   assert.match(html, /class="pro-badge"/);
   assert.match(html, /id="advanced-diagram"[^>]+hidden/);
   const installer = await readFile(new URL('./dist/flash/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html + installer, /experimental|pending|hardware.validation|acceptance|in.testing/i);
-  assert.match(installer, /id="erase-consent"/);
+  assert.match(installer, /id="erase" type="checkbox"/);
+  assert.doesNotMatch(installer, /id="(?:board|channel|connect|mode)"/);
 });
 
-test('legacy installer entry points redirect to the web app Install page', async () => {
-  for (const path of ['/flash', '/flash/']) {
-    const response = await worker.fetch(new Request(`https://uberclicker.com${path}`), {});
+test('legacy installer entry points redirect to Companion downloads', async () => {
+  for (const path of ['/flash', '/flash/', '/flash/index.html']) {
+    const response = await worker.fetch(new Request(`https://clikka.org${path}`), {});
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get('location'), 'https://app.uberclicker.com/#install');
+    assert.equal(response.headers.get('location'), 'https://clikka.org/#downloads');
   }
+});
+
+test('old website links move to Clikka and installed firmware keeps its OTA feed', async () => {
+  const legacy = await worker.fetch(new Request('https://www.uberclicker.com/privacy.html?from=app'), {});
+  assert.equal(legacy.status, 308);
+  assert.equal(legacy.headers.get('location'), 'https://clikka.org/privacy.html?from=app');
+  const feed = await worker.fetch(new Request('https://uberclicker.com/flash/releases/ota.json'), {
+    ASSETS: { fetch: request => new Response(new URL(request.url).pathname) },
+  });
+  assert.equal(await feed.text(), '/flash/releases/ota.json');
 });

@@ -3,7 +3,7 @@ import "./manual.css";
 
 export function mountManual(root: HTMLDivElement, room: string) {
   document.body.classList.add("manual-mode");
-  document.title = "Manual · UberClicker";
+  document.title = "Manual · Clikka";
   root.innerHTML = `<main class="manual-view" data-cue="idle"><svg class="manual-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 8 52 32 12 56Z"/></svg><p id="manual-cue" role="status" aria-live="assertive">Standby</p><button type="button" id="manual-sound" aria-pressed="false">Sound off</button><p id="manual-status" role="status">Connecting…</p><p id="manual-feedback" role="status"></p></main>`;
   const signal = root.querySelector<HTMLElement>(".manual-view")!;
   const cue = root.querySelector<HTMLElement>("#manual-cue")!;
@@ -58,7 +58,7 @@ export function mountManual(root: HTMLDivElement, room: string) {
         if (response.status === 404 || response.status === 402) return;
         throw Error();
       }
-      document.title = `${data.name} · Manual · UberClicker`;
+      document.title = `${data.name} · Manual · Clikka`;
       client.connect(socketURL);
     } catch {
       if (attempt !== generation || document.hidden) return;

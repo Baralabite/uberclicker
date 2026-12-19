@@ -2,7 +2,7 @@ use reqwest::{blocking::Client, header, redirect::Policy, Url};
 use serde_json::Value;
 use std::{process::Command, sync::Mutex, time::Duration};
 
-const ORIGIN: &str = "https://app.uberclicker.com";
+const ORIGIN: &str = "https://app.clikka.org";
 const COOKIE: &str = "__Secure-better-auth.session_token";
 // Serialize requests so a refresh cannot restore credentials after sign-out.
 static REQUEST: Mutex<()> = Mutex::new(());
@@ -11,7 +11,7 @@ fn allowed_path(path: &str, post: bool) -> bool {
     if !post {
         return matches!(
             path,
-            "/api/config" | "/api/account" | "/api/auth/get-session"
+            "/api/config" | "/api/account" | "/api/auth/get-session" | "/api/integrations"
         );
     }
     matches!(
@@ -21,19 +21,18 @@ fn allowed_path(path: &str, post: bool) -> bool {
             | "/api/auth/sign-out"
             | "/api/auth/update-user"
             | "/v1/rooms"
+            | "/api/integrations/create"
+            | "/api/integrations/revoke"
             | "/api/clickers/link"
             | "/api/clickers/routes"
             | "/api/billing/checkout"
             | "/api/billing/portal"
             | "/api/billing/sync"
     ) || regex::Regex::new(
-        r"^/api/(rooms/[a-f0-9]{32}/(rename|revoke)|clickers/[a-f0-9]{32}/unlink)$",
+        r"^/api/(rooms/[a-f0-9]{32}/(rename|revoke|listener)|clickers/[a-f0-9]{32}/(pause|unlink))$",
     )
     .unwrap()
     .is_match(path)
-        || regex::Regex::new(r"^/api/rooms/[a-f0-9]{32}/clicker-link$")
-            .unwrap()
-            .is_match(path)
 }
 
 fn session_cookie(headers: &header::HeaderMap) -> Option<String> {
@@ -56,10 +55,9 @@ pub async fn account_request(path: String, body: Option<Value>) -> Result<Value,
         .map_err(|_| "Account request interrupted".to_string())?
 }
 
-fn request(path: &str, body: Option<Value>) -> Result<Value, String> {
+pub(crate) fn request(path: &str, body: Option<Value>) -> Result<Value, String> {
     let _guard = REQUEST.lock().map_err(|_| "Account session unavailable")?;
-    let entry = keyring::Entry::new("com.uberclicker.companion", "account")
-        .map_err(|_| "Operating system credential store is unavailable")?;
+    let entry = crate::storage::entry("account")?;
     let cookie = match entry.get_password() {
         Ok(value) => Some(value),
         Err(keyring::Error::NoEntry) => None,
@@ -122,10 +120,7 @@ fn external_url(url: &str) -> Result<Url, String> {
     let allowed = matches!(
         parsed.host_str(),
         Some("checkout.stripe.com" | "billing.stripe.com")
-    ) || (parsed.host_str() == Some("app.uberclicker.com")
-        && regex::Regex::new(r"^/manual/[a-f0-9]{32}$")
-            .unwrap()
-            .is_match(parsed.path()));
+    );
     if parsed.scheme() != "https"
         || !parsed.username().is_empty()
         || parsed.password().is_some()
@@ -164,7 +159,29 @@ mod tests {
     #[test]
     fn account_requests_cannot_escape_the_account_api() {
         assert!(allowed_path("/api/account", false));
+        assert!(allowed_path("/api/integrations", false));
+        assert!(!allowed_path("/api/integrations", true));
+        for path in ["/api/integrations/create", "/api/integrations/revoke"] {
+            assert!(allowed_path(path, true));
+            assert!(!allowed_path(path, false));
+        }
+        assert!(allowed_path(
+            &format!("/api/rooms/{}/listener", "a".repeat(32)),
+            true
+        ));
+        assert!(!allowed_path(
+            &format!("/api/rooms/{}/listener", "a".repeat(32)),
+            false
+        ));
         assert!(allowed_path("/api/auth/sign-in/email-otp", true));
+        assert!(allowed_path(
+            &format!("/api/clickers/{}/pause", "a".repeat(32)),
+            true
+        ));
+        assert!(!allowed_path(
+            &format!("/api/clickers/{}/pause", "a".repeat(32)),
+            false
+        ));
         for path in [
             "https://evil.test/api/account",
             "//evil.test",
@@ -195,19 +212,19 @@ mod tests {
         assert_eq!(session_cookie(&headers).as_deref(), Some(""));
     }
     #[test]
-    fn external_links_are_restricted_to_stripe_and_manual_views() {
+    fn external_links_are_restricted_to_stripe() {
         assert!(external_url("https://checkout.stripe.com/c/pay/test#fragment").is_ok());
         assert!(external_url("https://billing.stripe.com/p/session/test").is_ok());
         assert!(external_url(
-            "https://app.uberclicker.com/manual/0123456789abcdef0123456789abcdef"
+            "https://app.clikka.org/manual/0123456789abcdef0123456789abcdef"
         )
-        .is_ok());
+        .is_err());
         for url in [
             "file:///etc/passwd",
             "https://checkout.stripe.com.evil.test",
             "https://evil.test",
             "https://user@billing.stripe.com",
-            "https://app.uberclicker.com/api/account",
+            "https://app.clikka.org/api/account",
             "http://checkout.stripe.com",
             "https://billing.stripe.com:444/",
         ] {

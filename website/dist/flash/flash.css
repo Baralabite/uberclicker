@@ -1,1 +1,24 @@
-.installer{max-width:860px;padding-top:32px;padding-bottom:90px}.installer h1{font-size:clamp(2.5rem,6vw,3.5rem);line-height:1;margin:16px 0 26px}.installer .lead{max-width:650px;font-size:1.3rem}.installer section{margin:28px 0;padding:24px 0;border-top:1px solid var(--line)}.installer h2{font-size:2rem}.installer label:not(.check){display:block;margin:24px 0 8px;font-weight:600}.installer select{display:block;width:100%;font:inherit;padding:12px;border:1px solid #bac7e4;background:var(--white);color:var(--ink);border-radius:4px}.installer .check{display:flex;gap:12px;align-items:flex-start;margin-top:24px}.installer input{accent-color:var(--signal);margin-top:5px;flex-shrink:0}.installer .note{font-size:.95rem;color:var(--muted)}.installer .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.installer button{font:inherit;cursor:pointer}.installer button:disabled{opacity:.45;cursor:not-allowed}.installer progress{width:100%;margin-top:28px;accent-color:var(--signal)}.installer pre{max-height:280px;overflow:auto;white-space:pre-wrap;font-size:.8rem}.installer #status{font-weight:600}.installer :focus-visible{outline:3px solid var(--signal);outline-offset:3px}@media(max-width:600px){.installer{padding-top:30px}.installer section{padding:20px 0}.installer .actions .button{width:100%}}
+.installer {max-width:680px;padding-top:32px;padding-bottom:36px;font-size:16px;line-height:1.5}
+.installer h1 {font-size:32px;margin:0 0 24px}
+.installer .role-picker {display:inline-flex;padding:0;border:0;margin:0 0 20px}
+.role-picker label {position:relative;cursor:pointer}
+.role-picker input,.installer .visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.role-picker span {display:block;padding:8px 24px;border:1px solid #aebbd0;background:white;color:var(--ink);font-weight:600}
+.role-picker label:first-of-type span {border-radius:6px 0 0 6px}
+.role-picker label:last-of-type span {border-radius:0 6px 6px 0;margin-left:-1px}
+.role-picker input:checked + span {background:var(--signal);border-color:var(--signal);color:white}
+.installer .version-picker {display:block;font-size:14px;font-weight:600}
+.installer select {display:block;width:min(100%,360px);min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid #aebbd0;border-radius:6px;background:white;color:var(--ink);font:inherit}
+.installer .local-files-picker {display:block;margin-top:16px;font-size:14px;font-weight:600}
+.local-files-picker input,.local-files-picker small {display:block;margin-top:6px;font:inherit}
+.local-files-picker small {font-weight:400;color:var(--muted)}
+.installer .erase-option {display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;margin:8px 0;cursor:pointer}
+.erase-option input {width:18px;height:18px;accent-color:var(--signal)}
+.installer .primary {display:block;min-height:44px;padding:8px 30px;border:0;border-radius:6px;background:var(--signal);color:white;font:inherit;font-weight:600;cursor:pointer}
+.installer :disabled,.role-picker input:disabled + span {opacity:.55;cursor:default}
+.flash-action {display:flex;align-items:center;gap:12px}
+.installer #status {font-weight:600;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.installer #erase-note {font-size:14px;color:var(--muted);margin:10px 0;overflow-wrap:anywhere}
+.installer #status:empty,.installer [hidden] {display:none!important}
+.installer progress {display:block;width:100%;margin-top:16px;accent-color:var(--signal)}
+.installer :focus-visible,.role-picker input:focus-visible + span {outline:3px solid #edb64d;outline-offset:2px}

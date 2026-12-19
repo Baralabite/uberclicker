@@ -3,7 +3,7 @@ import { desktop } from "./native";
 import { SerialTransport } from "./serial";
 
 export type Runtime = "browser" | "desktop" | "ios" | "android";
-export type Page = "account" | "configure" | "receive" | "send" | "install";
+export type Page = "account" | "devices" | "send" | "integrations";
 export type Capabilities = {
   configureDevices: boolean;
   canConfigureDevices: boolean;
@@ -30,13 +30,14 @@ export function capabilitiesFor(runtime: Runtime, webSerial: boolean, browser = 
   return {
     configureDevices, canConfigureDevices, receiveCloudClicks, sendCloudClicks: true,
     accountInApp: runtime === "browser" || runtime === "desktop", rememberRemoteDestinations: phone,
-    pages: ["send", "account", ...(runtime === "browser" || runtime === "desktop" ? ["install" as const] : []), ...(configureDevices ? ["configure" as const] : []), ...(receiveCloudClicks ? ["receive" as const] : [])],
-    home: receiveCloudClicks ? "receive" : configureDevices ? "configure" : "send",
+    pages: phone ? ["send"] : ["account", "send", "devices", "integrations"],
+    home: receiveCloudClicks ? "account" : configureDevices ? "devices" : "send",
   };
 }
 
 export function pageFor(hash: string, capabilities: Capabilities): Page {
-  const requested = hash.replace(/^#/, "").split("?")[0] as Page;
+  if (hash === "#receive" && capabilities.receiveCloudClicks) return "account";
+  const requested = hash.replace(/^#/, "").split("?")[0].replace(/^(install|flash|configure)$/, "devices") as Page;
   return capabilities.pages.includes(requested) ? requested : capabilities.home;
 }
 

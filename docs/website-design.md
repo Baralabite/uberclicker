@@ -1,10 +1,10 @@
-# UberClicker website design preview
+# Clikka website design preview
 
 Status: early project and design preview, 29 October 2026. Reviewed locally, published to GitHub Pages by request, and verified in production.
 
 ## Direction and scope
 
-The site treats UberClicker as a dedicated stage-control instrument. The most memorable element is the device itself: an actual lit WebGL mesh next to an oversized condensed heading. The rest of the page stays quiet and explains how the proposed system fits together.
+The site treats Clikka as a dedicated stage-control instrument. The most memorable element is the device itself: an actual lit WebGL mesh next to an oversized condensed heading. The rest of the page stays quiet and explains how the proposed system fits together.
 
 The compact design plan was checked against the brief before implementation. A generic dashboard, metric blocks, card grid and continuous product spin were rejected: none helps explain a two-button cue controller. The chosen cream/black/yellow palette was explicitly supplied by the design plan, not inferred as a default style.
 
@@ -14,7 +14,7 @@ The compact design plan was checked against the brief before implementation. A g
 - Rules separate actual subjects. Signal yellow marks a primary action and the single horizontal transition. No decorative metrics, testimonials, invented performance, price, download or flash action appears.
 
 ```text
-[UberClicker]      system / interface / configuration      [design preview]
+[Clikka]      system / interface / configuration      [design preview]
 [Two buttons.             [lit ThinkNode M5 mesh]
  Your next cue.]          [model/source caveat]
 [explanation + real anchor links]
@@ -95,6 +95,6 @@ Known limits: this is not a hardware test, production accessibility audit or cro
 
 The public repository is [Baralabite/uberclicker](https://github.com/Baralabite/uberclicker). The header and footer link directly to it, including a visible source link at mobile widths. Project copy now describes an early, noncommercial, open-source project and retains the visible Design preview indicator and planned-feature caveats. The project uses MIT. The footer links the root license; “noncommercial” describes the project rather than limiting downstream use. MIT permits commercial reuse.
 
-`.github/workflows/pages.yml` runs the small integrity/behavior check and JavaScript syntax checks on Node 24, uploads only `website/dist`, and deploys to GitHub Pages on pushes to main or manual dispatch. The site was verified at <https://baralabite.github.io/uberclicker/> before custom-domain hookup. Pages now preserves `uberclicker.com` as confirmed by the user, with DNS propagation and HTTPS pending. No source `CNAME` file is needed for the Actions deployment.
+`.github/workflows/pages.yml` runs the integrity and behavior checks on Node 24 and deploys the generated `website/site` directory to GitHub Pages. The original Pages deployment was verified before its custom-domain hookup. The Clikka domain is configured through Cloudflare. See [deployment.md](deployment.md).
 
-Production verification on 29 October 2026 confirmed all 12 published files returned HTTP 200 and matched source bytes under `/uberclicker/`. The real Three.js model rendered and visibly responded to pointer movement. Desktop (1280 × 720) and mobile (390 × 844) had no horizontal overflow or browser console warnings/errors; the sample actions, connection selection and reset disclosure worked. Production screenshots were inspected and saved in ignored `website/qa/`. See [deployment.md](deployment.md) for workflow evidence and domain status.
+Production verification on 29 October 2026 confirmed all 12 files at the original Pages address returned HTTP 200 and matched the source bytes. The Three.js model rendered and responded to pointer movement. Desktop (1280 × 720) and mobile (390 × 844) had no horizontal overflow or browser console warnings. The sample actions, connection selection and reset disclosure worked. The original screenshots are saved in ignored `website/qa/`.

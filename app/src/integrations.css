@@ -1,0 +1,88 @@
+.integrations { display: grid; gap: 18px; padding-bottom: 60px; }
+.integrations h1, .integrations h2 { margin: 0; }
+.integrations h2 { display: flex; gap: 10px; align-items: center; }
+.integrations svg { width: 22px; height: 22px; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.integrations section { padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.integrations p { max-width: none; margin: 10px 0 0; }
+.integrations .integration-intro { margin: -10px 0 2px; color: #52617a; }
+.integrations a, .integrations summary { color: var(--accent); font-weight: 650; }
+.integrations button { margin: 0; padding: 8px 14px; min-height: 38px; font-size: 14px; }
+.integration-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.integration-row h2 { margin-right: auto; }
+.integrations #access-controls { margin-top: 14px; }
+.integrations select { flex: 1 1 180px; max-width: 340px; min-width: 0; min-height: 40px; padding: 8px 10px; }
+.integrations #key-state { color: #52617a; font-size: 14px; margin-right: auto; }
+.integrations #revoke-prompt, .integrations #new-key { background: #edf2ff; padding: 14px; border-radius: 8px; margin-top: 12px; }
+.integrations #revoke-prompt p, .integrations #new-key label { margin: 0 0 12px; }
+.integrations #new-key input { font: 13px monospace; }
+.integrations [role=status]:empty { display: none; }
+.integrations .integration-docs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.integration-docs section, .integrations details { font-size: 14px; line-height: 1.55; color: #43536b; }
+.integration-docs h2, .integration-docs dt { color: #17243a; }
+.integration-docs code, .integration-docs dt, .integration-docs pre { font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.integration-docs section > code { display: block; margin: 14px 0; padding: 8px 10px; border-radius: 6px; background: #f2f5fa; color: #20375e; }
+.integration-docs dl { margin: 16px 0 0; }
+.integration-docs dt { margin-top: 12px; font-weight: bold; }
+.integration-docs dd { margin: 2px 0 0; }
+.integrations details { margin: 14px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+.integrations summary { min-height: 32px; cursor: pointer; }
+.integrations .example { margin-top: 12px; background: #f2f5fa; padding: 4px 12px 12px; border-radius: 8px; }
+.integrations .example .integration-row { justify-content: space-between; }
+.integrations pre { white-space: pre-wrap; margin: 0; font-size: 12px; }
+.integrations .log-filters { display: flex; padding: 3px; border-radius: 9px; background: #f1f4fa; }
+.integrations .log-filters button { color: #52617a; background: transparent; padding: 5px 12px; min-height: 30px; border-radius: 6px; }
+.integrations .log-filters [aria-pressed=true] { color: var(--accent); background: white; box-shadow: 0 1px 3px #20375e24; }
+.integrations .log-scroll { max-height: 365px; overflow: auto; margin-top: 10px; }
+.integrations table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+.integrations td, .integrations th { padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.integrations th { position: sticky; top: 0; background: white; color: #52617a; }
+.integrations td:nth-child(3) { max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
+.integrations td:last-child { color: #a3361e; font-weight: 600; text-transform: capitalize; }
+.integrations tr:is([data-outcome=ok],[data-outcome=submitted]) td:last-child { color: #167154; }
+@media (max-width: 720px) {
+  .integrations .integration-docs { grid-template-columns: minmax(0, 1fr); }
+  .integrations section { padding: 16px; }
+  .integrations select, .integrations .integration-row h2 { flex-basis: 100%; max-width: none; }
+  .integrations #refresh-log { margin-left: auto; }
+}
+@media (min-width: 721px) {
+  .integration-docs:not(:has(details[open])) { align-items: stretch; }
+  .integration-docs section { display: flex; flex-direction: column; }
+  .integration-docs dl { margin-bottom: 14px; }
+  .integration-docs details { margin-top: auto; }
+}
+@media (max-width: 680px) {
+  .integrations .log-scroll table, .integrations tbody { display: block; }
+  .integrations .log-scroll thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .integrations tbody tr {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 3px 8px;
+    border-bottom: 1px solid var(--line); padding: 10px 0;
+  }
+  .integrations tbody td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+  .integrations tbody td:first-child { grid-area: 2 / 1; color: #52617a; }
+  .integrations tbody td:nth-child(2) { grid-area: 1 / 2; }
+  .integrations tbody td:nth-child(3) { grid-area: 1 / 1; font-weight: 600; }
+  .integrations tbody td:nth-child(4) { grid-area: 2 / 2 / 3 / 4; text-align: right; }
+  .integrations tbody td:nth-child(5) { grid-area: 3 / 1; color: #52617a; }
+  .integrations tbody td:nth-child(5)::before { content: "HTTP "; }
+  .integrations tbody td:last-child { grid-area: 1 / 3; text-align: right; }
+}
+.integrations .integration-heading { justify-content: space-between; }
+.integrations .integration-heading .log-filters { background: #e3e9f4; }
+.integrations .integration-heading button { min-height: 36px; }
+.integration-panel { display: grid; gap: 18px; min-width: 0; }
+.integrations #local-state { color: #52617a; font-size: 14px; }
+.integrations #local-state::before { display: inline-block; content: ""; background: currentColor; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.integrations #local-state.listening { color: #167154; }
+.integrations #local-key, .integrations #local-stop { background: #edf2ff; padding: 14px; border-radius: 8px; margin-top: 12px; }
+.integrations #local-key input { font: 13px monospace; margin-bottom: 10px; }
+.integrations #local-stop p { margin: 0 0 10px; }
+.integrations .tool-guide { padding-block: 10px; }
+.integrations .tool-guide details { margin: 0; padding: 0; border: 0; }
+.integrations .tool-guide dt { color: #17243a; border-top: 1px solid var(--line); margin: 10px 0 2px; padding-top: 10px; font-weight: bold; }
+.integrations .tool-guide dd { margin: 0; }
+.integrations .tool-guide code { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .integrations .local-log tbody td:nth-child(4) { grid-area: 1 / 1; text-align: left; font-weight: 600; }
+  .integrations .local-log tbody td:nth-child(5) { grid-area: 2 / 2 / 3 / 4; text-align: right; }
+}

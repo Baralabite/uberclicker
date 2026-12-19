@@ -1,38 +1,76 @@
-# Using UberClicker
+# Using Clikka
 
 ## Configure a device
 
 Each TX and RX stores its own profiles, output destinations, mappings and Wi-Fi settings. Connect directly to the device you want to edit.
 
-Connect a USB data cable and choose **Connect via USB serial** in the desktop browser app. Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Only an active settings edit pauses cues; Apply or Cancel resumes them. USB serial setup works while a Bluetooth keyboard/MIDI host is connected. If USB serial is unavailable in your browser, use desktop Chrome or Edge.
+Connect a USB data cable and select the device in [Clikka Companion](https://clikka.org/#downloads). Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Only an active settings edit pauses cues; Apply or Cancel resumes them. USB serial setup works while a Bluetooth keyboard/MIDI host is connected.
 
-**Bluetooth configuration is disabled on both TX and RX.** To pair a computer for keyboard/MIDI output, press and release both buttons, select **Bluetooth pairing**, choose the device name shown on screen (for example **UberClicker RX: John Board**) in the host OS, and enter the displayed passkey. Exit pairing before testing clicks. Opening serial configuration does not enable Bluetooth pairing.
+**Bluetooth configuration is disabled on both TX and RX.** To pair a computer for keyboard/MIDI output, press and release both buttons, select **Bluetooth pairing**, choose the device name shown on screen (for example **Clikka RX: John Board**) in the host OS, and enter the displayed passkey. Exit pairing before testing clicks. Opening serial configuration does not enable Bluetooth pairing.
 
-Choose **Edit settings**, make changes, and **Apply changes**. Cancel discards changes. If Apply times out, reread settings before retrying. An edit expires after two minutes without applicable activity. Both buttons open the menu; B1 moves and B2 selects.
+Select an action row to edit it, or choose **Edit settings** for profiles, radio and Wi-Fi. Use **Apply changes** to save the staged settings. Cancel discards changes. If Apply times out, reread settings before retrying. An edit expires after two minutes without applicable activity. Both buttons open the menu; B1 moves and B2 selects.
 
-A new or factory-reset device uses the last four uppercase hex digits of its Bluetooth MAC as its default device name, such as **0A8F**. Saved device names are preserved. BLE advertises **UberClicker TX: John Board** or **UberClicker RX: John Board**, using the device name; the default therefore advertises **UberClicker TX: 0A8F** or **UberClicker RX: 0A8F**. Applying a device rename updates advertising without disconnecting the output host. Legacy scan responses allow 29 UTF-8 bytes of name, so longer names are shortened without splitting a character.
+A new or factory-reset device uses the last four uppercase hex digits of its Bluetooth MAC as its default device name, such as **0A8F**. Saved device names are preserved. BLE advertises **Clikka TX: John Board** or **Clikka RX: John Board**, using the device name; the default therefore advertises **Clikka TX: 0A8F** or **Clikka RX: 0A8F**. Applying a device rename updates advertising without disconnecting the output host. Legacy scan responses allow 29 UTF-8 bytes of name, so longer names are shortened without splitting a character.
 
 ## TX screen
 
-The status bar shows the device name in place of the device/output type label, beside the mode icons and battery percentage. TX home also centres the device name in the body. Names wrap at spaces; the text scales to fill the available width and height. There are no button instructions on TX home. LoRa uses cellular bars (always full on TX; based on the selected TX’s RSSI on RX). Bluetooth, Wi-Fi, keyboard, MIDI, OSC waveform, UDP packet and TCP link icons identify active modes. A slashed Wi-Fi icon means disconnected. Battery percentage is an estimate from the existing voltage reading; an unavailable reading shows “--%”.
+The status bar shows the device name in place of the device/output type label, beside the mode icons and battery percentage. TX home also centres the device name in the body. Names wrap at spaces; the text scales to fill the available width and height. There are no button instructions on TX home. LoRa uses cellular bars. A configured TX shows full bars and RX shows the highlighted TX’s signal strength. Bluetooth, Wi-Fi, keyboard, MIDI, OSC waveform, UDP packet and TCP link icons identify active modes. A slashed Wi-Fi icon means disconnected. Battery percentage is an estimate from the existing voltage reading; an unavailable reading shows “--%”.
 
-## Select a transmitter on RX
+## Pair a LoRa group
 
-There is no radio pairing wizard and no device ID to copy. TX broadcasts its device name and device ID approximately every 10–12 seconds. RX shows up to eight recently heard TXs, with entries expiring after 45 seconds. Both devices must use the same radio preset.
+### Pair directly on the devices
 
-RX home keeps the device name, signal/mode icons and battery percentage in the status bar above “Waiting for” / “Transmitters...” until a TX is heard. With one recent TX, a bold “Receiving:” heading appears above its device name, scaled to fill the available space, with “Last Seen: 1s” beneath it, showing time since its latest radio packet, including discovery broadcasts. Multiple recent TXs appear in a list, each with its own Last Seen line. The selected TX is highlighted in the list; five entries fit per page, and the page follows the selection. Device IDs, the “Listen to” heading and button hints are hidden on this screen.
+Both devices need firmware with **LoRa pairing**. Once installed, pairing works without Companion, USB, Bluetooth or Wi-Fi. Clicks pause while the pairing screen is open. Pair one TX and one RX at a time.
 
-With no saved selection, RX automatically selects and remembers the first TX it hears, so a single-TX setup needs no selection button press. On RX home, press **B1** for the previous TX or **B2** for the next TX. Each single press immediately selects it. RX remembers automatic and manual selections across power cycles. If the selected TX disappears, RX waits for it; it never silently switches to another TX. The first packet after discovery or a TX restart establishes a baseline and does not emit a cue.
+1. On the M5 transmitter, press and release both buttons together, then press **B2** to select **LoRa pairing**.
+2. Repeat on the M5 receiver. On a T-Beam Supreme receiver, hold **BOOT** for three seconds and release instead.
+3. Wait for both screens to show a six-digit code. **Only if all six digits match**, press **B2 on both devices**. On a T-Beam, hold **BOOT** for one second and release to confirm. If the codes differ, cancel on both devices with **B1** or a short **BOOT** tap and start again.
+4. Wait for **Paired** on both screens. Exit on the receiver first, then on the transmitter, with either button or a **BOOT** tap. Wait for the TX name before testing a click.
 
-TX sends Previous/Next broadcasts. RX never transmits radio acknowledgements, probes, or configuration data. TX therefore cannot report whether any RX received a cue. Check the destination application during rehearsal.
+**To add another transmitter**, repeat these steps with the same receiver and the new TX. The receiver keeps the others and accepts clicks from all of them on the same radio preset. Re-pairing a known TX updates only that entry.
 
-Radio broadcasts are open local discovery, without cryptographic sender authentication. Sequence numbers suppress ordinary duplicates; they do not prevent an attacker from impersonating a transmitter. This radio format is incompatible with the older paired-radio firmware: update both TX and RX together.
+The RX remembers up to **eight directly paired transmitters** across restarts. An existing USB group or a key from earlier single-key firmware takes one slot, leaving seven direct pairings. **RX list full** means the new TX was declined. All saved pairings stay in place.
+
+**To add another receiver**, repeat the steps with the same TX and the new RX. The TX keeps its group key. A single click still broadcasts to every receiver listening to it.
+
+The exchange expires after two minutes. **Check RX** means the TX did not receive a save confirmation. Check the receiver screen before retrying. A receiver that shows **Paired** has already saved the key. Exiting after key transfer begins cannot revoke it.
+
+### Optional USB setup
+
+USB setup lets multiple transmitters intentionally share one group key. It also works with earlier authenticated firmware that lacks direct pairing. Unsigned v1 broadcasts remain incompatible.
+
+1. Connect the TX over trusted USB. In **Devices → Edit settings → Radio settings**, choose a preset and **Set group key**.
+2. Select **Generate key**, then **Copy key** before **Apply changes**. Keep a private copy in a password manager if you want to add receivers later. Companion cannot read a saved key back.
+3. Connect each RX in turn. Choose the same preset and **Set group key**, paste the same key and apply. Repeat for any additional TXs in the group. Clear your clipboard when finished.
+4. Wait for the TX name on each RX before testing a click. All receivers listening to that TX can act on a single broadcast.
+
+**Applying Replace group key or Clear key and disable LoRa on an RX removes all its direct pairings.** Leave **Keep all pairings** selected for ordinary settings changes. Anyone with a group key can send valid clicks for that group. To exclude a lost device, rotate the affected group key on the TX and pair it again with each trusted RX.
+
+## Listen to multiple transmitters
+
+**All paired transmitters on the receiver’s radio preset can trigger the same Previous and Next actions.** Leave the receiver on its home screen. It accepts clicks from any of them without switching. This also applies to transmitters that share a USB group key. When upgrading from single-TX selection, check that you trust every member of the group.
+
+Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Companion, open **Devices → Edit settings → Radio settings** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
+
+Discovery is automatic. Each TX announces its name and ID about every 10–12 seconds. Wait for each name and a fresh signal before testing. The first packet from each TX after discovery, a restart, a preset change or 45 seconds of silence establishes its baseline without emitting a cue. The other transmitters can keep sending clicks.
+
+On the M5, **B1** and **B2** move the highlight to show each transmitter’s signal strength. On the T-Beam Supreme, tap **BOOT** to view the next transmitter. These buttons only change the display. Direct pairings stay visible while offline. After a restart, a short TX ID appears until the name arrives.
+
+Avoid pressing two transmitters at exactly the same time. Overlapping radio packets can collide and a click may be missed.
+
+TX sends Previous/Next broadcasts. Outside direct pairing, RX sends no radio replies. TX therefore cannot report whether any RX received a cue. Check the destination application during rehearsal.
+
+HMAC authenticates discovery and clicks. Names, IDs and clicks remain visible over the air. RX rejects previously accepted and older packets from each TX, even after reboot or roster expiry. A valid recording newer than everything that RX has heard can still look current. Direct pairing gives the RX a starting counter for that TX. Use a fresh group key after erasing flash or when adding a receiver manually without trusted counter history.
 
 ## Outputs
 
-In **Edit settings**, each profile has **Previous button click** and **Next button click** lists. Use **Add action** to choose LoRa TX, BLE keyboard, BLE MIDI, OSC, UDP, TCP or Cloud TX. Each click can run up to eight enabled actions in order. Duplicate an OSC action and change its host/port to send the same click to another destination. Actions can be reordered, disabled or removed. For Cloud TX, first create a room in UberClicker Companion and save its TX pairing code under **Cloud connection** in the USB setup app. See [Cloud setup](cloud.md).
+Each profile has **Previous button** and **Next button** action tables. Choose an action type and select **Add action**: LoRa TX, keyboard, [USB to Companion](redundant-clicks.md), BLE MIDI, OSC, UDP, TCP, ProPresenter or Cloud TX. Each click can run up to eight actions. The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. A busy output does not delay the others. For rapid LoRa clicks, use Balanced. Long Range can keep the radio busy for more than 200 ms. Duplicate an OSC action and change its host/port to send the same click to another destination. Tap an action to change its settings, disable it or remove it. For Cloud TX, enable a Cloud action and Wi-Fi, then enter the code displayed on the clicker in Companion’s Cloud page. See [Cloud setup](cloud.md).
 
-Add **LoRa TX** to broadcast that event; remove it for local-only clicks. RX runs its own actions when it hears the event from the selected TX. Wi-Fi settings and destinations belong to each device independently. Saved single-output settings migrate automatically, retaining inactive local mappings as disabled actions on LoRa-only transmitters. Update the app and firmware together.
+On TX, open the two-button menu and select **Cloud pairing** to show the current code, connection status or account-linked state. B1 retries the connection when prompted. B2 returns to the menu and both buttons return home.
+
+For direct ProPresenter control, add ProPresenter to both button action lists, set the host and API port from ProPresenter’s Network settings, and configure a Wi-Fi network. See [ProPresenter direct](outputs.md#propresenter-direct).
+
+Add **LoRa TX** to broadcast that event; remove it for local-only clicks. RX runs its own actions when it accepts a click from any paired TX. Wi-Fi settings and destinations belong to each device independently. Saved single-output settings migrate automatically, retaining inactive local mappings as disabled actions on LoRa-only transmitters. Update the app and firmware together.
 
 In **Edit settings → Wi-Fi networks**, use **Add Wi-Fi network** for each network,
 enter its name and password, then apply. Remove any entries you no longer need.
@@ -43,12 +81,12 @@ network, and keeps trying until one connects. Removing all entries disables Wi-F
 joining. List size depends on the device's available settings storage. Update the
 app and firmware together; existing saved Wi-Fi credentials are preserved.
 
-OSC, raw UDP and TCP use the device's Wi-Fi connection. The existing MIDI output is BLE MIDI. USB serial is for configuration/programming, not USB HID or MIDI.
+OSC, raw UDP and TCP use the device's Wi-Fi connection. The existing MIDI output is BLE MIDI. USB serial supports configuration, programming and the USB to Companion action.
 
 ## Standalone outputs and working examples
 
 On TX, combine a **LoRa TX** action with local actions as needed. On RX, configure
-actions for events from the selected transmitter. Add actions to each event in the active profile. Firmware
+actions for events from all paired transmitters. Add actions to each event in the active profile. Firmware
 supports BLE keyboard, BLE MIDI, OSC/UDP, raw UDP and raw TCP. Native USB HID/MIDI
 and RTP-MIDI are unavailable. Output settings and exact encodings are documented
 in [outputs](outputs.md).
@@ -117,6 +155,6 @@ the application before deciding whether to press again.
 
 A refresh or disconnect never requires a factory reset. Reconnect over USB serial and reread settings.
 
-For deliberate erasure: Both → Factory reset → B1 selects Erase → B2 arms → hold both for three seconds. This erases settings, selected TX and Bluetooth bonds. Firmware remains. Releasing early cancels.
+For deliberate erasure: Both → Factory reset → B1 selects Erase → B2 arms → hold both for three seconds. This erases settings, LoRa pairings and Bluetooth bonds. Firmware remains. Releasing early cancels.
 
 This implementation has host tests and builds; physical radio, serial, Bluetooth and output acceptance still require testing on devices.
