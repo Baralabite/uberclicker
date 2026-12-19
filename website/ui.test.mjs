@@ -158,14 +158,16 @@ test('legacy installer entry points redirect to Companion downloads', async () =
   }
 });
 
-test('old website links move to Clikka and installed firmware keeps its OTA feed', async () => {
+test('old website links move to Clikka and installed firmware keeps its OTA feed', async t => {
   const legacy = await worker.fetch(new Request('https://www.uberclicker.com/privacy.html?from=app'), {});
   assert.equal(legacy.status, 308);
   assert.equal(legacy.headers.get('location'), 'https://clikka.org/privacy.html?from=app');
+  const manifest = { version: '0.1.0-ci.20.1' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(manifest));
   const feed = await worker.fetch(new Request('https://uberclicker.com/flash/releases/ota.json'), {
     ASSETS: { fetch: request => new Response(new URL(request.url).pathname) },
   });
-  assert.equal(await feed.text(), '/flash/releases/ota.json');
+  assert.deepEqual(await feed.json(), manifest);
 });
 
 
