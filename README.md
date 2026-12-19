@@ -20,7 +20,7 @@ See [dependency licenses](docs/dependencies.md).
 - [Website](https://clikka.org/), [get started with Clikka Companion](https://clikka.org/#downloads) and [GitHub releases](https://github.com/Baralabite/uberclicker/releases)
 - [Direct configuration, multi-transmitter reception and outputs](docs/user-guide.md)
 - [Cloud relay and desktop companion](docs/cloud.md) — TX over Wi-Fi to keyboard/OSC on a computer
-- [REST API and MCP](docs/integrations.md) — check Cloud Channel listeners and send cues from scripts or assistants
+- [REST API and MCP](docs/integrations.md) — control Clikka Companion locally or send cues to a Cloud Channel from scripts or assistants
 - [Bitfocus Companion module](bitfocus/companion/HELP.md) — receive Clikka Cloud, OSC, UDP or TCP cues directly
 - [Phone remote for iOS and Android](docs/mobile.md) — shared UI with Previous/Next cloud controls
 - [Installation, opt-in Wi-Fi OTA and recovery](docs/flashing.md), [app builds and transport limits](docs/app.md)

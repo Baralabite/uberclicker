@@ -713,10 +713,7 @@ mod tests {
         if cfg!(any(target_os = "macos", target_os = "windows")) {
             assert!(error.is_empty());
             assert!(state.settings.enabled);
-            assert_eq!(
-                state.status.waiting_for_application.as_deref(),
-                Some(target)
-            );
+            assert_eq!(state.status.waiting_for_application.as_deref(), Some(target));
         } else {
             assert!(error.contains("unavailable on this platform"));
             assert!(!state.settings.enabled);

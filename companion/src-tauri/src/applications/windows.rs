@@ -152,7 +152,7 @@ pub(super) fn output_applications() -> Applications {
             let name = if title.is_empty() {
                 executable.to_owned()
             } else {
-                format!("{title} ({executable})")
+                format!("{executable} — {title}")
             };
             Some(Application { id, name })
         })
@@ -211,7 +211,13 @@ struct KeyMessage {
 fn key_messages(key: u16, scan_code: u32, alt: bool) -> (KeyMessage, KeyMessage) {
     // The low word is the repeat count, followed by the scan code and key-state flags.
     let mut flags = 1 | ((scan_code & 0xff) << 16);
-    if scan_code & 0xff00 != 0 {
+    // Some keyboard layouts return a bare scan code for these navigation keys.
+    if scan_code & 0xff00 != 0
+        || matches!(
+            key,
+            VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN | VK_PRIOR | VK_NEXT | VK_HOME | VK_END | VK_LWIN
+        )
+    {
         flags |= 1 << 24;
     }
     if alt {
@@ -321,7 +327,7 @@ mod tests {
 
     #[test]
     fn native_page_key_messages_have_extended_and_release_flags() {
-        let (down, up) = key_messages(VK_NEXT, 0xe051, false);
+        let (down, up) = key_messages(VK_NEXT, 0x51, false);
         assert_eq!(down.message, WM_KEYDOWN);
         assert_eq!(up.message, WM_KEYUP);
         assert_eq!(down.key, VK_NEXT as WPARAM);
@@ -386,6 +392,11 @@ mod tests {
         let mut mapping = crate::model::Settings::default().next.keyboard;
         mapping.modifiers = vec!["Shift".into()];
         let window = Window::from_handle(target.0).unwrap();
+        assert!(matches!(
+            send_to(window, &mapping, Instant::now()),
+            Err(OutputError::Failed(_))
+        ));
+        assert!(target.messages().is_empty());
         send_to(window, &mapping, Instant::now() + Duration::from_secs(1)).unwrap();
         assert!(other.messages().is_empty());
         let messages = target.messages();

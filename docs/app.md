@@ -187,8 +187,8 @@ enabled channels running; the tray's **Pause output** stops all channels.
 Keyboard destinations can be **System — focused application** or, on macOS and
 Windows, a running application chosen from the list. Companion saves the macOS
 bundle ID or Windows executable path and resolves it again for each click.
-On Windows, Companion sends keyboard messages to a window belonging to the chosen
-application. If a click arrives while the selected app is closed, the channel
+On Windows, Companion selects an eligible window belonging to the chosen application
+from the current window order. If a click arrives while the selected app is closed, the channel
 shows **Waiting for app**. Output resumes automatically when you reopen the app.
 Missed keystrokes are never replayed. Choose **Disable output** or use the tray's
 **Pause output** to cancel automatic resumption.

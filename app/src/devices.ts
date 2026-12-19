@@ -142,7 +142,9 @@ export function mountDevices(root: HTMLDivElement) {
     finally { scanning = false; }
   }
   async function request(action: "read" | "apply" | "update", args: Record<string, unknown>) {
-    if (switching || flashLocked || setup?.locked || selected) throw Error("Close the USB editor or installer before using the port.");
+    // Release an idle editor using the same path as manual device switching.
+    if (selected && !switching && !flashLocked && !setup?.locked) await select(undefined);
+    if (switching || flashLocked || setup?.locked || selected) throw Error("Finish the USB edit or installation before using the port.");
     switching = true;
     controls();
     try { return await deviceCommand(action, args); }

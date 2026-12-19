@@ -20,7 +20,7 @@
   {"name":"send_remote_cue","description":"Send one live cue using the Cue tab's configured OSC destinations or connected cloud remote. Confirm before sending. Never automatically retry.","args":{"button":["previous","next"]}},
   {"name":"roll_pairing_code","description":"Replace the connected Cue remote's pairing code. View the new code in Companion.","args":{}},
   {"name":"list_devices","readOnly":true,"description":"List compatible USB devices and their port IDs.","args":{}},
-  {"name":"read_device","readOnly":true,"description":"Read a connected device's status and configuration over USB. Close any open editor first.","args":{"port":"string"}},
+  {"name":"read_device","readOnly":true,"description":"Read a connected device's status and configuration over USB. Finish active edits or firmware installation first.","args":{"port":"string"}},
   {"name":"apply_device","description":"Apply a full config from read_device with matching revision and deviceId. Pass secrets as {} to preserve Wi-Fi and radio keys, or provide wifi and radioKey edits. Temporarily pauses device cues.","args":{"port":"string","deviceId":"string","config":"object","secrets":"object"}},
   {"name":"request_device_update","description":"Request the firmware update screen on a connected device for physical confirmation.","args":{"port":"string","deviceId":"string"}},
   {"name":"open_installer","description":"Select a compatible M5 in Devices and open the verified USB firmware installer for user confirmation.","args":{"port":"string"}},
