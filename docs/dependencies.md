@@ -1,6 +1,6 @@
 # Dependency notices and firmware source
 
-UberClicker's authored source is [MIT licensed](../LICENSE). “Noncommercial”
+Clikka's authored source is [MIT licensed](../LICENSE). “Noncommercial”
 describes this project's operation and does not restrict downstream reuse.
 Third-party code retains its licenses. The linked firmware includes **GxEPD2
 under GPLv3**; the combined firmware binary is distributed under GPLv3 terms,

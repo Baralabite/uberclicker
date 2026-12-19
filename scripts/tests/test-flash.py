@@ -11,15 +11,15 @@ with tempfile.TemporaryDirectory(prefix='flash test ') as directory:
     work = Path(directory)
     stub = work / 'pio'
     stub.write_text(f'#!{sys.executable}\n' + '''import json, os, sys
-with open(os.environ['UBERCLICKER_TEST_ARGS'], 'a') as log:
+with open(os.environ['CLIKKA_TEST_ARGS'], 'a') as log:
     log.write(json.dumps(sys.argv[1:]) + '\\n')
 target = sys.argv[sys.argv.index('-t') + 1] if '-t' in sys.argv else 'build'
-if target == os.environ.get('UBERCLICKER_TEST_FAIL_TARGET', 'upload'):
-    sys.exit(int(os.environ.get('UBERCLICKER_TEST_STATUS', '0')))
+if target == os.environ.get('CLIKKA_TEST_FAIL_TARGET', 'upload'):
+    sys.exit(int(os.environ.get('CLIKKA_TEST_STATUS', '0')))
 ''')
     stub.chmod(0o755)
     args_file = work / 'arguments'
-    env = dict(os.environ, PATH=f'{work}:{os.environ["PATH"]}', UBERCLICKER_TEST_ARGS=str(args_file))
+    env = dict(os.environ, PATH=f'{work}:{os.environ["PATH"]}', CLIKKA_TEST_ARGS=str(args_file))
     def calls():
         return [json.loads(line) for line in args_file.read_text().splitlines()]
 
@@ -44,11 +44,11 @@ if target == os.environ.get('UBERCLICKER_TEST_FAIL_TARGET', 'upload'):
     for args in [[], ['bad'], ['TX'], ['tx', 'port', 'extra'], ['rx', '--unknown'], ['rx', '']]:
         result = subprocess.run([root / 'flash.sh', *args], env=env, capture_output=True)
         assert result.returncode == 2 and not args_file.exists()
-    env['UBERCLICKER_TEST_STATUS'] = '17'
+    env['CLIKKA_TEST_STATUS'] = '17'
     for options in [[], ['--erase']]:
         for target in (['build', 'erase', 'upload'] if options else ['upload']):
             args_file.unlink(missing_ok=True)
-            env['UBERCLICKER_TEST_FAIL_TARGET'] = target
+            env['CLIKKA_TEST_FAIL_TARGET'] = target
             result = subprocess.run([root / 'flash.sh', 'rx', *options], env=env, capture_output=True)
             assert result.returncode == 17
             targets = [call[call.index('-t') + 1] if '-t' in call else 'build' for call in calls()]

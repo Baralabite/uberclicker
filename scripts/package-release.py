@@ -24,10 +24,10 @@ def protocol_metadata(header, settings_schema, radio_source):
     if schema not in (1, 2, 4) or values['configProtocolVersion'] != (1 if schema == 1 else 2) or settings_schema != schema:
         raise ValueError('Review firmware/settings/client protocol compatibility before packaging')
     if schema == 4:
-        wire_versions = {int(n) for n in re.findall(r'b\[\s*2\s*\]\s*=\s*(\d+)\s*;', radio_source)}
-        if wire_versions != {1}:
+        wire_versions = {int(n) for n in re.findall(r'\bProtocolVersion\s*=\s*(\d+)\s*;', radio_source)}
+        if wire_versions != {2}:
             raise ValueError('Review broadcast radio version against the source')
-        return {**values, 'radioProtocolVersion': 1, 'radioMode': 'broadcast', 'configTransport': 'usb_serial',
+        return {**values, 'radioProtocolVersion': 2, 'radioMode': 'broadcast', 'configTransport': 'usb_serial',
                 'bleFramingVersion': 0, 'remoteConfigRadioVersion': 0, 'preserveSettingsSchemas': [1, 2, 3, 4],
                 'settingsMigration': 'atomic-on-apply-v1-v3-to-v4'}
     wire_versions = {int(n) for n in re.findall(r'p\[\s*2\s*\]\s*=\s*(\d+)\s*;', radio_source)}
@@ -45,7 +45,7 @@ def source_bundle(layout, output):
     with zipfile.ZipFile(output / 'firmware-source.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(set(files)):
             source = ROOT / name
-            if source.is_file(): archive.write(source, 'uberclicker/' + name)
+            if source.is_file(): archive.write(source, 'clikka/' + name)
         for key, prefix in [('librarySource', 'libraries'), ('frameworkSource', 'arduino-core')]:
             directory = Path(layout[key])
             if not directory.is_dir(): raise ValueError('Missing installed dependency source')
@@ -146,8 +146,8 @@ def main():
     conf = configparser.ConfigParser(interpolation=None)
     conf.read(ROOT / "firmware/platformio.ini")
     section = conf["env:thinknode_m5"]
-    flags = re.sub(r"\s*-D\s+UBERCLICKER_VERSION=\S+", "", section.get("build_flags", ""))
-    section["build_flags"] = flags + '\n-D UBERCLICKER_VERSION=\\"' + args.version + '\\"'
+    flags = re.sub(r"\s*-D\s+CLIKKA_VERSION=\S+", "", section.get("build_flags", ""))
+    section["build_flags"] = flags + '\n-D CLIKKA_VERSION=\\"' + args.version + '\\"'
     section["extra_scripts"] = section.get("extra_scripts", "") + "\npost:" + str(ROOT / "scripts/export-flash-layout.py")
     with tempfile.TemporaryDirectory(prefix="uc-release-") as temp:
         if not conf.has_section("platformio"):

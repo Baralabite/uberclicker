@@ -1,16 +1,19 @@
-> Current broadcast implementation (1 November 2026): see [user guide](user-guide.md). USB serial configuration only on TX and RX; Bluetooth is reserved for keyboard/MIDI output; no radio configuration, no saved app credentials, and no RX radio replies. Sections below describing BLE configuration and paired radio/admin flows are historical.
+> See the [current pairing instructions](user-guide.md#pair-a-lora-group). LoRa pairing is the only two-way radio operation. Clicks remain one-way. General configuration uses USB serial. Bluetooth is reserved for keyboard and MIDI output. Earlier BLE configuration and remote administration sections below are historical.
 
 # Minimal device interface
 
 The status bar shows the device name instead of the device/output type
 label, beside mode icons and voltage-estimated battery percentage. LoRa uses cellular bars:
-TX always shows full bars; RX uses the selected transmitter's measured RSSI.
+A paired TX shows full bars. RX uses the highlighted transmitter’s measured RSSI.
+An RX or a TX profile with LoRa enabled shows **LoRa unpaired** until the
+[group key](user-guide.md#pair-a-lora-group) is set on the devices or over USB.
 Bluetooth, Wi-Fi, keyboard, MIDI, OSC, UDP and TCP have distinct icons; disconnected
 Wi-Fi is slashed. Unknown battery readings show **--%**.
 TX home centres the device name in its body too. Names wrap at spaces and scale to fill the available width and height. Button instructions
 are hidden. With one recent TX, RX home shows a bold **Receiving:** heading above its device
-name, scaled to fill the remaining space, with Last Seen beneath it. Multiple recent transmitters use the selectable list
-of TX device names and Last Seen times; none shows the waiting screen.
+name, scaled to fill the remaining space, with Last Seen beneath it. The list includes saved transmitters even when offline. A short TX ID appears
+until the receiver hears the name. Fresh entries show Last Seen. Offline entries
+show **Saved** or **Waiting for TX**.
 [Open the review](../device-preview.html).
 
 ![Actual minimal TX renderer examples](../designs/firmware/tx-review-sheet.png)
@@ -60,7 +63,7 @@ line. Thus an average of four bars can coexist with `2/3 RX` and `1 RX OFFLINE`.
 The battery symbol is unknown/low/medium/high from core voltage bands; these bands
 still need physical calibration. No charging or remaining-runtime claim is made.
 
-## Two buttons and the three-item TX menu
+## Two buttons and the TX menu
 
 B1 is GPIO21 and B2 GPIO14, active low. At TX home, a debounced release still
 requests Previous or Next, with no held repeat. The paper stays quiet: it does
@@ -70,28 +73,30 @@ Buttons held at startup must first be released.
 
 The TX menu contains exactly:
 
-1. **Receiver status**
-2. **Pair new RX**
-3. **Factory reset**
+1. **LoRa pairing**
+2. **Bluetooth pairing**
+3. **Cloud pairing**
+4. **Factory reset**
+5. **Radio status**
 
-B1 moves, B2 selects, Both returns home. Menus pause cues. Receiver status shows
-three paired receivers per page: name, full ID and fresh RSSI, **Offline** or
-**Unknown**. B1 advances pages, B2 returns to Menu, Both returns home. Invalid or
-stale samples never appear as current RSSI. There are no routine profile, device,
-LAN, route, account or firmware-update menu entries.
+B1 moves, B2 selects, Both returns home. Menus pause cues. Radio status explains
+the one-way broadcast and shows the preset to match on all devices.
 
-Pair new RX opens the physically authorized native BLE setup window. The app
-handles adding a receiver and can manage existing receivers during that window;
-opening it alone does not add a receiver or change cue routing. Initial claim and
-pairing keep their required actual device identity/passkey screens. Either button
-requests setup exit, while output remains paused until the service actually exits.
-Native BLE is sufficient; browser USB flashing remains a separate required path.
+Bluetooth pairing opens the output-host pairing window for Bluetooth keyboard and
+MIDI. Either button requests pairing exit. Cloud pairing displays the current
+eight-character code, or shows Wi-Fi and account-link status. B1 retries a pending
+Cloud connection when prompted, B2 returns to Menu, and Both returns home.
 
-RX buttons never generate cues. Its local menu retains **App setup**, **Factory
-reset**, **Back** for initial pairing and physical recovery. During a remote edit
-it displays **Managed by TX / Cues paused** with the authenticated controller ID;
-Both still opens that local recovery path. Repeated status snapshots do not eject
-the user from reset confirmation.
+RX buttons browse signal strength. Every paired TX on the same preset can
+trigger actions regardless of the highlight. The RX
+menu contains **LoRa pairing**, **Bluetooth pairing**, **Factory reset**, and **Back**.
+
+Open **LoRa pairing** on both devices. B2 confirms matching six-digit codes and B1
+cancels. After both screens show **Paired**, either button exits. T-Beam RX uses
+a three-second BOOT hold to start, a one-second hold to confirm and a tap to
+cancel or exit. Release BOOT after each hold. On the home screen tap BOOT to
+view the next TX. Pairing highlights the newest TX and preserves other
+entries. When presets differ, the RX shows the preset to use on the TX. **RX list full** leaves the saved list unchanged.
 
 ## Deliberate reset and exceptional recovery
 
@@ -108,10 +113,9 @@ this. The guarded reset preserves firmware while clearing local settings,
 credentials, profiles, controller keys and bonds. A local reset cannot delete an
 offline cloud record; no account service is required or implemented.
 
-Firmware updates start from the local authorized BLE app: open physical setup,
-connect, then choose **Open update screen**. The clicker still requires physical
-**B1 Check** and **B1 Install**. The app requests the screen only; it cannot check,
-download or write firmware, and remote LoRa administration cannot open it. Busy
+Companion installs firmware over USB from **Devices → Flash**. The firmware also
+supports a local serial request to open its OTA screen. The clicker requires physical
+**B1 Check** and **B1 Install**; remote LoRa administration cannot open it. Busy
 updates suppress ordinary buttons. The Tx menu remains exactly the three items
 above. Browser USB installation and recovery remain available.
 
@@ -182,9 +186,9 @@ Rebuild/check from the repository root:
 python3 scripts/build-device-preview.py
 python3 scripts/build-device-preview.py --check
 c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=undefined -Ifirmware/include \
-  firmware/src/device_ui.cpp firmware/tests/ui/device_ui_test.cpp \
-  -o /tmp/uberclicker-ui-test
-/tmp/uberclicker-ui-test
+  firmware/src/device_ui.cpp firmware/src/device_controls.cpp firmware/tests/ui/device_ui_test.cpp \
+  -o /tmp/clikka-ui-test
+/tmp/clikka-ui-test
 ```
 
 The standard-library script compiles production UI assertions, generates 69 PBM/PNG

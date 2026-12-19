@@ -4,14 +4,34 @@
 
 namespace outputs {
 enum class Result : uint8_t { Rejected, Pending, Submitted, Sent, Unknown };
-// One bounded event at a time; never retry a cue after a pause or reconnect.
+struct Ticket {
+  uint32_t click;
+  uint8_t index;
+};
+struct Completion {
+  Ticket ticket;
+  Result result;
+};
+
+// Track the latest click only. Independent workers can finish in any order.
 class ActionSequence {
   JsonDocument actions;
-  size_t index = 0;
-  uint32_t started = 0, epoch = 0;
-  bool running = false, waiting = false, available = false;
+  uint32_t started = 0, epoch = 0, click = 0;
+  uint8_t remaining = 0, pending = 0;
+  bool running = false, available = false;
   bool failed = false, uncertain = false, submitted = false, sent = false;
   Result result = Result::Rejected;
+
+  enum Priority { Radio, Local, Network };
+  static Priority priority(JsonObjectConst action) {
+    if (action["type"] == "lora") {
+      return Radio;
+    }
+    if (action["type"] == "usb_companion" || action["type"] == "ble_keyboard" || action["type"] == "ble_midi") {
+      return Local;
+    }
+    return Network;
+  }
   void record(Result value) {
     failed |= value == Result::Rejected;
     uncertain |= value == Result::Unknown;
@@ -19,45 +39,100 @@ class ActionSequence {
     sent |= value == Result::Sent;
   }
   void finish() {
-    // A partial failure must never be hidden by a later successful action.
-    result = uncertain || (failed && (sent || submitted)) ? Result::Unknown :
-             failed ? Result::Rejected : submitted ? Result::Submitted : Result::Sent;
-    running = false; available = true; actions.clear();
+    if (uncertain || (failed && (sent || submitted))) {
+      result = Result::Unknown;
+    } else if (failed) {
+      result = Result::Rejected;
+    } else {
+      result = submitted ? Result::Submitted : Result::Sent;
+    }
+    running = false;
+    available = true;
+    actions.clear();
   }
+
 public:
+  static constexpr size_t MaxActions = 8;
   uint32_t issuedAt() const { return started; }
   bool busy() const { return running; }
   Result start(JsonArrayConst list, uint32_t now, uint32_t generation) {
-    if (running || !list || list.size() > 8) return Result::Rejected;
-    actions.clear(); auto enabled = actions.to<JsonArray>();
-    for (auto action : list) if (action["enabled"] == true) enabled.add(action);
-    index = 0; started = now; epoch = generation;
-    waiting = available = failed = uncertain = submitted = sent = false;
-    if (actions.overflowed()) { actions.clear(); return Result::Rejected; }
+    if (!list || list.size() > MaxActions) {
+      return Result::Rejected;
+    }
+    running = available = false;
+    auto enabled = actions.to<JsonArray>();
+    for (auto group : {Radio, Local, Network}) {
+      for (JsonObjectConst action : list) {
+        if (action["enabled"] == true && priority(action) == group) {
+          enabled.add(action);
+        }
+      }
+    }
+    if (actions.overflowed()) {
+      actions.clear();
+      return Result::Rejected;
+    }
+    ++click;
+    started = now;
+    epoch = generation;
+    remaining = (1u << enabled.size()) - 1;
+    pending = 0;
+    failed = uncertain = submitted = sent = false;
     running = true;
     return Result::Pending;
   }
-  void complete(Result value) {
-    if (!running || !waiting) return;
-    waiting = false; record(value); ++index;
-  }
-  template<class Submit, class Ready>
-  void poll(uint32_t now, uint32_t generation, bool paused, Submit submit, Ready ready) {
-    if (!running) return;
-    if (!output_safety::current(paused, epoch, generation, started, now)) {
-      record(waiting ? Result::Unknown : Result::Rejected); finish(); return;
+  void complete(Completion completion) {
+    Ticket ticket = completion.ticket;
+    if (!running || ticket.click != click || ticket.index >= MaxActions ||
+        !(pending & (1u << ticket.index))) {
+      return;
     }
-    if (waiting) return;
-    if (index == actions.size()) { finish(); return; }
-    JsonObjectConst action = actions[index];
-    if (!ready(action)) return;
-    Result value = submit(action);
-    if (value == Result::Pending) waiting = true;
-    else { record(value); ++index; }
+    pending &= ~(1u << ticket.index);
+    record(completion.result);
+  }
+  template <class Submit, class Ready>
+  void poll(uint32_t now, uint32_t generation, bool paused, Submit submit, Ready ready) {
+    if (!running) {
+      return;
+    }
+    if (!output_safety::current(paused, epoch, generation, started, now)) {
+      failed |= remaining != 0;
+      uncertain |= pending != 0;
+      finish();
+      return;
+    }
+    // A held key, busy radio or outstanding response only affects its own action.
+    for (uint8_t i = 0; remaining && i < actions.size(); ++i) {
+      const uint8_t bit = 1u << i;
+      if (!(remaining & bit)) {
+        continue;
+      }
+      JsonObjectConst action = actions[i];
+      Result value = Result::Rejected;
+      if (priority(action) != Local || uint32_t(now - started) < output_safety::LocalTimeoutMs) {
+        if (!ready(action)) {
+          continue;
+        }
+        value = submit(action, Ticket{click, i});
+      }
+      remaining &= ~bit;
+      if (value == Result::Pending) {
+        pending |= bit;
+      } else {
+        record(value);
+      }
+    }
+    if (!remaining && !pending) {
+      finish();
+    }
   }
   bool takeResult(Result &value) {
-    if (!available) return false;
-    available = false; value = result; return true;
+    if (!available) {
+      return false;
+    }
+    available = false;
+    value = result;
+    return true;
   }
 };
-}
+} // namespace outputs

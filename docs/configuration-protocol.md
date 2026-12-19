@@ -1,6 +1,33 @@
 > Current implementation: TX and RX configuration is USB serial only. No BLE configuration GATT service or characteristics are registered; Bluetooth remains available for keyboard/MIDI output. Status reports `ble_config:false` and `serial_config:true`. Serial accepts `UC:` followed by a protocol-v2 JSON request and newline at 115200 baud, returning the same prefix plus a JSON response. Serial requests are trusted without a screen code, saved credentials or a physical setup window. Connecting USB and reading settings does not pause cues, disconnect BLE or open Bluetooth pairing; only an active settings edit pauses cues, with Apply/Cancel resuming output. Legacy `code`, `claim`, `authorize`, and remote `receiver` requests are rejected. Configuration uses schema v4 (multiple Wi-Fi networks and per-button action lists) with the existing protocol-v2 validation/apply operations; legacy peers are retained only for settings migration and are not used by broadcast radio. Historical BLE/remote/owner-token sections below do not apply to this implementation.
 
-# UberClicker configuration protocol 2
+### LoRa group key
+
+Devices with `status.capabilities.radio_pairing` support local button-initiated
+pairing. During that flow USB status and read remain available. Mutations return
+`BUSY`. Successful changes to the group or preset advance the configuration
+revision. Reread settings after pairing.
+
+Multi-transmitter RX firmware reports `status.radioTransmitterCount` for direct
+pairings and `status.capabilities.maxRadioTransmitters` for their capacity
+(eight, or seven with a USB or legacy group). Direct pairing adds or updates
+one TX by ID. When `status.capabilities.radio_listen_all` is true, the RX
+accepts cues from all authenticated transmitters on the public `radio` preset.
+A sole direct TX sets the preset at pairing. Further transmitters keep their
+own keys and leave the common preset unchanged. Changing `radio` preserves
+pairings. Browsing signal strength has no effect on cue routing.
+
+#### Optional USB setup
+
+When `status.capabilities.radio_hmac` is true, `status.radioKeyConfigured`
+reports whether LoRa has a key. The optional `validate.secrets.radioKey` uses
+`{"op":"replace","value":"<64 lowercase hex digits>"}`, `{"op":"keep"}` or
+`{"op":"clear"}`. Generate 32 random bytes once for the group. All-zero keys
+are invalid. Omission and `keep` preserve every pairing. Applying `replace` or
+`clear` removes all direct TX entries on RX. Warn users before applying either
+operation. Replacement installs one shared group. Clearing disables LoRa. Read, status and begin
+never return key material. Do not reuse legacy peer keys. Only the dedicated pairing protocol may transfer a key over LoRa, inside its encrypted envelope.
+
+# Clikka configuration protocol 2
 
 Development contract; unreleased. The 120-second progress lease and durable Apply
 receipt policy implement the focused review corrections; hardware acceptance is
@@ -11,15 +38,32 @@ BLE UUIDs and fragment header version 1 are unchanged from the first development
 implementation. Protocol-1 apps must reject v2 status instead of overwriting it.
 Normative model: `config.schema.json`; integration: `firmware/include/config_service.h`.
 
+## USB cue frames
+
+Firmware advertising `usb_companion` in `capabilities.outputs` supports one enabled USB cue action per button. The same button cannot also have an enabled `ble_keyboard` action. That keyboard action uses native HID on T-Beam Supreme (`native_usb:true`) and BLE on M5.
+
+On the 115200 baud settings port, USB cues use a separate `CUE:` prefix and one UTF-8 JSON object per line. Configuration still uses `UC:`. Example frames follow.
+
+```text
+CUE:{"v":1,"type":"ready","receiverId":"0123456789ab","ms":1000}
+CUE:{"v":1,"type":"click","ms":1042,"button":"next","transmitterId":"aabbccddeeff","transmitterName":"Stage A","idempotencyKey":"aabbccddeeff:00000002:0000000f"}
+```
+
+An active USB cue profile emits ready frames every second. The desktop listener flushes the input on open and uses the ready frame to establish device uptime. Clicks carry the original transmitter identity and key. The receiver’s `ms` is a wrapping uint32 millisecond tick at local cue submission. The desktop checks freshness against that baseline and uses the same 750 ms output deadline as Cloud.
+
 ## Schema 4 action lists
 
 Profiles are `{name,previous:Action[],next:Action[]}`. Each event accepts 0–8 actions.
 An action has `{type,enabled,host,port,key,modifiers,midi,osc,payload}`; types are
-`lora`, `ble_keyboard`, `ble_midi`, `osc_udp`, `udp`, `tcp`, `cloud`. Existing mapping
+`lora`, `usb_companion`, `ble_keyboard`, `ble_midi`, `osc_udp`, `udp`, `tcp`, `propresenter`, `cloud`. Existing mapping
 bounds apply. Each network action owns its endpoint, so duplicate OSC actions can
 address different hosts/ports. Cloud retains its fixed HTTPS endpoint and sends
 button events through the cloud relay. LoRa sends only from TX. There is no global `route` or profile
 `output`/endpoint in schema 4. Disabled actions remain stored but are not executed.
+
+ProPresenter actions send a single HTTP GET to the configured host and API port,
+using the physical cue direction for `/v1/trigger/previous` or `/v1/trigger/next`.
+Firmware advertises support in `capabilities.outputs`.
 
 Cloud-capable firmware reports `capabilities.cloud_output:true` and a separate
 status field `cloud:{room,configured}`. A trusted local serial request
@@ -40,10 +84,14 @@ values, revision and secrets are preserved. Migration is in memory until Apply
 (or the existing atomic role-change save); the original NVS slot is retained.
 Clients must require schema 4; older firmware must be updated before using this app.
 
-Actions execute in order, with one event in flight and a 750 ms event expiry.
-Network jobs inherit the event’s timestamp. Pause, profile changes and reconnect
-invalidate remaining work. Errors allow later actions within that budget; mixed
-success/failure reports Unknown. Total stored settings/secrets still fit 8192 bytes.
+Firmware tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. Within
+each group it visits actions in list order and skips past busy outputs. Workers
+measure deadlines from the original click. Local sockets have 80 ms, keyboard
+and MIDI have 100 ms, and the whole click has 150 ms. A new click can start
+immediately. Only its own results update its status. Pause and profile changes
+cancel pending work. Reconnect invalidates work on the affected transport.
+Mixed success and failure reports Unknown. Total stored settings and secrets
+must fit 8192 bytes.
 
 ## Topology and authority
 

@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "ota_update.h"
+#include "output_safety.h"
+#include "radio_pairing.h"
 
 // UI is a presentation boundary, not a second configuration model. Core copies
 // committed config/status into Snapshot; UI never owns BLE/radio/output lifecycles.
@@ -14,21 +16,30 @@ enum class Setup : uint8_t { None, App, Claim, Pairing, Editing, RemoteEditing }
 // Presentation status for the contract-v2 receiver operation; not persisted
 // settings. Confirmed requires a correlated authenticated ok:true response; rejection
 // and cached data must retain their own states.
-enum class RemoteState : uint8_t { None, Pending, Confirmed, Unreachable, Unknown, Cached, Rejected };
+enum class RemoteState : uint8_t {
+  None,
+  Pending,
+  Confirmed,
+  Unreachable,
+  Unknown,
+  Cached,
+  Rejected
+};
 enum class RemoteOperation : uint8_t { Status, Read, Begin, Validate, Apply, Cancel, Result };
 struct RemoteStatus {
   RemoteState state = RemoteState::None;
   RemoteOperation operation = RemoteOperation::Status;
-  bool editing = false; // actual receiver edit lease, never inferred from a send
+  bool editing = false;       // actual receiver edit lease, never inferred from a send
   bool resultApplied = false; // Result reply state == applied, not merely ok:true
-  char deviceId[33] = {}; // Tx: selected admin Rx; Rx: authenticated controller
+  char deviceId[33] = {};     // Tx: selected admin Rx; Rx: authenticated controller
   char name[33] = {};
 };
 // Core supplies configured membership and authenticated probe results. UI never
 // infers a link from a cue send, cached ACK, RSSI alone, or an unpaired packet.
 enum class ReceiverState : uint8_t { Unknown, Connected, Offline };
 struct ReceiverLink {
-  bool paired = false, fresh = false, signalValid = false;
+  bool paired = false, fresh = false, signalValid = false, saved = false;
+  bool checkPreset = false;
   ReceiverState state = ReceiverState::Unknown;
   int16_t rssiDbm = 0;
   uint32_t lastSeenSeconds = 0;
@@ -41,22 +52,56 @@ struct ReceiverSummary {
   uint8_t averageBars = 0;
 };
 enum class Action : uint8_t {
-  None, SelectPrevious, SelectNext, Previous, Next, CycleProfile, OpenSetup, CloseSetup, OpenPairing, FactoryReset, OpenUpdates, CloseUpdates, CheckUpdate, InstallUpdate
+  None,
+  SelectPrevious,
+  SelectNext,
+  Previous,
+  Next,
+  CycleProfile,
+  OpenSetup,
+  CloseSetup,
+  OpenPairing,
+  OpenRadioPairing,
+  ConfirmRadioPairing,
+  CloseRadioPairing,
+  FactoryReset,
+  OpenUpdates,
+  CloseUpdates,
+  CheckUpdate,
+  InstallUpdate,
+  RetryCloud
 };
-enum class View : uint8_t { Home, Menu, Device, Setup, ResetChoice, ResetArmed, Updates, Receivers };
+enum class View : uint8_t {
+  Home,
+  Menu,
+  Device,
+  Setup,
+  ResetChoice,
+  ResetArmed,
+  Updates,
+  Receivers,
+  CloudPairing,
+  RadioPairing
+};
 struct Snapshot {
   Role role = Role::Tx;
   Route route = Route::LoRa;
   Battery battery = Battery::Unknown;
   int8_t batteryPercent = -1;
   bool wifiConnected = false;
+  bool cloudEnabled = false, cloudLinked = false;
+  output_safety::BluetoothStatus bluetooth = output_safety::BluetoothStatus::Disabled;
   Outcome outcome = Outcome::None;
   Setup setup = Setup::None;
   ota_update::Status update;
   RemoteStatus remote;
+  bool needsRadioKey = false, pairingFull = false;
+  bool longRange = false, presetMismatch = false;
+  radio_pairing::State radioPairing = radio_pairing::State::Off;
+  uint32_t comparisonCode = 0;
   bool receiverRosterKnown = false, linkMonitoringAvailable = false;
   ReceiverLink receivers[8];
-  // Copied from schema-v2 peers/activePeer. Admin selection NEVER changes this.
+  // On RX this identifies the signal display only. All trusted TXs can send cues.
   char cueReceiverId[33] = {};
   bool paused = false;
   bool recoveryRequired = false; // ConfigStatus: no claim/config until physical reset
@@ -67,7 +112,7 @@ struct Snapshot {
   char next[33] = "Next";
   char output[33] = "BLE keyboard";
   char lastAction[33] = "";
-  char bluetoothName[41] = "UberClicker";
+  char bluetoothName[41] = "Clikka";
   // Core supplies real output-host pairing or serial edit text.
   char setupLine1[33] = "Pair in computer Bluetooth";
   char setupLine2[33] = "";
@@ -78,7 +123,7 @@ struct Frame {
   uint8_t pixels[Bytes] = {}; // row-major, MSB left; 1 = black
 };
 class Controller {
- public:
+public:
   // Call setSnapshot and poll on the input/core task only. Values are copied.
   void setSnapshot(const Snapshot &snapshot);
   // Raw pressed levels, sampled frequently. Includes debounce, release-only
@@ -88,8 +133,10 @@ class Controller {
   View view() const { return view_; }
   unsigned selection() const { return selection_; }
   void render(Frame &frame) const;
- private:
-  Action gesture(unsigned button);
+
+private:
+  enum class Button { First, Second, Both };
+  Action gesture(Button button);
   Snapshot snapshot_;
   View view_ = View::Home;
   unsigned selection_ = 0;

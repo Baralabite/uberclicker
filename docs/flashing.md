@@ -1,40 +1,33 @@
 # Firmware installation and recovery
 
-The [browser installer](https://uberclicker.com/flash/) accepts only published
-experimental ThinkNode M5 releases. Stable firmware is unavailable pending device
+The [Clikka Companion installer](https://clikka.org/#downloads) accepts published
+experimental ThinkNode M5 releases and local TX/RX build files. Stable firmware is unavailable pending device
 UI review and physical hardware acceptance. CI and serial mocks do not establish
 a successful hardware flash. Do not flash a connected device without its owner's
 approval.
 
-## Desktop Companion installation
+## Clikka Companion installation
 
-Open **Install** in Companion on macOS, Windows or Linux. The native USB bridge
-works without browser Web Serial, Python or PlatformIO. Connect a USB data cable,
-disconnect any session in **Configure**, then refresh and select the intended USB
-device. Confirm the physical board, choose a prerelease and installation mode,
-then **Verify downloads & connect**. Review the ready state before **Write firmware**.
+Select the clicker in **Devices**. Companion opens its USB connection and reads
+its configuration. Open **Flash** and choose **TX** or **RX**. The device’s
+current role is selected when available. The firmware dropdown defaults to the
+highest available version for that role and also lists older versions.
 
-Companion reads published firmware releases directly from GitHub, using GitHub's
-manifest SHA-256 digest and the image hashes in that manifest. Only public
-prereleases with a completed, hashed manifest asset appear. **Refresh releases**
-loads new builds or retries after a network error; GitHub's unauthenticated API
-rate limit can temporarily prevent loading. The browser installer still uses the
-website mirror, which must be deployed separately to Cloudflare production.
+Leave **Erase** unchecked to keep settings. Checking it removes settings, Wi-Fi
+credentials and pairings when you flash. Choose **Flash** to verify the release,
+check the chip and partition layout, install the firmware and verify the write.
+Keep the cable connected until verification finishes.
 
-The desktop and browser installers use the same pinned flashing engine and safety
-checks: ESP32-S3/4 MB detection, exact partition matching for Keep settings,
-explicit consent for full erase, and SHA-256 read-back verification. Configure and
-Install share exclusive native serial ownership. A failed connection or write
-requires an explicit retry; never unplug during writing. No physical flash has
-been validated by these software tests.
+Companion verifies the published TX/RX archive against GitHub’s SHA-256 digest
+before extracting its manifest and images. Companion checks the role, version and image
+hashes before writing. Preserve mode requires a matching partition layout.
+TX/RX firmware keeps its role after a factory reset.
 
-The installer uses configurable firmware. After installation, use **Configure**
-to select Transmitter or Receiver. For a role fixed in firmware, use the release's
-`thinknode-m5-tx.zip` or `thinknode-m5-rx.zip` with the command-line recovery
-instructions below. Each archive contains a complete, independent image set,
-manifest (`firmwareRole: tx` or `rx`), checksums, source and licenses. Extract one
-archive and use only its images and offsets. Installing configurable firmware over
-a fixed-role build removes the role lock while preserving compatible settings.
+To install a local build in Companion, open **Flash → Load local firmware** and
+select `manifest.json` and every `.bin` image from a local build directory produced
+by `scripts/package-release.py`. Companion verifies the images, role and partition
+layout and offers the local build in the version dropdown. Leave **Erase** unchecked
+to preserve settings. Local builds work without a published GitHub release.
 
 ## Flash locally as TX or RX
 
@@ -67,32 +60,15 @@ older record. These commands use the current OTA partition layout; an older
 single-slot installation needs the explicit migration described below first.
 The original `thinknode_m5` environment remains app-configurable.
 
-## Browser installation
+## Upgrading to authenticated LoRa
 
-Use desktop Chrome or Edge on HTTPS (localhost also works for development), a USB
-data cable and the Elecrow ThinkNode M5's CH340 serial connection. Close PlatformIO
-monitors and other programs using the port. Safari/iPhone/iPad Web Serial is not
-supported. Native USB HID/MIDI is separate from programming and is unverified.
+Use USB to upgrade both ends from radio v1 to v2. OTA requires a matching
+radio version. Current manifests use settings schema 4, configuration protocol 2
+and radio protocol 2. [Pair directly on the devices](user-guide.md#pair-a-lora-group)
+after flashing. A settings-preserving upgrade retains profiles but cannot
+create a shared key. After a full flash erase, rotate the key on all devices.
 
-1. Select **Elecrow ThinkNode M5 · ESP32-S3 · 4 MB · AU915 candidate** after checking the physical
-   board. Chip detection alone cannot identify its board model or radio variant.
-   This candidate uses 917 MHz; regional radio selection is not implemented.
-2. Select **Experimental prereleases**, a real published version, and acknowledge
-   its acceptance limits. An empty release list means no matching assets exist;
-   the installer does not generate example firmware.
-3. Leave **Preserve settings** selected for an upgrade. This requires an exact
-   match of the installed partition-table bytes. The installer refuses changed
-   layouts. Existing firmware from another project generally needs full erase.
-4. If deliberately replacing the installation, select **Erase entire device**
-   and check the explicit consent box. This destroys firmware, Wi-Fi credentials,
-   local authorization, profiles and pair keys. It does not alter an offline cloud
-   record. No account/relay service is implemented here.
-5. Choose **Verify downloads & connect**, then the M5's CH340 port. All manifest
-   and image checks finish before opening serial. Connecting resets the device
-   into its bootloader. ESP32-S3 and exactly 4 MB must be detected.
-6. Review the ready status and choose **Write firmware**. Keep cable and power
-   connected. The installer writes the exact release images, reads them back,
-   compares SHA-256 and requests a reset. Test device behavior separately.
+## Preserving settings
 
 Preserve mode checks that image erase sectors avoid NVS. It preserves existing
 settings bytes only when the release layout permits; it is not a backup or a
@@ -107,11 +83,11 @@ must not be treated as a settings-preserving upgrade.
 ## Opt-in Wi-Fi OTA updates
 
 After installing an OTA-capable release by USB, configure Wi-Fi through the app.
-Connect the local TX or RX by USB serial in the desktop browser app, then choose
-**Open firmware update screen**. Serial is trusted without opening pairing/setup. Finish or
-cancel any edit first. This opens only the clicker's update screen; press its
-physical **B1 Check** to contact the update feed. The three-item Tx menu stays
-unchanged. Opening this screen enables OTA for that session only;
+Companion’s device configuration page does not start OTA sessions. Use **Devices → Flash**
+for installation over USB. For clients using the serial protocol, the `updates`
+request opens the clicker’s OTA screen after any edit has finished. Press
+**B1 Check** on the clicker to contact the update feed. Opening this screen enables
+OTA for that session only;
 B2 or both buttons exit and disable it. There are no background checks, automatic
 installs, open upload ports, or app-triggered firmware writes.
 
@@ -127,7 +103,7 @@ retry clock synchronization if the network blocks NTP.
 
 **One-time USB migration:** earlier `huge_app.csv` installations have one large app
 slot. OTA needs `firmware/partitions.csv`: NVS at 0x9000, OTA data at 0xe000, and
-app slots at 0x10000 and 0x200000, each 0x1f0000 bytes. The browser's preserve mode
+app slots at 0x10000 and 0x200000, each 0x1f0000 bytes. The installer's preserve mode
 intentionally refuses this layout change. Use its explicit full-erase installation
 flow once, then claim, configure Wi-Fi and pair devices again. Future OTA writes
 only the inactive app slot, preserving settings and bonds. It never changes the
@@ -140,11 +116,11 @@ single-slot releases stay available in the USB installer but cannot enter the OT
 feed. No compatible release produces an empty feed, not sample firmware. Publishing
 an explicit prerelease tag runs this pipeline; CI artifacts alone are not OTA offers.
 
-The device requires verified HTTPS at `https://uberclicker.com`, checks certificates
+The device requires verified HTTPS at `https://clikka.org`, checks certificates
 against the bundled CA store, and synchronizes its clock before certificate checks.
 Redirects and insecure HTTP are refused. It verifies manifest board, chip, flash,
 settings/config/radio versions and the exact partition layout, then checks image
-size, SHA-256, ESP image validity and embedded UberClicker version/project before
+size, SHA-256, ESP image validity and embedded Clikka version/project before
 selecting the new boot slot. GitHub/Pages publishing access is the trust boundary;
 there is no separate offline firmware-signing key.
 
@@ -228,7 +204,7 @@ npm ci --prefix app
 python3 scripts/tests/test-package-release.py
 python3 firmware/tests/ota/run.py
 node --test website/flash.test.mjs scripts/tests/mirror-releases.test.mjs
-python3 scripts/package-release.py --version 0.1.0-local.1 --allow-dirty --output /tmp/uberclicker-candidate
+python3 scripts/package-release.py --version 0.1.0-local.1 --allow-dirty --output /tmp/clikka-candidate
 ```
 
 The build script uses a fresh temporary build directory and configuration
@@ -240,10 +216,10 @@ Local dirty builds carry `sourceDirty: true` and cannot enter the published mirr
 
 The browser bundles [Espressif esptool-js 0.7.0](https://github.com/espressif/esptool-js)
 under Apache-2.0, with its license in `website/dist/flash/vendor/`. Its bundled
-pako 2.1.0 carries MIT/Zlib attribution. UberClicker remains MIT licensed; third-party
+pako 2.1.0 carries MIT/Zlib attribution. Clikka remains MIT licensed; third-party
 licenses retain their own terms. No manufacturer's firmware or private credentials
 are redistributed.
 
 The linked firmware includes GPLv3 GxEPD2 and ships under GPLv3 terms with a
-corresponding-source archive. UberClicker's own source retains MIT permissions.
+corresponding-source archive. Clikka's own source retains MIT permissions.
 See [dependency notices](dependencies.md) and the source/license assets in each release.

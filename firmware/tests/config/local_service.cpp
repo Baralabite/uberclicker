@@ -8,11 +8,13 @@
 
 static bool paused = false, clearCloudSucceeds = true;
 static unsigned cloudClears = 0;
+static bool pairingActive = false;
 struct Harness {
   uc::ConfigService service;
   uint32_t id = 0;
   Harness() {
     uc::ConfigHooks hooks;
+    hooks.radioPairingActive = []() { return pairingActive; };
     hooks.pauseOutput = [](bool value) { paused = value; };
     hooks.clearCloudAccount = []() { ++cloudClears; return clearCloudSucceeds; };
     assert(service.begin("aabbccddeeff", "test", hooks, "0A8F"));
@@ -62,13 +64,13 @@ static void wifiNetworks() {
   auto draft = edit(h);
   addNetwork(draft, "Home", "replace", "home-password");
   addNetwork(draft, "Venue", "replace", "venue-password");
-  addNetwork(draft, "Guest", "clear");
+  addNetwork(draft, "A long guest Wi-Fi network name", "clear");
   commit(h, draft);
   Harness reboot;
   assert(reboot.service.settings()["wifi"].size() == 3);
   assert(reboot.service.wifiPassword("Home") == "home-password");
   assert(reboot.service.wifiPassword("Venue") == "venue-password");
-  assert(reboot.service.wifiPassword("Guest").isEmpty());
+  assert(reboot.service.wifiPassword("A long guest Wi-Fi network name").isEmpty());
   String readable; serializeJson(reboot.call("read"), readable);
   assert(std::string(readable.c_str()).find("password") == std::string::npos);
 
@@ -134,13 +136,30 @@ static void actionsAndMigration() {
   auto draft = edit(h);
   JsonDocument mapping;
   mapping.set(draft["config"]["profiles"][0]["next"][1]);
+  auto buttons = draft["config"]["profiles"][0]["previous"].to<JsonArray>();
+  mapping["enabled"] = true;
+  mapping["type"] = "usb_companion";
+  buttons.add(mapping.as<JsonObjectConst>());
+  assert(h.call("validate", draft)["ok"] == true);
+  buttons.add(mapping.as<JsonObjectConst>());
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  buttons[1]["type"] = "ble_keyboard";
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  buttons[1]["enabled"] = false;
   mapping["type"] = "osc_udp"; mapping["enabled"] = true; mapping["host"] = "stage.local";
   auto actions = draft["config"]["profiles"][0]["next"].to<JsonArray>();
   for (unsigned port : {8000, 9000}) { auto a = actions.add<JsonObject>(); a.set(mapping.as<JsonObjectConst>()); a["port"] = port; }
+  auto proPresenter = actions.add<JsonObject>();
+  proPresenter.set(mapping.as<JsonObjectConst>());
+  proPresenter["type"] = "propresenter";
+  proPresenter["port"] = 50001;
   commit(h, draft);
   Harness reboot;
+  assert(reboot.service.settings()["profiles"][0]["previous"][0]["type"] == "usb_companion");
   assert(reboot.service.settings()["profiles"][0]["next"][0]["port"] == 8000);
   assert(reboot.service.settings()["profiles"][0]["next"][1]["port"] == 9000);
+  assert(reboot.service.settings()["profiles"][0]["next"][2]["type"] == "propresenter");
+  assert(reboot.service.settings()["profiles"][0]["next"][2]["port"] == 50001);
   draft = edit(reboot);
   actions = draft["config"]["profiles"][0]["next"].as<JsonArray>();
   while (actions.size() < 8) actions.add(mapping.as<JsonObjectConst>());
@@ -230,6 +249,159 @@ static void cloudCredentials() {
   puts("Cloud credentials: USB provisioning, redaction, reboot, settings preservation, write failure, clear and reset passed");
 }
 
+static void radioPairing() {
+  testNvs.clear();
+  testBlobKeys.clear();
+  Harness h;
+  const char *key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  assert(h.call("status")["result"]["capabilities"]["radio_hmac"] == true);
+  assert(h.call("status")["result"]["radioKeyConfigured"] == false);
+  auto draft = edit(h);
+  draft["secrets"]["radioKey"] = nullptr;
+  assert(h.call("validate", draft)["ok"] == false);
+  draft["secrets"]["radioKey"]["op"] = "replace";
+  for (const char *bad : {"", "abc", "0000000000000000000000000000000000000000000000000000000000000000",
+                          "z123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}) {
+    draft["secrets"]["radioKey"]["value"] = bad;
+    assert(h.call("validate", draft)["ok"] == false);
+  }
+  draft["secrets"]["radioKey"]["value"] = key;
+  assert(h.call("validate", draft)["ok"] == true && h.service.radioKeyHex().isEmpty());
+  JsonDocument cancel;
+  cancel["session"] = draft["session"];
+  assert(h.call("cancel", cancel)["ok"] == true && h.service.radioKeyHex().isEmpty());
+  draft = edit(h);
+  draft["secrets"]["radioKey"]["op"] = "replace";
+  draft["secrets"]["radioKey"]["value"] = key;
+  commit(h, draft);
+  Harness reboot;
+  assert(reboot.service.radioKeyHex() == key);
+  assert(reboot.call("status")["result"]["radioKeyConfigured"] == true);
+  for (auto op : {"status", "read"}) {
+    String response;
+    serializeJson(reboot.call(op), response);
+    assert(!strstr(response.c_str(), key));
+  }
+  draft = edit(reboot);
+  String readable;
+  serializeJson(draft, readable);
+  assert(!strstr(readable.c_str(), key));
+  commit(reboot, draft); // Existing USB clients omit radioKey.
+  assert(reboot.service.radioKeyHex() == key);
+  draft = edit(reboot);
+  draft["secrets"]["radioKey"]["op"] = "clear";
+  commit(reboot, draft);
+  Harness cleared;
+  assert(cleared.service.radioKeyHex().isEmpty());
+  assert(!cleared.service.saveRadioGroup(key, true));
+  pairingActive = true;
+  assert(cleared.call("begin")["error"]["code"] == "BUSY");
+  assert(cleared.call("read")["ok"] == true);
+  assert(!cleared.service.saveRadioGroup("bad", true));
+  testWriteFailure = true;
+  assert(!cleared.service.saveRadioGroup(key, true));
+  assert(cleared.service.radioKeyHex().isEmpty());
+  testWriteFailure = false;
+  assert(cleared.service.saveRadioGroup(key, true));
+  uint32_t revision = cleared.service.status().revision;
+  assert(cleared.service.saveRadioGroup(key, true));
+  assert(cleared.service.status().revision == revision);
+  pairingActive = false;
+  Harness paired;
+  assert(paired.service.radioKeyHex() == key);
+  assert(paired.service.settings()["radio"] == "long_range");
+  assert(paired.service.settings()["profiles"][0]["name"] == "0A8F");
+  assert(h.service.factoryReset() && h.service.radioKeyHex().isEmpty());
+}
+
+static void multipleTransmitters() {
+  testNvs.clear();
+  testBlobKeys.clear();
+  Harness rx;
+  auto draft = edit(rx);
+  draft["config"]["role"] = "rx";
+  commit(rx, draft);
+  const char *a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const char *b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+  const char *c = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+  pairingActive = true;
+  assert(!rx.service.saveRadioGroup(a, false)); // A direct RX pairing needs the authenticated TX ID.
+  assert(rx.service.saveRadioGroup(a, false, 1));
+  assert(rx.service.saveRadioGroup(b, true, 2));
+  pairingActive = false;
+  Harness reboot;
+  const auto &keys = reboot.service.radioKeys();
+  assert(keys.count == 2 && keys.keyFor(1).bytes[0] == 0xaa && keys.keyFor(2).bytes[0] == 0xbb);
+  assert(!keys.find(1)->longRange && keys.find(2)->longRange);
+  assert(reboot.service.settings()["radio"] == "balanced"); // Second TX cannot retune the receiver.
+  assert(!keys.keyFor(3).valid());
+  auto status = reboot.call("status");
+  assert(status["result"]["radioTransmitterCount"] == 2);
+  assert(status["result"]["capabilities"]["radio_listen_all"] == true);
+  assert(status["result"]["radioKeyConfigured"] == true);
+  assert(status["result"]["capabilities"]["maxRadioTransmitters"] == 8);
+  for (auto op : {"read", "status"}) {
+    String response;
+    serializeJson(reboot.call(op), response);
+    assert(!strstr(response.c_str(), a) && !strstr(response.c_str(), b));
+  }
+  draft = edit(reboot);
+  String readable;
+  serializeJson(draft, readable);
+  assert(!strstr(readable.c_str(), a) && !strstr(readable.c_str(), b));
+  draft["config"]["profiles"][0]["name"] = "My RX";
+  commit(reboot, draft);
+  Harness edited;
+  assert(edited.service.radioKeys().count == 2);
+  pairingActive = true;
+  testWriteFailure = true;
+  assert(!edited.service.saveRadioGroup(c, true, 1));
+  testWriteFailure = false;
+  Harness intact;
+  assert(intact.service.radioKeys().keyFor(1).bytes[0] == 0xaa);
+  for (unsigned id = 3; id <= 8; ++id) {
+    assert(intact.service.saveRadioGroup(a, false, id));
+  }
+  assert(!intact.service.saveRadioGroup(c, false, 9));
+  assert(intact.service.saveRadioGroup(c, true, 1)); // Rekey in place, even at capacity.
+  pairingActive = false;
+  Harness full;
+  assert(full.service.radioKeys().count == 8);
+  assert(full.service.radioKeys().keyFor(1).bytes[0] == 0xcc);
+  assert(full.service.radioKeys().keyFor(2).bytes[0] == 0xbb);
+  assert(full.service.settings()["profiles"][0]["name"] == "My RX");
+  assert(full.service.settings()["radio"] == "balanced");
+  draft = edit(full);
+  draft["config"]["radio"] = "long_range";
+  commit(full, draft);
+  assert(full.service.radioKeys().count == 8 && full.service.settings()["radio"] == "long_range");
+  draft = edit(full);
+  draft["secrets"]["radioKey"]["op"] = "replace";
+  draft["secrets"]["radioKey"]["value"] = a;
+  commit(full, draft);
+  Harness legacy;
+  assert(legacy.service.radioKeys().count == 0 && legacy.service.radioKeyHex() == a);
+  pairingActive = true;
+  assert(legacy.service.saveRadioGroup(b, false, 2));
+  pairingActive = false;
+  Harness mixed;
+  assert(mixed.service.radioKeys().keyFor(1).bytes[0] == 0xaa);
+  assert(mixed.service.radioKeys().keyFor(2).bytes[0] == 0xbb);
+  assert(mixed.service.settings()["radio"] == "long_range");
+  assert(mixed.call("status")["result"]["capabilities"]["maxRadioTransmitters"] == 7);
+  draft = edit(mixed);
+  draft["secrets"]["radioKey"]["op"] = "clear";
+  commit(mixed, draft);
+  Harness cleared;
+  assert(!cleared.service.radioKeys().count && cleared.service.radioKeyHex().isEmpty());
+  assert(cleared.call("status")["result"]["radioKeyConfigured"] == false);
+  pairingActive = true;
+  assert(cleared.service.saveRadioGroup(b, false, 2));
+  pairingActive = false;
+  assert(cleared.service.factoryReset() && !cleared.service.radioKeys().count);
+  puts("RX: multiple persistent transmitter keys, preset retention, replacement, limits and clear passed");
+}
+
 int main() {
   Harness h;
   assert(!h.service.status().setup);
@@ -240,9 +412,15 @@ int main() {
   assert(!paused && !h.service.status().setup);
   assert(testNvs.empty()); // Reading/connecting does not persist credentials.
   auto status = h.call("status");
+  for (const char *unknownKey : {"", "i", "op|id"}) {
+    JsonDocument malformed;
+    malformed[unknownKey] = 1;
+    assert(h.call("status", malformed)["error"]["code"] == "INVALID");
+  }
   assert(status["result"]["capabilities"]["ble_config"] == false);
   assert(status["result"]["capabilities"]["serial_config"] == true);
   assert(h.service.settings()["profiles"][0]["next"][0]["type"] == "lora");
+  assert(h.call("result")["error"]["code"] == "INVALID");
   for (auto op : {"code", "authorize", "claim", "recover", "receiver"})
     assert(h.call(op)["error"]["code"] == "UNSUPPORTED");
 
@@ -261,7 +439,7 @@ int main() {
   draft["config"] = h.service.settings();
   draft["config"]["profiles"][0]["name"] = "Independent";
   draft["config"]["profiles"][0]["next"][0]["type"] = "cloud";
-  draft["config"]["profiles"][0]["next"][0]["host"] = "api.uberclicker.com";
+  draft["config"]["profiles"][0]["next"][0]["host"] = "api.clikka.org";
   draft["config"]["profiles"][0]["next"][0]["port"] = 443;
   draft["secrets"]["wifi"].to<JsonArray>();
   draft["secrets"]["pairs"].to<JsonArray>();
@@ -271,6 +449,8 @@ int main() {
   draft["config"]["profiles"][0]["next"][0]["host"] = "other.example.com";
   assert(h.call("validate", draft)["error"]["code"] == "INVALID");
   draft["config"]["profiles"][0]["next"][0]["host"] = "api.uberclicker.com";
+  assert(h.call("validate", draft)["ok"] == true);
+  draft["config"]["profiles"][0]["next"][0]["host"] = "api.clikka.org";
   assert(h.call("validate", draft)["ok"] == true);
   assert(h.service.settings()["profiles"][0]["name"] != "Independent");
   JsonDocument apply;
@@ -286,7 +466,7 @@ int main() {
 
   Harness reboot;
   assert(reboot.service.settings()["profiles"][0]["next"][0]["type"] == "cloud");
-  assert(reboot.service.settings()["profiles"][0]["next"][0]["host"] == "api.uberclicker.com");
+  assert(reboot.service.settings()["profiles"][0]["next"][0]["host"] == "api.clikka.org");
   assert(reboot.service.settings()["profiles"][0]["next"][0]["port"] == 443);
   assert(reboot.call("read")["result"]["config"]["profiles"][0]["name"] == "Independent");
   JsonDocument remote;
@@ -311,5 +491,7 @@ int main() {
   wifiNetworks();
   actionsAndMigration();
   cloudCredentials();
+  radioPairing();
+  multipleTransmitters();
   puts("Serial-only config: trusted reads, disabled BLE/code/radio config, output pairing, atomic persistence/reboot and lease expiry passed");
 }

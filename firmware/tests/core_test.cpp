@@ -58,6 +58,8 @@ int main(){
  assert(output_codec::osc("/next",100,bytes,sizeof(bytes))==16&&!memcmp(bytes,expected,16));
  assert(output_codec::osc("/",-1,bytes,sizeof(bytes))==12&&bytes[8]==255&&bytes[11]==255);
  assert(!output_codec::osc("bad",0,bytes,sizeof(bytes)));assert(!output_codec::osc("/with space",0,bytes,sizeof(bytes)));
+ const char tagged[] = "/clikka/next\0\0\0\0,iss\0\0\0\0\0\0\0\x01" "aabbccddeeff\0\0\0\0M5 one\0";
+ assert(output_codec::remoteOsc("/clikka/next","aabbccddeeff","M5 one",bytes,sizeof(bytes))==sizeof(tagged)&&!memcmp(bytes,tagged,sizeof(tagged)));
  assert(output_codec::raw("next",false,bytes,sizeof(bytes))==4&&!memcmp(bytes,"next",4));
  assert(output_codec::raw("next",true,bytes,sizeof(bytes))==5&&!memcmp(bytes,"next\n",5));assert(!output_codec::raw("x\ny",true,bytes,sizeof(bytes)));
  char large[130];memset(large,'x',129);large[129]=0;assert(!output_codec::raw(large,false,bytes,sizeof(bytes)));
@@ -75,5 +77,13 @@ int main(){
  assert(output_safety::current(false,1,1,0xfffffff0,20));
  assert(!output_safety::current(false,1,1,0xfffffff0,1000));
  assert(!output_safety::current(true,1,1,0,1));assert(!output_safety::current(false,1,2,0,1));
+ output_safety::BluetoothDeadline bluetooth;
+ bluetooth.reset(0xfffffff0);
+ assert(!bluetooth.expired(9983, false, false));
+ assert(bluetooth.expired(9984, false, false));
+ assert(!bluetooth.expired(20000, false, true)); // Physical pairing can take longer.
+ assert(!bluetooth.expired(29999, false, false));
+ assert(!bluetooth.expired(30000, true, false)); // A usable connection resets the deadline.
+ assert(bluetooth.expired(40000, false, false));
  puts("radio authentication/reboot/replay + output codec checks passed");
 }

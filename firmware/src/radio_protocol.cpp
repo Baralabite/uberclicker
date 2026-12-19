@@ -254,6 +254,13 @@ bool Session::adminCrypt(bool encrypt, bool fromTx, const uint8_t *header,
   if (!mac(key_, domain, sizeof(domain), key))
     return false;
   memcpy(nonce + 4, header + 52, 8);
+  bool ok = aesGcm(encrypt, key, nonce, header, AdminHeader, input, size, output, tag);
+  memset(key, 0, sizeof(key));
+  return ok;
+}
+bool aesGcm(bool encrypt, const uint8_t key[32], const uint8_t nonce[12],
+            const uint8_t *header, size_t headerSize, const uint8_t *input,
+            size_t size, uint8_t *output, uint8_t tag[16]) {
   bool ok = false;
 #ifdef HOST_TEST_OPENSSL
   EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
@@ -262,13 +269,13 @@ bool Session::adminCrypt(bool encrypt, bool fromTx, const uint8_t *header,
   int n = 0, tail = 0;
   if (encrypt) {
     ok = EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, key, nonce) == 1 &&
-         EVP_EncryptUpdate(ctx, nullptr, &n, header, AdminHeader) == 1 &&
+         EVP_EncryptUpdate(ctx, nullptr, &n, header, headerSize) == 1 &&
          EVP_EncryptUpdate(ctx, output, &n, input, size) == 1 &&
          EVP_EncryptFinal_ex(ctx, output + n, &tail) == 1 &&
          EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16, tag) == 1;
   } else {
     ok = EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, key, nonce) == 1 &&
-         EVP_DecryptUpdate(ctx, nullptr, &n, header, AdminHeader) == 1 &&
+         EVP_DecryptUpdate(ctx, nullptr, &n, header, headerSize) == 1 &&
          EVP_DecryptUpdate(ctx, output, &n, input, size) == 1 &&
          EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16, tag) == 1 &&
          EVP_DecryptFinal_ex(ctx, output + n, &tail) == 1;
@@ -280,15 +287,14 @@ bool Session::adminCrypt(bool encrypt, bool fromTx, const uint8_t *header,
   if (mbedtls_gcm_setkey(&ctx, MBEDTLS_CIPHER_ID_AES, key, 256) == 0) {
     if (encrypt)
       ok = mbedtls_gcm_crypt_and_tag(&ctx, MBEDTLS_GCM_ENCRYPT, size, nonce,
-                                     sizeof(nonce), header, AdminHeader, input,
+                                     12, header, headerSize, input,
                                      output, 16, tag) == 0;
     else
-      ok = mbedtls_gcm_auth_decrypt(&ctx, size, nonce, sizeof(nonce), header,
-                                    AdminHeader, tag, 16, input, output) == 0;
+      ok = mbedtls_gcm_auth_decrypt(&ctx, size, nonce, 12, header,
+                                    headerSize, tag, 16, input, output) == 0;
   }
   mbedtls_gcm_free(&ctx);
 #endif
-  memset(key, 0, sizeof(key));
   if (!ok)
     memset(output, 0, size);
   return ok;

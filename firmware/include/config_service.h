@@ -1,7 +1,8 @@
 #pragma once
 #include <Arduino.h>
 #include <ArduinoJson.h>
-// Configuration is available only over trusted USB serial.
+#include "radio_broadcast.h"
+// General configuration is available only over trusted USB serial.
 namespace uc {
 constexpr uint8_t kConfigSchemaVersion = 4, kConfigProtocolVersion = 2;
 constexpr size_t kConfigMaxMessage = 8192;
@@ -25,6 +26,8 @@ struct ConfigHooks {
   // Requests a local update screen only; download/install still need device buttons.
   bool (*openUpdates)() = nullptr;
   bool (*clearCloudAccount)() = nullptr;
+  void (*cloudStatus)(JsonObject) = nullptr;
+  bool (*radioPairingActive)() = nullptr;
 };
 class ConfigService {
 public:
@@ -40,6 +43,9 @@ public:
   String wifiPassword(const String &ssid = "") const;
   String cloudRoom() const;
   String cloudToken() const;
+  String radioKeyHex() const;
+  const radio_broadcast::Keyring &radioKeys() const;
+  bool saveRadioGroup(const String &key, bool longRange, uint64_t transmitter = 0);
   String pairKeyHex(const String &deviceId = "") const;
   // Legacy radio bridge API; remote configuration is unsupported.
   // correlation is an opaque monotonic bridge ID.

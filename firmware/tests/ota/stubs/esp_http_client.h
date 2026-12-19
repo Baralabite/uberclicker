@@ -10,7 +10,7 @@ struct HttpStub { bool image; size_t at=0; };
 using esp_http_client_handle_t=HttpStub *;
 inline esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t *config) {
   assert(config->crt_bundle_attach && config->disable_auto_redirect && config->transport_type==HTTP_TRANSPORT_OVER_SSL);
-  assert(std::string(config->url).find("https://uberclicker.com/flash/releases/")==0);
+  assert(std::string(config->url).find("https://clikka.org/flash/releases/")==0);
   ++host::requests; return new HttpStub{std::string(config->url).find("firmware.bin")!=std::string::npos};
 }
 inline int esp_http_client_cleanup(esp_http_client_handle_t h){delete h;return 0;}

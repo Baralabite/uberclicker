@@ -1,4 +1,5 @@
 #include "device_ui.h"
+#include "tbeam_supreme.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,7 +11,8 @@ struct Harness {
   Action level(bool a,bool b,uint32_t delay=30){now+=delay;return ui.poll(a,b,now);}
   Action tap(unsigned b){level(b==0,b==1);level(b==0,b==1);level(false,false);return level(false,false);}
   Action both(){level(true,true);level(true,true);level(false,false);return level(false,false);}
-  void resetChoice(){both();tap(0);tap(0);tap(1);assert(ui.view()==View::ResetChoice&&ui.selection()==0);}
+  void radioStatus(){both();for(unsigned i=0;i<4;++i)tap(0);tap(1);assert(ui.view()==View::Receivers);}
+  void resetChoice(){both();tap(0);tap(0);tap(0);tap(1);assert(ui.view()==View::ResetChoice&&ui.selection()==0);}
   void armReset(){resetChoice();tap(0);tap(1);assert(ui.view()==View::ResetArmed);}
 };
 static void peer(Snapshot &s,unsigned i,ReceiverState state,bool fresh,int rssi){
@@ -28,24 +30,60 @@ static void save(const char *dir,const char *name,const Controller &ui){
 }
 static void picture(const char *dir,const char *name,const Snapshot &s){Harness h;h.ui.setSnapshot(s);save(dir,name,h.ui);}
 int main(int argc,char **argv){
+  using radio_pairing::State;
+  using tbeam_supreme::released;
+  assert(released(false,State::Off,500)==Action::SelectNext);
+  assert(released(false,State::Off,1500)==Action::OpenSetup);
+  assert(released(true,State::Off,3500)==Action::CloseSetup);
+  assert(released(false,State::Off,3000)==Action::OpenRadioPairing);
+  assert(released(false,State::Compare,999)==Action::CloseRadioPairing);
+  assert(released(false,State::Compare,1000)==Action::ConfirmRadioPairing);
+  assert(released(false,State::Saved,100)==Action::CloseRadioPairing);
   Harness a;assert(a.level(true,false)==Action::None);assert(a.level(true,false,5000)==Action::None);
   a.level(false,false);assert(a.level(false,false)==Action::Previous);assert(a.tap(1)==Action::Next);
-  Harness cloudLink;Snapshot cloud;strcpy(cloud.cloudCode,"ABCD2345");cloudLink.ui.setSnapshot(cloud);
+  Harness cloudLink;Snapshot cloud;cloud.cloudEnabled=true;cloud.wifiConnected=true;strcpy(cloud.cloudCode,"ABCD2345");cloudLink.ui.setSnapshot(cloud);
   Frame linking;cloudLink.ui.render(linking);assert(!cloudLink.ui.cuesPaused()&&cloudLink.tap(1)==Action::Next);
   cloud.cloudCode[0]=0;cloudLink.ui.setSnapshot(cloud);Frame linked;cloudLink.ui.render(linked);
   assert(memcmp(linking.pixels,linked.pixels,Frame::Bytes));
+  cloudLink.both();cloudLink.tap(0);cloudLink.tap(0);assert(cloudLink.tap(1)==Action::None&&cloudLink.ui.view()==View::CloudPairing&&cloudLink.ui.cuesPaused());
+  Frame cloudWaiting;cloudLink.ui.render(cloudWaiting);assert(cloudLink.tap(0)==Action::RetryCloud);
+  strcpy(cloud.cloudCode,"ABCD2345");cloudLink.ui.setSnapshot(cloud);Frame code;cloudLink.ui.render(code);
+  assert(memcmp(cloudWaiting.pixels,code.pixels,Frame::Bytes)&&cloudLink.tap(0)==Action::None);
+  cloud.cloudCode[0]=0;cloud.cloudLinked=true;cloudLink.ui.setSnapshot(cloud);Frame accountLinked;cloudLink.ui.render(accountLinked);
+  assert(memcmp(code.pixels,accountLinked.pixels,Frame::Bytes)&&cloudLink.tap(0)==Action::None);
+  assert(cloudLink.tap(1)==Action::None&&cloudLink.ui.view()==View::Menu&&cloudLink.ui.selection()==2);
+  cloudLink.tap(1);cloud.cloudLinked=false;cloud.wifiConnected=false;cloudLink.ui.setSnapshot(cloud);
+  assert(cloudLink.tap(0)==Action::None&&cloudLink.ui.view()==View::CloudPairing);
+  cloudLink.both();assert(cloudLink.ui.view()==View::Home&&!cloudLink.ui.cuesPaused());
   Harness bounce;bounce.level(true,false);bounce.level(false,false,5);assert(bounce.level(false,false)==Action::None);
   Controller startup;assert(startup.poll(true,false,0)==Action::None);assert(startup.poll(false,false,100)==Action::None);assert(startup.poll(false,false,130)==Action::None);
   Harness chord;chord.level(true,false);chord.level(true,false);chord.level(true,true,5);chord.level(false,true,5);chord.level(false,true);chord.level(false,false);
   assert(chord.level(false,false)==Action::None&&chord.ui.view()==View::Home);
   chord.both();assert(chord.ui.view()==View::Menu&&chord.ui.cuesPaused());
-  assert(chord.tap(1)==Action::None&&chord.ui.view()==View::Receivers);
+  assert(chord.tap(1)==Action::OpenRadioPairing&&chord.ui.view()==View::RadioPairing);
+  Snapshot radio;
+  radio.radioPairing=radio_pairing::State::Searching;
+  chord.ui.setSnapshot(radio);
+  assert(chord.ui.cuesPaused()&&chord.tap(1)==Action::None);
+  radio.radioPairing=radio_pairing::State::Compare;
+  radio.comparisonCode=42137;
+  chord.ui.setSnapshot(radio);
+  assert(chord.tap(1)==Action::ConfirmRadioPairing&&chord.ui.cuesPaused());
+  assert(chord.tap(0)==Action::CloseRadioPairing);
+  chord.ui.setSnapshot(Snapshot{});
+  assert(!chord.ui.cuesPaused());
+  chord.radioStatus();
   assert(chord.tap(0)==Action::None);assert(chord.tap(1)==Action::None&&chord.ui.view()==View::Menu);
   chord.tap(0);assert(chord.tap(1)==Action::OpenSetup&&chord.ui.view()==View::Setup);
-  Harness menu;menu.both();for(unsigned i=0;i<3;++i)menu.tap(0);assert(menu.ui.selection()==0);menu.both();assert(menu.ui.view()==View::Home);
+  Harness menu;menu.both();for(unsigned i=0;i<5;++i)menu.tap(0);assert(menu.ui.selection()==0);menu.both();assert(menu.ui.view()==View::Home);
   Snapshot rx;rx.role=Role::Rx;Harness receiver;receiver.ui.setSnapshot(rx);assert(receiver.tap(0)==Action::None&&receiver.tap(1)==Action::None);
   Snapshot heard=roster(2);heard.role=Role::Rx;receiver.ui.setSnapshot(heard);assert(receiver.tap(0)==Action::SelectPrevious&&receiver.tap(1)==Action::SelectNext);
-  receiver.both();assert(receiver.tap(1)==Action::OpenSetup);assert(receiver.tap(0)==Action::CloseSetup);
+  receiver.both();assert(receiver.tap(1)==Action::OpenRadioPairing);
+  radio.role=Role::Rx;
+  receiver.ui.setSnapshot(radio);
+  assert(receiver.tap(1)==Action::ConfirmRadioPairing&&receiver.both()==Action::CloseRadioPairing);
+  receiver.ui.setSnapshot(rx);
+  receiver.both();receiver.tap(0);assert(receiver.tap(1)==Action::OpenSetup);assert(receiver.tap(0)==Action::CloseSetup);
   Harness recentList;Snapshot recent=roster(8);recent.role=Role::Rx;
   recentList.ui.setSnapshot(recent);Frame firstPage;recentList.ui.render(firstPage);
   strcpy(recent.receivers[7].name,"Last transmitter");recentList.ui.setSnapshot(recent);Frame hiddenEntry;recentList.ui.render(hiddenEntry);
@@ -77,8 +115,26 @@ int main(int argc,char **argv){
   single.receivers[0].fresh=false;singleTx.ui.setSnapshot(single);Frame backToSingle;singleTx.ui.render(backToSingle);
   assert(!memcmp(singleSelected.pixels,backToSingle.pixels,Frame::Bytes)); // Expiring a second TX restores the large name.
   single.receivers[5].fresh=false;singleTx.ui.setSnapshot(single);Frame waiting;singleTx.ui.render(waiting);
+  single.receivers[5].saved=true;
+  singleTx.ui.setSnapshot(single);Frame offline;singleTx.ui.render(offline);
+  assert(memcmp(offline.pixels,waiting.pixels,Frame::Bytes));
+  single.receivers[5].checkPreset=true;
+  singleTx.ui.setSnapshot(single);Frame mismatch;singleTx.ui.render(mismatch);
+  assert(memcmp(offline.pixels,mismatch.pixels,Frame::Bytes));
+  assert(singleTx.tap(1)==Action::SelectNext && !singleTx.ui.cuesPaused());
   single=Snapshot{};single.role=Role::Rx;singleTx.ui.setSnapshot(single);Frame emptyRx;singleTx.ui.render(emptyRx);
   assert(!memcmp(waiting.pixels+35*25,emptyRx.pixels+35*25,165*25));
+  single.bluetooth = output_safety::BluetoothStatus::Ready;
+  singleTx.ui.setSnapshot(single);Frame bluetoothReady;singleTx.ui.render(bluetoothReady);
+  single.bluetooth = output_safety::BluetoothStatus::Failed;
+  singleTx.ui.setSnapshot(single);Frame bluetoothFailed;singleTx.ui.render(bluetoothFailed);
+  assert(memcmp(bluetoothReady.pixels+175*25,bluetoothFailed.pixels+175*25,13*25));
+  single.outcome = Outcome::Rejected;
+  singleTx.ui.setSnapshot(single);Frame cueFailed;singleTx.ui.render(cueFailed);
+  assert(memcmp(bluetoothFailed.pixels+188*25,cueFailed.pixels+188*25,12*25));
+  single.outcome = Outcome::Unknown;
+  singleTx.ui.setSnapshot(single);Frame cueUnconfirmed;singleTx.ui.render(cueUnconfirmed);
+  assert(memcmp(cueFailed.pixels+188*25,cueUnconfirmed.pixels+188*25,12*25));
   Harness signal;Snapshot strength=roster(1);strength.role=Role::Rx;strcpy(strength.cueReceiverId,strength.receivers[0].deviceId);
   signal.ui.setSnapshot(strength);Frame strongSignal;signal.ui.render(strongSignal);
   strength.receivers[0].rssiDbm=-110;signal.ui.setSnapshot(strength);Frame weakSignal;signal.ui.render(weakSignal);
@@ -98,8 +154,8 @@ int main(int argc,char **argv){
   Frame setupFrame;window.ui.render(setupFrame);assert(window.tap(0)==Action::CloseSetup&&window.ui.cuesPaused());Frame awaitingExit;window.ui.render(awaitingExit);assert(!memcmp(setupFrame.pixels,awaitingExit.pixels,Frame::Bytes));
   setup.setup=Setup::None;setup.paused=false;window.ui.setSnapshot(setup);assert(!window.ui.cuesPaused()&&window.tap(1)==Action::Next);
 
-  Harness named;Snapshot pairing;pairing.setup=Setup::Pairing;strcpy(pairing.bluetoothName,"UberClicker TX: John Board");named.ui.setSnapshot(pairing);
-  Frame namedFrame;named.ui.render(namedFrame);strcpy(pairing.bluetoothName,"UberClicker RX: John Board");named.ui.setSnapshot(pairing);
+  Harness named;Snapshot pairing;pairing.setup=Setup::Pairing;strcpy(pairing.bluetoothName,"Clikka TX: John Board");named.ui.setSnapshot(pairing);
+  Frame namedFrame;named.ui.render(namedFrame);strcpy(pairing.bluetoothName,"Clikka RX: John Board");named.ui.setSnapshot(pairing);
   Frame otherName;named.ui.render(otherName);assert(memcmp(namedFrame.pixels,otherName.pixels,Frame::Bytes)); // The advertised role is visible on the pairing screen.
 
   Snapshot links=roster();auto summary=summarizeReceivers(links);assert(summary.paired==3&&summary.connected==3&&summary.samples==3&&summary.averageRssiDbm==-74&&summary.averageBars==4);
@@ -111,7 +167,7 @@ int main(int argc,char **argv){
   links.linkMonitoringAvailable=false;summary=summarizeReceivers(links);assert(summary.connected==0&&summary.unknown==3&&!summary.hasAverage);
   links.receiverRosterKnown=false;summary=summarizeReceivers(links);assert(!summary.rosterKnown&&summary.paired==0&&!summary.hasAverage);
   links=roster();links.receivers[0].rssiDbm=-300;summary=summarizeReceivers(links);assert(summary.connected==3&&summary.samples==2&&summary.averageRssiDbm==-76);
-  Harness pager;Snapshot eight=roster(8);pager.ui.setSnapshot(eight);pager.both();pager.tap(1);assert(pager.ui.view()==View::Receivers);pager.tap(0);assert(pager.ui.selection()==1);pager.tap(0);assert(pager.ui.selection()==2);pager.tap(0);assert(pager.ui.selection()==0);assert(pager.tap(1)==Action::None&&pager.ui.view()==View::Menu);
+  Harness pager;Snapshot eight=roster(8);pager.ui.setSnapshot(eight);pager.radioStatus();assert(pager.ui.view()==View::Receivers);pager.tap(0);assert(pager.ui.selection()==1);pager.tap(0);assert(pager.ui.selection()==2);pager.tap(0);assert(pager.ui.selection()==0);assert(pager.tap(1)==Action::None&&pager.ui.view()==View::Menu);
   Harness quiet;Snapshot home=roster();quiet.ui.setSnapshot(home);Frame beforeCue;quiet.ui.render(beforeCue);strcpy(home.lastAction,"Next");home.outcome=Outcome::Unknown;quiet.ui.setSnapshot(home);Frame afterCue;quiet.ui.render(afterCue);assert(!memcmp(beforeCue.pixels,afterCue.pixels,Frame::Bytes)); // Cues do not redraw the device name screen.
   strcpy(home.deviceName,"John Board");quiet.ui.setSnapshot(home);Frame renamed;quiet.ui.render(renamed);assert(memcmp(beforeCue.pixels,renamed.pixels,Frame::Bytes));
   for(const char *name:{"John Board","Presenter","ABCDEFGHIJKLMNOPQRSTUVWX"," A  B ","A B C D E F G H I J K L","   "}) {
@@ -126,13 +182,16 @@ int main(int argc,char **argv){
   admin.remote.operation=RemoteOperation::Result;admin.remote.state=RemoteState::Confirmed;remote.ui.setSnapshot(admin);Frame absent;remote.ui.render(absent);admin.remote.resultApplied=true;remote.ui.setSnapshot(admin);Frame found;remote.ui.render(found);assert(memcmp(absent.pixels,found.pixels,Frame::Bytes));
   admin.remote.state=RemoteState::Cached;remote.ui.setSnapshot(admin);Frame cached;remote.ui.render(cached);admin.remote.resultApplied=false;remote.ui.setSnapshot(admin);Frame cachedAgain;remote.ui.render(cachedAgain);assert(!memcmp(cached.pixels,cachedAgain.pixels,Frame::Bytes));
   strcpy(admin.remote.deviceId,"aabbccdd0003");remote.ui.setSnapshot(admin);Frame target;remote.ui.render(target);assert(memcmp(cachedAgain.pixels,target.pixels,Frame::Bytes)&&!strcmp(admin.cueReceiverId,"aabbccdd0001"));
-  Harness managed;Snapshot controlled;controlled.role=Role::Rx;controlled.setup=Setup::RemoteEditing;controlled.remote.editing=true;managed.ui.setSnapshot(controlled);assert(managed.tap(0)==Action::None&&managed.tap(1)==Action::None);managed.both();managed.ui.setSnapshot(controlled);assert(managed.ui.view()==View::Menu);managed.tap(0);managed.tap(1);assert(managed.ui.view()==View::ResetChoice);managed.tap(0);managed.tap(1);managed.ui.setSnapshot(controlled);managed.level(true,true);managed.level(true,true);assert(managed.level(true,true,3000)==Action::FactoryReset);
+  Harness managed;Snapshot controlled;controlled.role=Role::Rx;controlled.setup=Setup::RemoteEditing;controlled.remote.editing=true;managed.ui.setSnapshot(controlled);assert(managed.tap(0)==Action::None&&managed.tap(1)==Action::None);managed.both();managed.ui.setSnapshot(controlled);assert(managed.ui.view()==View::Menu);managed.tap(0);managed.tap(0);managed.tap(1);assert(managed.ui.view()==View::ResetChoice);managed.tap(0);managed.tap(1);managed.ui.setSnapshot(controlled);managed.level(true,true);managed.level(true,true);assert(managed.level(true,true,3000)==Action::FactoryReset);
   Harness recovery;Snapshot broken;broken.recoveryRequired=true;recovery.ui.setSnapshot(broken);assert(recovery.ui.cuesPaused()&&recovery.tap(0)==Action::None&&recovery.tap(1)==Action::None);recovery.both();recovery.ui.setSnapshot(broken);recovery.tap(1);assert(recovery.ui.view()==View::ResetChoice&&recovery.ui.selection()==0);recovery.both();assert(recovery.ui.view()==View::Home);recovery.both();recovery.tap(1);recovery.tap(0);recovery.tap(1);recovery.ui.setSnapshot(broken);recovery.level(true,true);recovery.level(true,true);assert(recovery.level(true,true,3000)==Action::FactoryReset);
   Harness update;Snapshot updating;updating.update.state=ota_update::State::Checking;update.ui.setSnapshot(updating);assert(update.ui.view()==View::Updates&&update.ui.cuesPaused());assert(update.tap(0)==Action::None&&update.tap(1)==Action::None);updating.update.state=ota_update::State::Failed;update.ui.setSnapshot(updating);assert(update.tap(0)==Action::CheckUpdate&&update.tap(1)==Action::CloseUpdates);assert(update.ui.cuesPaused()); // core must close the actual update session
   struct Guarded{uint32_t a=0xdeadbeef;Frame f;uint32_t b=0xbeefdead;} guarded;home.role=Role::Rx;home.lastAction[0]=0;memset(home.deviceName,'X',sizeof(home.deviceName));quiet.ui.setSnapshot(home);quiet.ui.render(guarded.f);assert(guarded.a==0xdeadbeef&&guarded.b==0xbeefdead);
 
   if(argc>1){const char *dir=argv[1];Snapshot s;
-    Snapshot cloudPair;strcpy(cloudPair.cloudCode,"ABCD2345");picture(dir,"cloud-link",cloudPair);
+    Snapshot cloudPair;cloudPair.cloudEnabled=true;cloudPair.wifiConnected=true;strcpy(cloudPair.cloudCode,"ABCD2345");picture(dir,"cloud-link",cloudPair);
+    Harness cloudMenu;cloudPair.cloudCode[0]=0;cloudMenu.ui.setSnapshot(cloudPair);cloudMenu.both();cloudMenu.tap(0);cloudMenu.tap(0);cloudMenu.tap(1);save(dir,"cloud-pairing-waiting",cloudMenu.ui);
+    strcpy(cloudPair.cloudCode,"ABCD2345");cloudMenu.ui.setSnapshot(cloudPair);save(dir,"cloud-pairing-code",cloudMenu.ui);
+    cloudPair.cloudCode[0]=0;cloudPair.cloudLinked=true;cloudMenu.ui.setSnapshot(cloudPair);save(dir,"cloud-pairing-linked",cloudMenu.ui);
     Snapshot namedTx=roster();strcpy(namedTx.deviceName,"John Board");picture(dir,"tx-profile-name",namedTx);
     namedTx.route=Route::Direct;strcpy(namedTx.output,"osc_udp");picture(dir,"tx-profile-osc",namedTx);
     namedTx.wifiConnected=true;picture(dir,"tx-profile-osc-wifi",namedTx);
@@ -149,12 +208,18 @@ int main(int argc,char **argv){
     }
     picture(dir,"tx-offline",s);s.linkMonitoringAvailable=false;picture(dir,"tx-unsupported",s);
     s=roster();s.battery=Battery::Low;s.batteryPercent=15;picture(dir,"tx-low",s);
-    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
-    Harness pages;pages.ui.setSnapshot(eight);pages.both();pages.tap(1);for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"receivers-%u",i);save(dir,name,pages.ui);pages.tap(0);}
-    Harness mixed;Snapshot mixture=roster();mixture.receivers[1].state=ReceiverState::Offline;mixture.receivers[2].state=ReceiverState::Unknown;mixture.receivers[2].fresh=false;mixed.ui.setSnapshot(mixture);mixed.both();mixed.tap(1);save(dir,"receivers-mixed",mixed.ui);
-    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
-    Harness unavailable;unavailable.both();unavailable.tap(1);save(dir,"receivers-unknown",unavailable.ui);
-    Harness empty;empty.ui.setSnapshot(roster(0));empty.both();empty.tap(1);save(dir,"receivers-none",empty.ui);
+    radio.role=Role::Tx;
+    strcpy(radio.deviceName,"Stage A");
+    radio.radioPairing=radio_pairing::State::Searching;picture(dir,"radio-search",radio);
+    radio.radioPairing=radio_pairing::State::Compare;picture(dir,"radio-compare",radio);
+    radio.radioPairing=radio_pairing::State::Waiting;picture(dir,"radio-waiting",radio);
+    radio.radioPairing=radio_pairing::State::Saved;picture(dir,"radio-saved",radio);
+    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<5;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
+    Harness pages;pages.ui.setSnapshot(eight);pages.radioStatus();for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"receivers-%u",i);save(dir,name,pages.ui);pages.tap(0);}
+    Harness mixed;Snapshot mixture=roster();mixture.receivers[1].state=ReceiverState::Offline;mixture.receivers[2].state=ReceiverState::Unknown;mixture.receivers[2].fresh=false;mixed.ui.setSnapshot(mixture);mixed.radioStatus();save(dir,"receivers-mixed",mixed.ui);
+    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<4;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
+    Harness unavailable;unavailable.radioStatus();save(dir,"receivers-unknown",unavailable.ui);
+    Harness empty;empty.ui.setSnapshot(roster(0));empty.radioStatus();save(dir,"receivers-none",empty.ui);
     s=Snapshot{};s.role=Role::Rx;picture(dir,"rx-home",s);s.outcome=Outcome::Submitted;strcpy(s.lastAction,"Next");picture(dir,"rx-submitted",s);
     Snapshot passive=roster(3);passive.role=Role::Rx;
     strcpy(passive.receivers[0].name,"Main stage");strcpy(passive.receivers[1].name,"Workshop slides");strcpy(passive.receivers[2].name,"Presentation");
@@ -184,5 +249,5 @@ int main(int argc,char **argv){
     const char *stateNames[]={"idle","checking","available","current","installing","restarting","failed"};
     for(unsigned i=0;i<7;++i){Snapshot u;u.update.state=states[i];strcpy(u.update.version,"0.2.0-demo.1");strcpy(u.update.detail,"Review scenario only");char name[32];snprintf(name,sizeof(name),"update-%s",stateNames[i]);picture(dir,name,u);}
   }
-  puts("UI tests passed: passive RX single-press selection; legacy rendering checks: minimal Tx/menu, fresh paired-only RSSI/counts, paging, buttons/reset, remote receipts and physical recovery");
+  puts("UI tests passed: RX signal browsing and preset mismatch; legacy rendering checks: minimal Tx/menu, fresh paired-only RSSI/counts, paging, buttons/reset, remote receipts and physical recovery");
 }

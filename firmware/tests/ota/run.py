@@ -23,14 +23,14 @@ schema = int(re.search(r'kConfigSchemaVersion\s*=\s*(\d+)', versions)[1])
 protocol = int(re.search(r'kConfigProtocolVersion\s*=\s*(\d+)', versions)[1])
 manifest = dict(manifestVersion=1, version='0.2.0-test.1', board='thinknode_m5', chip='esp32s3',
                 flashSize=4194304, channel='prerelease', sourceDirty=False, settingsSchemaVersion=schema,
-                configProtocolVersion=protocol, radioProtocolVersion=1, partitions=partitions,
+                configProtocolVersion=protocol, radioProtocolVersion=2, partitions=partitions,
                 images=[dict(file='firmware.bin', offset=65536, size=8192, sha256='0'*64)])
 with tempfile.TemporaryDirectory(prefix='uc-ota-tests-') as tmp:
     (Path(tmp) / 'config_service.h').write_text(f'namespace uc {{ constexpr unsigned kConfigSchemaVersion={schema}, kConfigProtocolVersion={protocol}; }}')
     fixture = Path(tmp) / 'manifest.json'
     fixture.write_text(json.dumps(manifest))
     binary = Path(tmp) / 'runtime'
-    subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-DUBERCLICKER_VERSION="0.1.0-test.1"',
+    subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-DCLIKKA_VERSION="0.1.0-test.1"',
         '-DARDUINOJSON_ENABLE_ARDUINO_STRING=0', '-DARDUINOJSON_ENABLE_ARDUINO_STREAM=0', '-DARDUINOJSON_ENABLE_PROGMEM=0',
         '-I'+tmp, '-I'+str(firmware/'tests/ota/stubs'), '-I'+str(firmware/'include'), '-I'+str(json_headers),
         str(firmware/'src/ota_update.cpp'), str(firmware/'tests/ota/runtime.cpp'), *flags, '-lcrypto', '-o', str(binary)], check=True)

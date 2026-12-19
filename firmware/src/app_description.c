@@ -7,7 +7,8 @@
 // Override IDF's weak descriptor so OTA validates the release's actual identity.
 const __attribute__((section(".rodata_desc"))) esp_app_desc_t esp_app_desc = {
     .magic_word = ESP_APP_DESC_MAGIC_WORD,
-    .version = UBERCLICKER_VERSION,
+    .version = CLIKKA_VERSION,
+    // Installed firmware checks this exact OTA project identifier.
     .project_name = "UberClicker",
     .time = __TIME__,
     .date = __DATE__,
@@ -16,4 +17,4 @@ const __attribute__((section(".rodata_desc"))) esp_app_desc_t esp_app_desc = {
     .max_efuse_blk_rev_full = CONFIG_ESP_EFUSE_BLOCK_REV_MAX_FULL,
     .mmu_page_size = 31 - __builtin_clz(CONFIG_MMU_PAGE_SIZE),
 };
-_Static_assert(sizeof(UBERCLICKER_VERSION) <= sizeof(esp_app_desc.version), "Firmware version must fit the OTA descriptor");
+_Static_assert(sizeof(CLIKKA_VERSION) <= sizeof(esp_app_desc.version), "Firmware version must fit the OTA descriptor");

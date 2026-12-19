@@ -1,6 +1,108 @@
-> Current broadcast implementation (1 November 2026): see [user guide](user-guide.md). USB serial configuration only on TX and RX; Bluetooth is reserved for keyboard/MIDI output; no radio configuration, no saved app credentials, and no RX radio replies. Sections below describing BLE configuration and paired radio/admin flows are historical.
+> See the [current pairing instructions](user-guide.md#pair-a-lora-group). LoRa pairing is the only two-way radio operation. Clicks remain one-way. General configuration uses USB serial. Bluetooth is reserved for keyboard and MIDI output. Earlier BLE configuration and remote administration sections below are historical.
 
 # Firmware implementation
+
+## Finding your way around the current firmware
+
+To follow a button press, start with `pollButtons()` in `firmware/src/main.cpp`.
+`Controller::poll()` debounces the two buttons and returns an action when a
+gesture completes. On a transmitter, `submitButtonCue()` hands the active
+profile to `outputs::submit()`. The main loop calls `outputs::poll()` to run
+LoRa first and submit keyboard, MIDI and network work to independent tasks.
+The [output deadlines](outputs.md) apply from the time of the click.
+On a receiver, `pollRadio()` submits an action
+when the listener accepts a fresh cue from any authenticated transmitter on the common preset.
+
+| When changing | Start here |
+| --- | --- |
+| Board wiring and startup | `firmware/include/board_pins.h` and `setup()` in `firmware/src/main.cpp` |
+| Button gestures, menus, or reset confirmation | `firmware/src/device_controls.cpp` |
+| Screen text and layout | `firmware/src/device_ui.cpp`. The e-paper refresh task lives in `firmware/src/device_display.cpp`. |
+| Broadcast packet layout or transmitter discovery | `firmware/include/radio_broadcast.h` |
+| Cue ordering, expiry, or completion | `firmware/include/action_sequence.h` and `firmware/include/output_safety.h` |
+| BLE, MIDI, OSC, UDP, TCP, ProPresenter, or cloud output | `firmware/src/outputs.cpp` dispatches the actions. Message encoding lives in `output_codec.cpp`, socket writes in `socket_output.cpp`, and the cloud connection in `cloud_output.cpp`. |
+| USB configuration and saved profiles | `ConfigService::Impl::handle()` in `firmware/src/config_service.cpp` checks the request and edit session. `validateEdit()` stages settings and secrets. `applyEdit()` persists them. |
+| Firmware updates | `firmware/src/ota_update.cpp` and the compatibility checks in `firmware/include/ota_manifest.h` |
+
+From the repository root, run `python3 firmware/tests/run_host.py` for radio and
+output checks, `firmware/tests/config/run.sh` for configuration and action
+sequences, and `python3 scripts/build-device-preview.py --check` for button
+gestures, display refresh behavior, and a pixel comparison against the fixtures.
+The config and OTA host tests use ArduinoJson from the PlatformIO build.
+
+## Authenticated broadcast radio v2
+
+Each TX uses a 32-byte group secret provisioned by [direct pairing](user-guide.md#pair-a-lora-group)
+or trusted USB. TX sends one 58-byte frame per click regardless of receiver count.
+No cue requires an acknowledgement. The first 42 bytes contain `UB`, version
+2, direction (0 beacon, 1 previous, 2 next), 48-bit TX ID, 32-bit boot counter,
+32-bit sequence and 24 bytes of name, padded with zeros. Integers are little-endian.
+The final 16 bytes are the first 128 bits of HMAC-SHA256 over those 42 bytes.
+RX authenticates every frame before discovery, selection, RSSI or output changes.
+There is no v1 fallback. The group key grants both verification and signing.
+The payload is visible and this build does not enable flash encryption.
+
+[Counter storage](../firmware/include/radio_counters.h) reserves a strictly increasing
+TX boot counter in NVS before sending, including on sequence exhaustion. For each
+group and transmitter RX commits the largest observed (boot, sequence) before
+using a frame, including beacons from every transmitter. Failed counter
+reads or commits block acceptance. The first new frame after a restart or
+45 seconds of silence establishes a baseline without emitting a click. The
+eight-entry roster is independent of the persistent counters. A factory reset
+removes the key but retains the non-secret counter namespace so reinstalling
+the same key does not roll counters back. A full flash erase removes that history.
+Use a new group key after an erase. A one-way counter cannot date frames that
+the receiver never observed, including recordings from before initial provisioning.
+
+Each fresh packet costs one RX NVS integer write. Measure write latency and
+flash endurance for the expected number of transmitters and duty cycle before
+continuous deployment. Verify both presets and multiple receivers on hardware.
+
+## Direct LoRa pairing
+
+[Pairing](../firmware/src/radio_pairing.cpp) runs only after local input on both
+devices. It temporarily uses the Balanced preset, pauses outputs and blocks USB
+edits. It never exposes a general settings or administration endpoint. The pairing
+window lasts two minutes. Dismiss the result screen to resume normal operation.
+
+1. Each side generates a fresh [X25519](https://www.rfc-editor.org/rfc/rfc7748#section-6.1)
+   key pair. TX commits to its identity and public key with SHA-256 before seeing
+   the RX response. RX locks the first offer. TX locks one response and reveals
+   its identity and public key. RX checks the commitment. A new peer or comparison
+   code requires a new physical attempt.
+2. The transcript contains the domain `UP1:` followed by TX and RX identities,
+   each an eight-byte big-endian device ID and 32-byte public key. Its SHA-256
+   hash salts [HKDF-SHA256](https://www.rfc-editor.org/rfc/rfc5869#section-2).
+   Four expansion labels separate the comparison value, wrapping key, receiver
+   approval and save receipt. Neither device sends the comparison code.
+3. After local approvals, TX reserves a new boot counter and persists its group
+   key if necessary. AES-256-GCM seals the key, initial 64-bit replay counter and
+   preset, authenticating the transcript. The session-specific key encrypts once
+   with a fixed zero nonce. Retries send identical cached ciphertext.
+4. RX saves the counter before installing the authenticated group and preset.
+   It acknowledges successful storage and repeats the receipt for an exact
+   retransmission without another write. TX reports an uncertain result when a
+   transfer times out without that receipt. The replay floor covers this TX only.
+
+RX stores up to eight TX IDs, each with its own key and preset, in the private
+configuration record. A USB or legacy group reserves one slot because it has
+no bound TX ID. The incoming ID selects a single candidate key. For a directly
+paired ID, verification always uses its saved key, even when a shared group
+exists. Other IDs require a shared group. All senders on the common preset
+can trigger actions after their own baseline. Each receiver uses a single
+[spreading factor](https://cdn.sparkfun.com/assets/6/b/5/1/4/SX1262_datasheet.pdf#page=85)
+at a time. A sole direct pairing sets the receiver preset. Additional pairings
+leave it unchanged. The preset recorded at pairing helps flag mismatches and
+never filters authenticated packets. Switching the signal display does not
+retune the radio, pause outputs or change replay state. Changing the receiver
+preset requires fresh baselines. Saved IDs remain visible offline.
+A full receiver can update an existing TX but declines a new ID before approval.
+
+This is an application-specific pairing protocol. It requires comparing both
+displays and trusting all holders of the group key. Hardware acceptance and an
+independent security review remain outstanding.
+
+## Historical paired-radio implementation
 
 Experimental development build for the ThinkNode M5, 29 October 2026. It has
 compiled successfully; no attached device has been flashed. Physical RF, BLE,
@@ -81,8 +183,8 @@ configuration never treats a Just Works bond as authorization. DisplayOnly Secur
 Connections MITM uses the configuration-generated six-digit passkey. New pairing
 requires physical setup; existing encrypted bonds can reconnect. Service discovery
 must be tested on real hosts. The advertisement carries the HID and MIDI UUIDs plus
-keyboard appearance. The scan response carries `UberClicker TX: <device name>` or
-`UberClicker RX: <device name>`, with a MAC-suffix default device name. Names longer than
+keyboard appearance. The scan response carries `Clikka TX: <device name>` or
+`Clikka RX: <device name>`, with a MAC-suffix default device name. Names longer than
 29 UTF-8 bytes use a shortened-name advertisement; the pinned GAP service permits
 31 bytes. Truncation preserves UTF-8 boundaries. Applying settings or changing
 the active profile updates names without disconnecting the host. Both payloads

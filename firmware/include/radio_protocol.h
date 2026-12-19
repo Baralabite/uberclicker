@@ -25,6 +25,9 @@ struct AdminMessage {
 enum Kind : uint8_t { Hello = 1, Challenge, Cue, Ack };
 enum Result : uint8_t { Received = 1, Submitted, Rejected, Unknown, Sent };
 using Random = void (*)(void *, size_t);
+bool aesGcm(bool encrypt, const uint8_t key[32], const uint8_t nonce[12],
+            const uint8_t *header, size_t headerSize, const uint8_t *input,
+            size_t size, uint8_t *output, uint8_t tag[16]);
 bool mac(const uint8_t key[32], const uint8_t *bytes, size_t size,
          uint8_t digest[32]);
 uint64_t wireIdentity(const uint8_t key[32], uint64_t deviceId);

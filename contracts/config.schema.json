@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://uberclicker.com/contracts/config.schema.json",
-  "title": "UberClicker readable configuration v4",
+  "$id": "https://clikka.org/contracts/config.schema.json",
+  "title": "Clikka readable configuration v4",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -175,10 +175,12 @@
           "enum": [
             "lora",
             "ble_keyboard",
+            "usb_companion",
             "ble_midi",
             "osc_udp",
             "udp",
             "tcp",
+            "propresenter",
             "cloud"
           ]
         },

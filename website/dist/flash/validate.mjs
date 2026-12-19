@@ -4,11 +4,12 @@ const fail = message => { throw new Error(message); };
 export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n => n.toString(16).padStart(2, '0')).join('');
 }
-export function validateManifest(m) {
+export function validateManifest(m, {local = false} = {}) {
   if (!m || m.manifestVersion !== 1 || !VERSION.test(m.version) || m.version.length > 31 || m.channel !== 'prerelease' ||
       m.board !== BOARD || m.chip !== 'esp32s3' || m.flashSize !== 4194304 ||
-      !/^[0-9a-f]{40}$/.test(m.sourceCommit) || m.sourceDirty !== false || m.hardwareValidated !== false ||
-      ![1, 2, 4].includes(m.settingsSchemaVersion) || m.configProtocolVersion !== (m.settingsSchemaVersion === 1 ? 1 : 2) || m.radioProtocolVersion !== 1) fail('Unsupported release metadata.');
+      !/^[0-9a-f]{40}$/.test(m.sourceCommit) || (m.sourceDirty !== false && !(local && m.sourceDirty === true)) || m.hardwareValidated !== false ||
+      ![1, 2, 4].includes(m.settingsSchemaVersion) || m.configProtocolVersion !== (m.settingsSchemaVersion === 1 ? 1 : 2) ||
+      !(m.radioProtocolVersion === 1 || (m.settingsSchemaVersion === 4 && m.radioProtocolVersion === 2))) fail('Unsupported release metadata.');
   if (m.firmwareRole !== undefined && !['configurable', 'tx', 'rx'].includes(m.firmwareRole)) fail('Unsupported firmware role.');
   if (m.settingsSchemaVersion === 4 && (m.configTransport !== 'usb_serial' || m.radioMode !== 'broadcast' ||
       m.bleFramingVersion !== 0 || m.remoteConfigRadioVersion !== 0 ||
@@ -60,14 +61,60 @@ export async function validateImage(image, bytes, version) {
 export function checkDevice(chip, flashSize) {
   if (chip !== 'ESP32-S3' || flashSize !== '4MB') fail('Detected chip/flash is incompatible. Expected ESP32-S3 with exactly 4 MB.');
 }
+export async function verifyLocalRelease(selectedFiles) {
+  const files = new Map();
+  for (const file of selectedFiles) {
+    if (files.has(file.name)) fail(`Duplicate local file: ${file.name}`);
+    files.set(file.name, file);
+  }
+  async function read(name, limit) {
+    const file = files.get(name);
+    if (!file) fail(`Select ${name} from the local firmware build.`);
+    if (file.size > limit) fail(`Local file exceeds maximum size: ${name}`);
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  const manifest = validateManifest(JSON.parse(new TextDecoder().decode(await read('manifest.json', 65536))), {local: true});
+  if (!['tx', 'rx'].includes(manifest.firmwareRole)) fail('Select a local TX or RX firmware build.');
+  const verified = [];
+  for (const image of manifest.images) {
+    if (files.get(image.file)?.size !== image.size) fail(`Missing or incorrect size: ${image.file}`);
+    verified.push({ data: await validateImage(image, await read(image.file, manifest.flashSize), manifest.version), address: image.offset });
+  }
+  // Ensure the selected partition table describes the same settings and application layout.
+  const table = verified[manifest.images.findIndex(image => image.file === 'partitions.bin')];
+  if (table.address !== 0x8000) fail('Unexpected partition table address.');
+  const view = new DataView(table.data.buffer, table.data.byteOffset, table.data.byteLength);
+  let index = 0;
+  for (let position = 0; position + 32 <= view.byteLength && view.getUint16(position, true) === 0x50aa; position += 32) {
+    const p = manifest.partitions[index++];
+    if (!p || p.type !== view.getUint8(position + 2) || p.subtype !== view.getUint8(position + 3) ||
+        p.offset !== view.getUint32(position + 4, true) || p.size !== view.getUint32(position + 8, true)) fail('Local partition table differs from manifest.');
+  }
+  if (index !== manifest.partitions.length) fail('Local partition table differs from manifest.');
+  return { manifest, files: verified };
+}
 export async function verifyRelease(entry, fetchBytes) {
-  if (!entry || !VERSION.test(entry.version) || entry.channel !== 'prerelease' || !/^[0-9a-f]{64}$/.test(entry.manifestSha256)) fail('Invalid release index entry.');
-  const base = `releases/${entry.version}/`;
-  const raw = await fetchBytes(base + 'manifest.json');
-  if (await sha256(raw) !== entry.manifestSha256) fail('Manifest SHA-256 mismatch.');
-  const manifest = validateManifest(JSON.parse(new TextDecoder().decode(raw)));
+  if (!entry || !VERSION.test(entry.version) || entry.channel !== 'prerelease') fail('Invalid release index entry.');
+  const fixed = ['tx', 'rx'].includes(entry.firmwareRole);
+  const mirroredRole = fixed && entry.packageSha256 === undefined;
+  const base = `releases/${entry.version}/${mirroredRole ? entry.firmwareRole + '/' : ''}`;
+  let manifest, packageImages;
+  if (fixed && !mirroredRole) {
+    if (!/^[0-9a-f]{64}$/.test(entry.packageSha256)) fail('Invalid package hash.');
+    // The native bridge verifies the archive hash before extracting these bytes.
+    const raw = await fetchBytes(`${base}thinknode-m5-${entry.firmwareRole}.zip`, entry.packageSha256);
+    const bundle = JSON.parse(new TextDecoder().decode(raw));
+    manifest = validateManifest(bundle.manifest);
+    packageImages = bundle.images;
+  } else {
+    if (!/^[0-9a-f]{64}$/.test(entry.manifestSha256)) fail('Invalid release index entry.');
+    const raw = await fetchBytes(base + 'manifest.json');
+    if (await sha256(raw) !== entry.manifestSha256) fail('Manifest SHA-256 mismatch.');
+    manifest = validateManifest(JSON.parse(new TextDecoder().decode(raw)));
+  }
+  if (fixed && manifest.firmwareRole !== entry.firmwareRole) fail('Firmware role mismatch.');
   if (manifest.version !== entry.version) fail('Release version mismatch.');
   const files = [];
-  for (const image of manifest.images) files.push({ data: await validateImage(image, await fetchBytes(base + image.file), manifest.version), address: image.offset });
+  for (const image of manifest.images) files.push({ data: await validateImage(image, packageImages ? new Uint8Array(packageImages[image.file] ?? []) : await fetchBytes(base + image.file), manifest.version), address: image.offset });
   return { manifest, files };
 }
