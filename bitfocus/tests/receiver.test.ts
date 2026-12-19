@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createServer, createConnection } from "node:net";
 import { createSocket } from "node:dgram";
 import { once } from "node:events";
-import { SignIn } from "../src/cloud.js";
+import { batteryForSender, listenBatteries, SignIn, type BatteryReading, type Listener } from "../src/cloud.js";
 import { decoder, identifiedCue, listen, type NetworkConfig } from "../src/network.js";
 
 const config: NetworkConfig = {
@@ -134,4 +134,56 @@ test("an account session selects only active channels and saves only the matchin
   session.close();
   assert.equal(calls.at(-1), "/api/auth/sign-out");
   await assert.rejects(session.listener(id));
+});
+
+test("Cloud batteries use the channel listener token and preserve zero and unknown readings", async () => {
+  const listener: Listener = { id: "a".repeat(32), name: "Stage", email: "presenter@example.com", token: "b".repeat(64) };
+  const devices: BatteryReading[] = [
+    { id: "c".repeat(32), transmitterId: "aabbccddeeff", name: "M5 one", batteryPercent: 0 },
+    { id: "d".repeat(32), transmitterId: "112233445566", name: "M5 two", batteryPercent: null },
+  ];
+  const poll = async (reply: object, status = 200) => {
+    const updated = Promise.withResolvers<BatteryReading[] | undefined>();
+    let checked = false;
+    const stop = listenBatteries(listener, updated.resolve, async (url, init) => {
+      assert.equal(url, `https://api.clikka.org/v1/rooms/${listener.id}/batteries`);
+      assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer " + listener.token);
+      assert.equal(init?.redirect, "error");
+      checked = true;
+      return Response.json(reply, { status });
+    });
+    try {
+      const result = await updated.promise;
+      assert.equal(checked, true);
+      return result;
+    } finally { stop(); }
+  };
+  const reply = { v: 1, room: listener.id, devices };
+  assert.deepEqual(await poll(reply), devices);
+  assert.equal(await poll({ ...reply, room: "f".repeat(32) }), undefined);
+  assert.equal(await poll({ ...reply, devices: [{ ...devices[0], batteryPercent: 101 }] }), undefined);
+  assert.equal(await poll({ ...reply, devices: [devices[0], devices[0]] }), undefined);
+  assert.equal(await poll(reply, 401), undefined);
+  assert.equal(batteryForSender(devices), "");
+  assert.equal(batteryForSender([devices[0]]), 0);
+  assert.equal(batteryForSender(devices, devices[0].transmitterId), 0);
+  assert.equal(batteryForSender(devices, devices[1].transmitterId), "");
+  assert.equal(batteryForSender([devices[0]], ""), "");
+  assert.equal(batteryForSender([devices[0], { ...devices[1], transmitterId: devices[0].transmitterId }], devices[0].transmitterId), "");
+});
+
+test("stopping the battery monitor cancels an in-flight request and ignores its response", async () => {
+  const listener: Listener = { id: "a".repeat(32), name: "Stage", email: "presenter@example.com", token: "b".repeat(64) };
+  const response = Promise.withResolvers<Response>();
+  let signal: AbortSignal | null | undefined;
+  let updates = 0;
+  const stop = listenBatteries(listener, () => updates++, async (_url, init) => {
+    signal = init?.signal;
+    return response.promise;
+  });
+  stop();
+  assert.equal(signal?.aborted, true);
+  response.resolve(Response.json({ v: 1, room: listener.id, devices: [] }));
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(updates, 0);
 });

@@ -123,7 +123,7 @@ recover after offline revocation without exposing authentication response bodies
 The relay sends `{v:1,type:"ready",session,now,receivers}`. A clock request
 `{v:1,type:"sync",nonce}` receives `{v:1,type:"sync",nonce,now}` with Unix milliseconds.
 An account clicker's ready message advertises `batteryTelemetry:true` when supported.
-The clicker can then send `{v:1,type:"battery",batteryPercent}` with an integer from 0 to 100, or `null` when no reading is available. The cloud stores this value for the clicker's account view.
+The clicker can then send `{v:1,type:"battery",batteryPercent}` with an integer from 0 to 100, or `null` when no reading is available. The cloud stores this value for the clicker's account view. Bitfocus Companion uses `GET /v1/rooms/{room}/batteries` with its account listener bearer token to read the last reported battery percentages of clickers currently assigned to that active channel. This read-only request returns `{v:1,room,devices:[{id,transmitterId,name,batteryPercent}]}` and can be used before any cues arrive.
 Endpoints use monotonic local clocks and the midpoint of a round trip no longer
 than 500 ms. Clients send `{v:1,type:"arm",armed:true|false}` to opt into delivery.
 TX frames are `{v:1,type:"click",seq,button:"previous"|"next",sentAt,transmitterId,idempotencyKey}` with strictly

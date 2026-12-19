@@ -1,5 +1,6 @@
 import WebSocket from "ws";
 import { ManualClient } from "../../app/src/manual-client.js";
+import { validTransmitterId } from "../../contracts/device-identity.js";
 import type { Receive } from "./network.js";
 
 const origin = "https://app.clikka.org";
@@ -16,8 +17,59 @@ export interface Listener extends Channel {
   token: string;
 }
 
+export interface BatteryReading {
+  id: string;
+  transmitterId: string;
+  name: string;
+  batteryPercent: number | null;
+}
+
 export function validListener(listener?: Listener): listener is Listener {
   return !!listener && roomPattern.test(listener.id) && /^[0-9a-f]{64}$/.test(listener.token);
+}
+
+function validBatteryReading(value: unknown): value is BatteryReading {
+  if (!value || typeof value !== "object") return false;
+  const { id, transmitterId, name, batteryPercent } = value as Partial<BatteryReading>;
+  return typeof id === "string" && roomPattern.test(id) && validTransmitterId(transmitterId) &&
+    typeof name === "string" && (batteryPercent === null ||
+      (typeof batteryPercent === "number" && Number.isInteger(batteryPercent) && batteryPercent >= 0 && batteryPercent <= 100));
+}
+
+export function batteryForSender(readings: BatteryReading[], senderId?: string): number | "" {
+  const matches = senderId === undefined ? readings : readings.filter(device => device.transmitterId === senderId);
+  return matches.length === 1 ? matches[0].batteryPercent ?? "" : "";
+}
+
+export function listenBatteries(listener: Listener, update: (readings?: BatteryReading[]) => void, request = fetch) {
+  const url = "https://api.clikka.org/v1/rooms/" + listener.id + "/batteries";
+  const controller = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  async function poll() {
+    let readings: BatteryReading[] | undefined;
+    try {
+      const response = await request(url, {
+        headers: { Authorization: "Bearer " + listener.token },
+        redirect: "error",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+      });
+      if (!response.ok) throw Error("Battery readings unavailable");
+      const data = await response.json() as { v?: unknown; room?: unknown; devices?: unknown } | null;
+      if (data?.v !== 1 || data.room !== listener.id || !Array.isArray(data.devices) ||
+          !data.devices.every(validBatteryReading) || new Set(data.devices.map(device => device.id)).size !== data.devices.length) {
+        throw Error("Invalid battery readings");
+      }
+      readings = data.devices;
+    } catch { /* Battery telemetry is independent of the cue connection. */ }
+    if (controller.signal.aborted) return;
+    timer = setTimeout(poll, 60000);
+    update(readings);
+  }
+  void poll();
+  return () => {
+    controller.abort();
+    clearTimeout(timer);
+  };
 }
 
 // Only keep the account session while the user is choosing a channel.

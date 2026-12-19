@@ -22,6 +22,15 @@ Use an active channel with a clicker already routed to it. Manage channels and c
 
 Cloud reception reconnects automatically and discards stale and duplicate cues. A submitted acknowledgement means the module passed the cue to Companion. Check the destination to confirm the action ran.
 
+### Battery monitoring
+
+Cloud connections fetch the last reported battery percentages of the clickers assigned to their channel when configured and once a minute thereafter. Battery monitoring also works while cues are paused.
+
+- `battery_percent` is the percentage for the last cue sender, or for a single assigned clicker before any cue arrives.
+- Each assigned clicker has its own **Battery % – device name** variable. Use it for a button label when monitoring multiple clickers.
+- `remote_batteries` lists each assigned clicker and its reported percentage. An unavailable reading appears as **Unknown** in the list and an empty individual variable.
+- **Cloud clicker low battery** feedback can show a warning when any assigned clicker reaches the selected percentage, or when a specific remote device ID does.
+
 ## Identified local remotes
 
 For a phone, computer or hardware clicker, choose **Clikka remote / Companion (identified OSC)**. Configure the remote's OSC endpoints for `/clikka/previous` and `/clikka/next`, both with value `1`, and the module's IP address and UDP port. The remote name and device ID travel with every cue. An M5 receiver forwarding LoRa cues preserves the originating transmitter's identity.

@@ -40,6 +40,27 @@ const TTL = 750;
 const tokenPattern = /^[a-f0-9]{64}$/;
 const roomPattern = /^[a-f0-9]{32}$/;
 
+async function roomBatteries(request: Request, env: Env, room: string): Promise<Response> {
+  const token = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get("Authorization") ?? "")?.[1] ?? "";
+  if (!await validListener(env, room, token)) return json({ error: "Unauthorized" }, 401);
+  const channel = await env.DB.prepare("SELECT user_id, pro_until FROM channel_access WHERE id = ?")
+    .bind(room).first<{ user_id: string; pro_until: number }>();
+  if (!channel || channel.pro_until <= Date.now()) return json({ error: "Clikka Pro required" }, 402);
+  if (!(await env.INTEGRATION_LIMIT.limit({ key: "batteries:" + room })).success) {
+    return json({ error: "Too many requests" }, 429);
+  }
+  const devices = await env.DB.prepare(`SELECT c.id, COALESCE(c.transmitter_id, c.id) AS transmitterId, c.name
+    FROM clicker_routes r JOIN clickers c ON c.id = r.clicker_id
+    JOIN clicker_access a ON a.clicker_id = c.id AND a.user_id = ?
+    WHERE r.room_id = ? AND c.revoked = 0 ORDER BY c.id`)
+    .bind(channel.user_id, room).all<{ id: string; transmitterId: string; name: string }>();
+  const readings = await Promise.all(devices.results.map(async device => {
+    const { batteryPercent } = await env.CLICKERS.get(env.CLICKERS.idFromName(device.id)).status();
+    return { ...device, batteryPercent };
+  }));
+  return json({ v: 1, room, devices: readings });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -60,6 +81,11 @@ export default {
       return response;
     }
     if (url.pathname === "/health" && request.method === "GET") return json({ service: "clikka-cloud", protocol: 1 });
+    const batteries = /^\/v1\/rooms\/([a-f0-9]{32})\/batteries$/.exec(url.pathname);
+    if (batteries && request.method === "GET") {
+      try { return await roomBatteries(request, env, batteries[1]); }
+      catch { return json({ error: "Battery readings unavailable" }, 503); }
+    }
     if (url.pathname.startsWith("/api/") || url.pathname === "/v1/rooms") {
       try { return await accounts(request, env); }
       catch (e) {

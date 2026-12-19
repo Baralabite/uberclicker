@@ -71,10 +71,13 @@
             <tr><th scope="row"><code>last_cue</code></th><td>The most recent direction, <code>next</code> or <code>previous</code>.</td></tr>
             <tr><th scope="row"><code>sender_name</code></th><td>Name of the remote that sent the cue, when provided.</td></tr>
             <tr><th scope="row"><code>sender_id</code></th><td>The remote's stable device ID, when provided.</td></tr>
+            <tr><th scope="row"><code>battery_percent</code></th><td>Cloud battery percentage for the last cue sender, or the only assigned clicker before a cue arrives.</td></tr>
+            <tr><th scope="row"><code>remote_batteries</code></th><td>Last reported battery percentages of the clickers assigned to the Cloud Channel.</td></tr>
           </tbody>
         </table>
       </div>
       <p>These variable changes confirm receipt in Bitfocus Companion. Test the action you assign in the next step to confirm it reaches your presentation software.</p>
+      <p>Cloud connections also offer an individual battery percentage variable for each assigned clicker. They refresh once a minute. An empty battery variable means the reading is unavailable. Use <strong>Cloud clicker low battery</strong> feedback to highlight a button when a clicker reaches your chosen threshold.</p>
     </section>
 
     <section id="triggers" aria-labelledby="triggers-heading">

@@ -342,7 +342,8 @@ test("one-time device linking supports one or many account-owned channels withou
 });
 
 test("linked clickers report battery without delivering cues and retain their last reading", async () => {
-  const device = await (await post("/v1/clickers", { name: "Battery telemetry" }, "")).json();
+  const transmitterId = "abcdef123456";
+  const device = await (await post("/v1/clickers", { name: "Battery telemetry", transmitterId }, "")).json();
   let clicker = await connect(device, "tx", device.token);
   assert.equal(clicker.ready.batteryTelemetry, true);
   const pairing = await clicker.next("pairing");
@@ -361,26 +362,58 @@ test("linked clickers report battery without delivering cues and retain their la
   };
   assert.equal(await battery(), null);
   const channel = await room();
+  const otherChannel = await room();
+  const { clientToken } = await (await post(`/api/rooms/${channel.room}/listener`, {})).json();
+  const { clientToken: otherToken } = await (await post(`/api/rooms/${otherChannel.room}/listener`, {})).json();
+  const fetchBatteries = (roomId, authorization) => fetch(`${api}/v1/rooms/${roomId}/batteries`, {
+    headers: authorization ? { Authorization: authorization } : {},
+  });
+  const readings = async (roomId = channel.room, token = clientToken) => {
+    const response = await fetchBatteries(roomId, `Bearer ${token}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    const data = await response.json();
+    assert.equal(data.room, roomId);
+    assert.equal(data.v, 1);
+    return data.devices;
+  };
+  for (const authorization of [undefined, clientToken, `Bearer ${channel.txToken}`, `Bearer ${otherToken}`]) {
+    assert.equal((await fetchBatteries(channel.room, authorization)).status, 401);
+  }
+  assert.deepEqual(await readings(), []);
   assert.equal((await post("/api/clickers/routes", { routes: [{ id: device.room, channels: [channel.room] }] })).status, 200);
+  const expected = batteryPercent => [{ id: device.room, transmitterId, name: "Battery telemetry", batteryPercent }];
+  assert.deepEqual(await readings(), expected(null));
+  assert.deepEqual(await readings(otherChannel.room, otherToken), []);
   const listener = await connect(channel, "client");
   listener.send({ type: "arm", armed: true }); await listener.next("armed");
   await report(100);
   assert.equal(await battery(), 100);
+  assert.deepEqual(await readings(), expected(100));
   await report(0);
   assert.equal(await battery(), 0);
+  assert.deepEqual(await readings(), expected(0));
   await assert.rejects(listener.next("click", 150), /Missing click/);
   const closed = new Promise(resolve => clicker.ws.once("close", resolve));
   clicker.ws.close(); await closed;
   assert.equal(await battery(), 0);
+  assert.deepEqual(await readings(), expected(0));
   clicker = await connect(device, "tx", device.token);
   assert.equal(await battery(), 0);
   await report(null);
   assert.equal(await battery(), null);
+  assert.deepEqual(await readings(), expected(null));
   await report(42);
   const invalid = new Promise(resolve => clicker.ws.once("close", resolve));
   clicker.send({ type: "battery", batteryPercent: 101 });
   assert.equal(await invalid, 1008);
   assert.equal(await battery(), 42);
+  assert.deepEqual(await readings(), expected(42));
+  assert.equal((await post(`/api/clickers/${device.room}/pause`, { paused: true })).status, 200);
+  assert.deepEqual(await readings(), expected(42));
+  assert.equal((await post("/api/clickers/routes", { routes: [{ id: device.room, channels: [otherChannel.room] }] })).status, 200);
+  assert.deepEqual(await readings(), []);
+  assert.deepEqual(await readings(otherChannel.room, otherToken), expected(42));
 });
 
 test("an authenticated clicker reconnect replaces a stale socket and issues a new pairing code", async () => {
