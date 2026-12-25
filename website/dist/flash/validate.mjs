@@ -8,11 +8,16 @@ export async function sha256(bytes) {
 export function validateManifest(m, {local = false, board = BOARD} = {}) {
   const tbeam = board === TBEAM;
   if (!tbeam && board !== BOARD) fail("Unsupported board.");
-  if (!m || m.manifestVersion !== 1 || !VERSION.test(m.version) || m.version.length > 31 || m.channel !== 'prerelease' ||
-      m.board !== board || m.chip !== 'esp32s3' || m.flashSize !== (tbeam ? 8388608 : 4194304) || (tbeam && m.firmwareRole !== 'rx') ||
-      !/^[0-9a-f]{40}$/.test(m.sourceCommit) || (m.sourceDirty !== false && !(local && m.sourceDirty === true)) || m.hardwareValidated !== false ||
-      ![1, 2, 4].includes(m.settingsSchemaVersion) || m.configProtocolVersion !== (m.settingsSchemaVersion === 1 ? 1 : 2) ||
-      !(m.radioProtocolVersion === 1 || (m.settingsSchemaVersion === 4 && m.radioProtocolVersion === 2))) fail('Unsupported release metadata.');
+  if (!m || m.manifestVersion !== 1 || typeof m.version !== 'string' || !VERSION.test(m.version) ||
+      m.version.length > 31 || m.channel !== 'prerelease') fail('Unsupported release metadata. Check the manifest format and version.');
+  if (m.board !== board || m.chip !== 'esp32s3' || m.flashSize !== (tbeam ? 8388608 : 4194304) || (tbeam && m.firmwareRole !== 'rx'))
+    fail(`Unsupported release metadata. Choose firmware for ${tbeam ? 'T-Beam Supreme RX' : 'ThinkNode M5'}.`);
+  if (m.sourceDirty === true && !local) fail('Unsupported release metadata. This build requires Load local firmware.');
+  if (!/^[0-9a-f]{40}$/.test(m.sourceCommit) || (m.sourceDirty !== false && !(local && m.sourceDirty === true)) || m.hardwareValidated !== false)
+    fail('Unsupported release metadata. Check the source and hardware validation fields.');
+  if (![1, 2, 4].includes(m.settingsSchemaVersion) || m.configProtocolVersion !== (m.settingsSchemaVersion === 1 ? 1 : 2) ||
+      !(m.radioProtocolVersion === 1 || (m.settingsSchemaVersion === 4 && m.radioProtocolVersion === 2)))
+    fail('Unsupported release metadata. This installer does not support the firmware protocol versions.');
   if (m.firmwareRole !== undefined && !['configurable', 'tx', 'rx'].includes(m.firmwareRole)) fail('Unsupported firmware role.');
   if (m.settingsSchemaVersion === 4 && (m.configTransport !== 'usb_serial' || m.radioMode !== 'broadcast' ||
       m.bleFramingVersion !== 0 || m.remoteConfigRadioVersion !== 0 ||

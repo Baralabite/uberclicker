@@ -180,7 +180,8 @@
             "osc_udp",
             "udp",
             "tcp",
-            "cloud"
+            "cloud",
+            "lan"
           ]
         },
         "enabled": {

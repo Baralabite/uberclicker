@@ -151,7 +151,7 @@ pub(crate) fn dispatch_from(
     message: &Value,
     cloud_id: Option<&str>,
     deadline: Option<Instant>,
-    usb_epoch: Option<u64>,
+    transport_epoch: Option<u64>,
     method: &'static str,
 ) -> crate::cues::Outcome {
     let rejection = || watch::channel("rejected").1;
@@ -188,10 +188,12 @@ pub(crate) fn dispatch_from(
     };
     let problem = if !matches!(button, "previous" | "next")
         || key.is_empty()
-        || (Some(key) != cloud_id && !crate::cues::hardware_key(key, transmitter))
+        || (Some(key) != cloud_id && if method == "LAN" {
+            !crate::cues::lan_key(key, transmitter)
+        } else { !crate::cues::hardware_key(key, transmitter) })
     {
         Some("Invalid cue or key")
-    } else if !s.status.armed || usb_epoch.is_some_and(|e| e != s.epoch || !s.status.usb_connected)
+    } else if !s.status.armed || transport_epoch.is_some_and(|e| e != s.epoch || (method == "USB Serial" && !s.status.usb_connected))
     {
         Some("Output paused")
     } else if !deadline.is_some_and(|d| Instant::now() < d) {

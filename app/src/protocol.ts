@@ -2,7 +2,7 @@ import schemaCheck from "./generated/config-validator";
 export const MAX_MESSAGE = 8192;
 export const MAX_ACTIONS = 8;
 export interface Action {
-  type: "lora" | "usb_companion" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "cloud";
+  type: "lora" | "usb_companion" | "ble_keyboard" | "ble_midi" | "osc_udp" | "udp" | "tcp" | "cloud" | "lan";
   enabled: boolean;
   host: string;
   port: number;

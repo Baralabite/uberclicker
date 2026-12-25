@@ -25,7 +25,7 @@
         116.0,
         43.6
       ],
-      "volume_mm3": 105088.23
+      "volume_mm3": 104951.43
     },
     {
       "file": "exports/frame.stl",
@@ -50,7 +50,7 @@
         116.0,
         43.6
       ],
-      "volume_mm3": 71560.37
+      "volume_mm3": 71423.57
     },
     {
       "file": "exports/frame-right.stl",
@@ -75,11 +75,11 @@
         116.0,
         43.6
       ],
-      "volume_mm3": 98919.97
+      "volume_mm3": 98783.17
     },
     {
       "file": "exports/tray-m5.stl",
-      "triangles": 1388,
+      "triangles": 1544,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
@@ -92,15 +92,40 @@
         [
           33.1,
           96.0,
-          34.6
+          39.5
         ]
       ],
       "size_mm": [
         66.2,
         106.0,
-        34.6
+        39.5
       ],
-      "volume_mm3": 57223.04
+      "volume_mm3": 62406.51
+    },
+    {
+      "file": "exports/m5-key.stl",
+      "triangles": 212,
+      "connected_solids": 1,
+      "closed_edges": true,
+      "consistent_winding": true,
+      "bounds_mm": [
+        [
+          -12.8,
+          -9.2,
+          0.0
+        ],
+        [
+          12.8,
+          18.0,
+          3.6
+        ]
+      ],
+      "size_mm": [
+        25.6,
+        27.2,
+        3.6
+      ],
+      "volume_mm3": 1549.21
     },
     {
       "file": "exports/tray-tbeam.stl",
@@ -175,7 +200,7 @@
         116.0,
         43.6
       ],
-      "volume_mm3": 300616.69
+      "volume_mm3": 300206.29
     },
     {
       "file": "exports/half-right.stl",
@@ -200,7 +225,7 @@
         116.0,
         43.6
       ],
-      "volume_mm3": 294448.44
+      "volume_mm3": 294038.04
     },
     {
       "file": "exports/keys.stl",
@@ -325,7 +350,7 @@
         252.0,
         43.6
       ],
-      "volume_mm3": 633478.51
+      "volume_mm3": 632657.71
     }
   ],
   "checks": [

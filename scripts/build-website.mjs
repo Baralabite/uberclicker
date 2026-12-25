@@ -1,4 +1,4 @@
-import { cp, copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, copyFile, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +12,14 @@ await cp(source, site, {
 });
 await cp(path.join(source, 'flash/releases'), path.join(site, 'flash/releases'), { recursive: true });
 await copyFile(path.join(root, 'device-preview.html'), path.join(site, 'device-preview.html'));
+
+// Workers may only add Content-Length after ASSETS.fetch returns. Give the
+// range handler the exact sizes of the published MP4s without buffering them.
+for (const height of [720, 1080]) {
+  const file = `assets/promo/clikka-${height}.mp4`;
+  const { size } = await stat(path.join(site, file));
+  await appendFile(path.join(site, '_headers'), `\n/${file}\n  X-Video-Length: ${size}\n`);
+}
 
 // Static mirrors also send old bookmarks to the supported client.
 const downloads = 'https://clikka.org/#downloads';

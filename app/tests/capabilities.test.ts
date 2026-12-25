@@ -20,7 +20,8 @@ test("native phones open only Cue, including from old navigation links", () => {
 test("desktop setup stays visible but requires a supported browser to enable controls", () => {
   const desktop = capabilitiesFor("desktop", false);
   assert.equal(desktop.accountInApp, true);
-  assert.deepEqual(desktop.pages, ["account", "send", "devices", "integrations"]);
+  assert.deepEqual(desktop.pages, ["account", "lan", "send", "devices", "integrations"]);
+  assert.equal(pageFor("#lan", desktop), "lan");
   assert.equal(pageFor("", desktop), "account");
   assert.equal(pageFor("#receive", desktop), "account");
   assert.equal(pageFor("#configure", desktop), "devices");

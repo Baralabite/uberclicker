@@ -40,9 +40,13 @@ pub struct History {
 }
 
 pub fn hardware_key(key: &str, transmitter: &str) -> bool {
+    is_hex(transmitter, 12) && lan_key(key, transmitter)
+}
+
+pub fn lan_key(key: &str, transmitter: &str) -> bool {
     let mut parts = key.split(':');
-    is_hex(transmitter, 12)
-        && transmitter != "000000000000"
+    crate::model::is_transmitter_id(transmitter)
+        && transmitter.bytes().any(|byte| byte != b'0')
         && parts.next() == Some(transmitter)
         && (0..2).all(|_| {
             parts

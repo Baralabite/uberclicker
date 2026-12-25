@@ -1,3 +1,4 @@
+#include "lan_output.h"
 #include "board_pins.h"
 #include "config_service.h"
 #include "ble_name.h"
@@ -119,12 +120,14 @@ static bool updateBluetoothName() {
   return true;
 }
 static void configureCloudOutput() {
-  bool cloudEnabled = false;
+  bool cloudEnabled = false, lanEnabled = false;
   for (const char *event : {"previous", "next"}) {
     for (auto action : activeProfile()[event].as<JsonArrayConst>()) {
       cloudEnabled |= isTransmitter && action["enabled"] == true && action["type"] == "cloud";
+      lanEnabled |= isTransmitter && action["enabled"] == true && action["type"] == "lan";
     }
   }
+  lan_output::configure(lanEnabled, deviceId, activeProfile()["name"] | "M5 clicker");
   cloud_output::configure(uc::configService.cloudRoom(), uc::configService.cloudToken(),
                           cloudEnabled, String(activeProfile()["name"] | "M5 clicker"));
 }
@@ -365,13 +368,11 @@ static void updateOutputSummary() {
   hasDirectOutput = false;
   usbCues = false;
   snapshot.cloudEnabled = false;
-  bool needsRadio = !isTransmitter;
   const char *mode = "";
   bool multiple = false;
   bool bluetoothKeyboard = false, bluetoothMidi = false;
   for (const char *event : {"previous", "next"}) {
     for (auto action : activeProfile()[event].as<JsonArrayConst>()) {
-      needsRadio |= action["enabled"] == true && action["type"] == "lora";
       if (action["enabled"] == true && action["type"] != "lora") {
         hasDirectOutput = true;
         const char *type = action["type"] | "";
@@ -389,17 +390,27 @@ static void updateOutputSummary() {
       }
     }
   }
-  snapshot.needsRadioKey = needsRadio && !hasRadioKey();
   snapshot.route = hasDirectOutput ? device_ui::Route::Direct : device_ui::Route::LoRa;
   strlcpy(snapshot.output, multiple ? "actions" : mode, sizeof(snapshot.output));
   snapshot.bluetooth = outputs::bluetoothStatus(bluetoothKeyboard, bluetoothMidi);
 }
 
+static uint64_t displayTransmitter(uint32_t now, int step = 0) {
+#if defined(CLIKKA_TBEAM_SUPREME)
+  // Keep the newly paired TX selected for its preset warning until pairing closes.
+  const bool preferRecent = snapshot.radioPairing == radio_pairing::State::Off;
+#else
+  const bool preferRecent = false;
+#endif
+  return listener.displayId(displayedTx, now, step, preferRecent);
+}
+
 static void updateReceiverRoster() {
   snapshot.receiverRosterKnown = true;
-  snapshot.linkMonitoringAvailable = radioReady && hasRadioKey();
+  snapshot.needsRadioKey = !hasRadioKey();
+  snapshot.linkMonitoringAvailable = radioReady && !snapshot.needsRadioKey;
   const uint32_t now = millis();
-  displayedTx = listener.displayId(displayedTx, now);
+  displayedTx = displayTransmitter(now);
   snprintf(snapshot.cueReceiverId, sizeof(snapshot.cueReceiverId), "%012llx",
            (unsigned long long)displayedTx);
   const auto &keys = uc::configService.radioKeys();
@@ -680,13 +691,13 @@ static void pollButtons() {
     break;
   case device_ui::Action::SelectPrevious:
   case device_ui::Action::SelectNext:
-    displayedTx = listener.displayId(displayedTx, millis(),
-                                     event == device_ui::Action::SelectNext ? 1 : -1);
+    displayedTx = displayTransmitter(millis(), event == device_ui::Action::SelectNext ? 1 : -1);
     updateSnapshot();
     break;
   case device_ui::Action::CycleProfile:
     profileIndex = (profileIndex + 1) % uc::configService.settings()["profiles"].size();
     outputs::configureEndpoints(activeProfile());
+    configureCloudOutput();
     break;
   case device_ui::Action::RetryCloud:
     if (isTransmitter && snapshot.cloudEnabled) {

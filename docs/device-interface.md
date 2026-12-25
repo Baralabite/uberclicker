@@ -5,8 +5,9 @@
 The status bar shows the device name instead of the device/output type
 label, beside mode icons and voltage-estimated battery percentage. LoRa uses cellular bars:
 A paired TX shows full bars. RX uses the highlighted transmitter’s measured RSSI.
-An RX or a TX profile with LoRa enabled shows **LoRa unpaired** until the
-[group key](user-guide.md#pair-a-lora-group) is set on the devices or over USB.
+An unpaired M5 keeps its normal home screen with empty signal bars. On TX,
+**Radio status** shows **LoRa unpaired**. Choose [**LoRa pairing**](user-guide.md#pair-a-lora-group)
+from the menu when you want to use the radio.
 Bluetooth, Wi-Fi, keyboard, MIDI, OSC, UDP and TCP have distinct icons; disconnected
 Wi-Fi is slashed. Unknown battery readings show **--%**.
 TX home centres the device name in its body too. Names wrap at spaces and scale to fill the available width and height. Button instructions

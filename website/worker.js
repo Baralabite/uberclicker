@@ -55,6 +55,56 @@ async function latestCompanionRelease() {
   } });
 }
 
+// The static asset binding may return the entire movie even for a Range request.
+// Stream only the requested bytes, including short probes and seeks near the end.
+async function copyRange(body, writable, start, end) {
+  const reader = body.getReader();
+  const writer = writable.getWriter();
+  let offset = 0;
+  try {
+    while (offset <= end) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error("Incomplete video asset");
+      if (offset + value.length > start) {
+        await writer.write(value.subarray(Math.max(0, start - offset), end + 1 - offset));
+      }
+      offset += value.length;
+    }
+    await writer.close();
+  } catch (error) {
+    await writer.abort(error);
+  } finally {
+    await reader.cancel();
+  }
+}
+
+async function promoVideo(request, env) {
+  const asset = await env.ASSETS.fetch(request);
+  const size = Number(asset.headers.get("Content-Length") || asset.headers.get("X-Video-Length"));
+  if (asset.status !== 200 || !size) return asset;
+  const headers = new Headers(asset.headers);
+  headers.delete("X-Video-Length");
+  headers.set("Accept-Ranges", "bytes");
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  const validator = request.headers.get("If-Range");
+  if (request.method !== "GET" || !range || (!range[1] && !range[2]) ||
+      (validator && validator !== headers.get("ETag"))) {
+    return new Response(asset.body, { headers });
+  }
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  if (start > end) {
+    await asset.body.cancel();
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  headers.set("Content-Length", String(end - start + 1));
+  if (start === 0 && end === size - 1) return new Response(asset.body, { status: 206, headers });
+  const { readable, writable } = new FixedLengthStream(end - start + 1);
+  void copyRange(asset.body, writable, start, end);
+  return new Response(readable, { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -70,6 +120,9 @@ export default {
       return Response.redirect(url, 308);
     }
     if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/companion") return latestCompanionRelease();
+    if (["GET", "HEAD"].includes(request.method) && /^\/assets\/promo\/clikka-(720|1080)\.mp4$/.test(url.pathname)) {
+      return promoVideo(request, env);
+    }
     if (url.pathname === "/api/country") return Response.json({ country: request.cf?.country ?? null }, { headers: { "Cache-Control": "no-store" } });
     return env.ASSETS.fetch(request);
   }

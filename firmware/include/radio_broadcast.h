@@ -225,11 +225,21 @@ struct Listener {
     return established && packet.direction != Beacon;
   }
   // Browsing the signal display has no effect on reception or replay state.
-  uint64_t displayId(uint64_t current, uint32_t now, int step = 0) const {
+  uint64_t displayId(uint64_t current, uint32_t now, int step = 0, bool preferRecent = false) const {
+    // A single-line display should only browse saved, silent senders when none are live.
+    bool liveOnly = false;
+    if (preferRecent) {
+      for (const auto &sender : seen) {
+        if (recent(sender, now)) {
+          liveOnly = true;
+          break;
+        }
+      }
+    }
     uint64_t ids[Capacity];
     unsigned count = 0, position = Capacity;
     for (unsigned i = 0; i < Capacity; ++i) {
-      if (visible(i, now)) {
+      if (liveOnly ? recent(seen[i], now) : visible(i, now)) {
         if (seen[i].packet.id == current) {
           position = count;
         }

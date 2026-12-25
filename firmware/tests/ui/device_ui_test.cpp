@@ -29,7 +29,42 @@ static void save(const char *dir,const char *name,const Controller &ui){
   fprintf(out,"P4\n200 200\n");assert(fwrite(f.pixels,1,Frame::Bytes,out)==Frame::Bytes);fclose(out);
 }
 static void picture(const char *dir,const char *name,const Snapshot &s){Harness h;h.ui.setSnapshot(s);save(dir,name,h.ui);}
+static void testUnpairedHome(Role role) {
+  Harness h;
+  Snapshot s = roster(0);
+  s.role = role;
+  s.linkMonitoringAvailable = false;
+  s.needsRadioKey = true;
+  h.ui.setSnapshot(s);
+  Frame unpaired;
+  h.ui.render(unpaired);
+  assert(h.ui.view() == View::Home && !h.ui.cuesPaused());
+  if (role == Role::Tx) {
+    assert(h.tap(0) == Action::Previous && h.tap(1) == Action::Next);
+  }
+  h.both();
+  assert(h.ui.view() == View::Menu && h.tap(1) == Action::OpenRadioPairing);
+  s.radioPairing = radio_pairing::State::Searching;
+  h.ui.setSnapshot(s);
+  assert(h.ui.cuesPaused() && h.tap(0) == Action::CloseRadioPairing);
+  s.radioPairing = radio_pairing::State::Off;
+  h.ui.setSnapshot(s);
+  assert(h.ui.view() == View::Home && !h.ui.cuesPaused());
+
+  s.needsRadioKey = false;
+  h.ui.setSnapshot(s);
+  Frame paired;
+  h.ui.render(paired);
+  // Only the status bar may change when a key is added.
+  constexpr unsigned body = 35 * Frame::Width / 8;
+  assert(!memcmp(unpaired.pixels + body, paired.pixels + body, Frame::Bytes - body));
+  if (role == Role::Tx) {
+    assert(memcmp(unpaired.pixels, paired.pixels, body));
+  }
+}
 int main(int argc,char **argv){
+  testUnpairedHome(Role::Tx);
+  testUnpairedHome(Role::Rx);
   using radio_pairing::State;
   using tbeam_supreme::released;
   assert(released(false,State::Off,500)==Action::SelectNext);

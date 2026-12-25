@@ -99,8 +99,12 @@ pub(super) async fn run<R: Runtime>(
     let room = args["room"].as_str().unwrap_or_default().to_owned();
     let enabled = args["enabled"].as_bool().unwrap_or_default();
     if args.get("room").is_some() && room != LOCAL {
-        if !is_hex(&room, 32) {
+        if !is_hex(&room, 32) && !channels::is_lan(&room) {
             return Err("Invalid channel ID".into());
+        }
+        if channels::is_lan(&room) {
+            if !channels.known(&room) { return Err("Unknown LAN channel".into()); }
+            if matches!(tool, "rename_channel" | "revoke_channel") { return Err("Manage LAN channel names in the LAN tab".into()); }
         }
         if !channels.known(&room) && !matches!(tool, "rename_channel" | "revoke_channel") {
             let account = crate::account::account_request("/api/account".into(), None).await?;

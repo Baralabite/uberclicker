@@ -78,9 +78,20 @@ impl Default for Bitfocus {
         }
     }
 }
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LanRemote {
+    pub transmitter_id: String,
+    pub transmitter_name: String,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub lan_name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lan_remotes: Vec<LanRemote>,
     #[serde(default)]
     pub usb_port: String,
     #[serde(default)]
@@ -115,6 +126,8 @@ impl Default for Settings {
             },
         };
         Self {
+            lan_name: String::new(),
+            lan_remotes: Vec::new(),
             enabled: false,
             usb_port: String::new(),
             usb_receiver_id: String::new(),
@@ -151,6 +164,15 @@ impl Settings {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        if (!self.lan_name.is_empty() && !is_transmitter_name(&self.lan_name))
+            || self.lan_remotes.len() > 32
+            || self.lan_remotes.iter().enumerate().any(|(index, remote)| {
+                !is_transmitter_id(&remote.transmitter_id) || !is_transmitter_name(&remote.transmitter_name)
+                    || self.lan_remotes[..index].iter().any(|other| other.transmitter_id == remote.transmitter_id)
+            })
+        {
+            return Err("Invalid LAN channel name or remote list".into());
+        }
         if !self.usb_receiver_id.is_empty() && !is_hex(&self.usb_receiver_id, 12) {
             return Err("Invalid USB receiver ID".into());
         }
@@ -200,6 +222,8 @@ impl Settings {
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lan_connected: Vec<String>,
     pub usb_connected: bool,
     pub usb_status: String,
     pub connected: bool,

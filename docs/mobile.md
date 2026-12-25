@@ -92,3 +92,7 @@ The simulator bundle is under `app/artifacts/ios-simulator/Build/Products/Debug-
 Installation on a physical iPhone requires the owner's Apple signing/provisioning.
 Store releases require release signing and distribution work. The mobile CI
 workflow builds Android debug and iOS simulator artifacts without publishing.
+
+## LAN remote mode
+
+Choose **LAN** in Cue settings to publish this phone on your local Wi-Fi. Add it to a LAN Channel in Clikka Companion or a LAN connection in Bitfocus Companion. See [LAN Channels](lan.md).

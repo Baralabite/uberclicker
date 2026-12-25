@@ -21,6 +21,8 @@ body {
 .app-nav { display: flex; gap: 24px; padding: 0 max(24px, calc((100vw - 880px) / 2)); background: white; border-bottom: 1px solid var(--line); }
 .app-nav a { padding: 17px 0 14px; color: #52617a; text-decoration: none; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 650; }
 .app-nav a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.cloud-pro { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 6px; vertical-align: middle; color: var(--accent); background: #e8eefc; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 1.2; }
+.cloud-pro svg { width: 13px; height: 13px; fill: currentColor; }
 header {
   display: flex;
   justify-content: space-between;

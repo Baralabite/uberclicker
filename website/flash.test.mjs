@@ -266,6 +266,21 @@ test('Companion uses native USB, unlocks after cleanup and keeps the flash resul
     assert.equal(get('write').disabled, false);
     assert.match(get('status').textContent, /Local RX firmware verified/);
     assert.equal(native.locked, false);
+    // A bundled TX must be selectable offline, before any published index arrives.
+    const bundled = (await localPackage('tx')).files();
+    get('main').dataset = { localTx: bundled.map(file => file.name).join(',') };
+    native.bytes = async path => {
+      const file = bundled.find(file => path === 'local-tx/' + file.name);
+      if (!file) throw Error('Offline');
+      return new Uint8Array(await file.arrayBuffer());
+    };
+    get('rx').checked = false;
+    await import('./dist/flash/install.mjs?native-bundled-test');
+    assert.equal(get('release').value, 'local');
+    assert.equal(get('write').disabled, false);
+    assert.equal(opens, 0);
+    delete get('main').dataset;
+    get('rx').checked = true;
     native.bytes = download;
     await import('./dist/flash/install.mjs?native-reloaded-test');
     assert.equal(native.locked, false);

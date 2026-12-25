@@ -33,7 +33,7 @@ def main():
     for folder in ["exports", "previews"]:
         (ROOT / folder).mkdir(exist_ok=True)
     sets = {"kobra-plate": 14, "keys": 4, "mounts": 8, "wedges": 2}
-    for part in ["frame-left", "frame", "frame-right", "tray-m5", "tray-tbeam",
+    for part in ["frame-left", "frame", "frame-right", "tray-m5", "m5-key", "tray-tbeam",
                  "case-clip", "half-left", "half-right", "keys", "mounts", "wedges", "ear-test", "kobra-plate"]:
         path = render(part, ROOT / "exports" / (part + ".stl"), "--export-format", "binstl")
         mesh = check_mesh(path, solids=sets.get(part, 1), root=ROOT)

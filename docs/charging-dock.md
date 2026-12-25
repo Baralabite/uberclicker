@@ -1,7 +1,7 @@
 # Screwless M5 charging dock
 
 Print the [fit coupon](../cad/exports/fit-coupon.stl) first. It has the complete
-17 mm pocket, a floor and a USB-C sight hole. Check that the case seats without
+24 mm pocket, a floor and a USB-C sight hole. Check that the case seats without
 rocking, clears the side buttons and lines up with the hole from underneath.
 Try the [USB test block](../cad/exports/usb-test.stl) with one
 [cable kit](../cad/exports/cable-kit.stl) before committing to a full print.
@@ -13,22 +13,33 @@ Try the [USB test block](../cad/exports/usb-test.stl) with one
 
 The [OpenSCAD model](../cad/charging-dock.scad) uses the corrected measurements
 below. Each pair of neighbouring outlines is joined separately. The rear face
-steps in by an estimated 1 mm at the bottom and the front by 3.4 mm. The model
-apportions the intermediate inset in that same ratio. Set `rear_inset=0` for a flat back.
+steps in by 1 mm at the bottom and tapers to the full rear plane at 10 mm.
+The front face follows the measured total depths. Set `rear_inset=0` for a flat back.
+The 24 mm pocket follows the measured taper, with the last 1.5 mm flared for
+entry. The depth stays at 26.3 mm above the last measured station. The outer side
+walls are 1 mm narrower than the previous fit coupon and dock.
 
 | Height above the floor | Measured depth | Pocket depth front to back |
 | --- | --- | --- |
-| 0 mm | 17 mm | 17.7 mm |
-| 6.6 mm | 20.8 mm | 21.5 mm |
-| 15.5 mm | 21.4 mm | 22.1 mm |
-| 17 mm | Entry flare | 25.1 mm |
+| 0 mm | 21.5 mm | 22.2 mm |
+| 10 mm | 25.21 mm (interpolated) | 25.91 mm |
+| 10.5 mm | 25.4 mm | 26.1 mm |
+| 21.9 mm | 26.3 mm | 27.0 mm |
+| 22.5 mm | 26.3 mm (assumed) | 27.0 mm |
+| 24 mm | 26.3 mm (assumed) | 30.0 mm with entry flare |
 
 The previous width of **52.2 mm** remains provisional after the caliper correction.
 Check it and the assumed 4 mm corner radius. The 0.35 mm allowance per side gives
 a 52.9 mm opening before the 1.5 mm lead-in. X runs left to right, +Y toward
 the rear cable exits and +Z up. The USB centre is on the width centreline,
-**7.8 mm from the full-depth rear face** (`port_y=2.9`). If measured from
+**10.9 mm from the full-depth rear face** (`port_y=2.25`). If measured from
 the inset foot instead, add the rear inset to `port_from_back`.
+
+The desktop dock and coupon have two 1.2 mm thick spring fingers per bay.
+The fingers angle inward by 0.5 mm per side past the nominal case width at
+20 mm above the floor, with an outward entry ramp at the top. The 10 mm wide
+fingers are free to flex into the side slots. Check insertion force and grip
+with the printed coupon. Adjust `spring_preload` for the actual fit.
 
 ## Fit a cable without screws
 
@@ -45,9 +56,11 @@ and a round cable up to 5 mm. A right-angle plug, a continuous tapered boot
 without a shoulder, or a long rigid strain relief may need another design.
 Check the exposed metal length, port recess and bend room on the actual cable.
 The assumed shell is 8.4 × 2.6 × 6.5 mm, with up to 5 mm protruding.
-The guide has 0.2 mm clearance per side. If a narrow body rocks, add equal
-removable packing on opposite faces of the insulated body until it slides
-centrally in the 16.4 × 10.4 mm well. Keep the metal and boot clear.
+The USB-C shell opening has 0.5 mm clearance per side, giving a 9.4 × 3.6 mm
+opening. The moulded body has 0.2 mm clearance per side in its 16.4 × 10.4 mm
+well. If a narrow body rocks, add equal removable packing on opposite faces
+of the insulated body until it slides centrally in the well. Keep the metal
+and boot clear.
 
 1. Print the [one-bay](../cad/exports/dock-1-bay.stl) or
    [two-bay](../cad/exports/dock-2-bay.stl) body upright and one **cable kit per

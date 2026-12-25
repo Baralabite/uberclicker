@@ -8,3 +8,4 @@ website/dist/app/
 website/dist/device-preview.html
 app/public/installer/
 website/site/
+/.wrangler/

@@ -38,8 +38,15 @@ static void multipleTransmitters() {
   assert(receive(2, b, 5));
   now += RecentMs / 2;
   assert(rx.displayId(2, now, -1) == 1);
+  // The T-Beam shows one TX at a time. A silent first pairing must not hide a live second one.
+  assert(rx.displayId(0, now, 0, true) == 2);
+  assert(rx.displayId(1, now, 0, true) == 2);
+  assert(rx.displayId(2, now, 1, true) == 2);
+  assert(rx.displayId(2, now + RecentMs, 1, true) == 1);
   assert(!receive(1, a, 5) && receive(2, b, 6)); // Only the silent TX needs a new baseline.
   assert(receive(1, a, 6));
+  assert(rx.displayId(2, now, 0, true) == 2);
+  assert(rx.displayId(2, now, 1, true) == 1);
   rx = {};
   rx.configure(keys);
   assert(rx.visible(0, now) && rx.visible(1, now));

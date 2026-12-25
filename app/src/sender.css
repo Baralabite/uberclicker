@@ -50,3 +50,4 @@ body.sender-mode #page-send { flex: 1; min-height: 0; display: flex; }
 
 .cue-notices { grid-row: 2; display: grid; justify-items: center; }
 .cue-update-notice { margin: 0 12px 4px; padding: 6px 12px; min-height: 44px; background: transparent; border: 1px solid currentColor; color: var(--cue-ink); font-size: 14px; }
+#lan-status { margin: 4px 12px; text-align: center; font-size: 14px; color: var(--cue-ink); }

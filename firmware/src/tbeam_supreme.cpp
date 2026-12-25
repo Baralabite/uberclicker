@@ -42,6 +42,7 @@ bool beginDisplay() {
     }
   }
   if (displayReady) {
+    oled.setRotation(2); // 180 degrees
     oled.setTextColor(SH110X_WHITE);
     oled.setTextWrap(false);
   }
@@ -173,13 +174,19 @@ void display(const device_ui::Snapshot &snapshot, bool usbReady) {
     strlcpy(status, "Cues paused", sizeof(status));
     hint = "Hold BOOT to exit";
   } else {
+    static bool showingSignal = false;
+    const bool live = transmitter && transmitter->fresh;
+    if (live != showingSignal) {
+      showingSignal = live;
+      Serial.println(live ? "RX display: TX connected" : "RX display: TX signal lost");
+    }
     if (transmitter) {
       if (transmitter->fresh) {
-        snprintf(label, sizeof(label), "All TX   %d dBm", int(transmitter->rssiDbm));
+        snprintf(label, sizeof(label), "TX connected %d dBm", int(transmitter->rssiDbm));
       } else if (transmitter->checkPreset) {
         strlcpy(label, snapshot.longRange ? "Set TX to Long range" : "Set TX to Balanced", sizeof(label));
       } else {
-        strlcpy(label, "Waiting for TX", sizeof(label));
+        strlcpy(label, "Paired / No signal", sizeof(label));
       }
       strlcpy(detail, transmitter->name[0] ? transmitter->name : transmitter->deviceId,
               sizeof(detail));

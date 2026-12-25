@@ -1,6 +1,7 @@
 mod account;
 mod applications;
 mod channels;
+mod lan;
 mod cues;
 mod usb_cues;
 mod firmware;
@@ -44,7 +45,7 @@ impl Shared {
             && !self.status.connected
             && !self.status.usb_connected
         {
-            return Err("Wait for a Cloud or USB connection before enabling output".into());
+            return Err("Wait for a Cloud, LAN or USB connection before enabling output".into());
         }
         if armed
             && (self.settings.previous.keyboard.enabled || self.settings.next.keyboard.enabled)
@@ -300,6 +301,11 @@ pub fn run() {
             channels::channel_log,
             channels::export_channel_log,
             channels::channel_activity,
+            channels::lan_channels,
+            channels::lan_create,
+            channels::lan_update,
+            channels::lan_delete,
+            channels::lan_discover,
             channels::channel_save,
             channels::channel_enable,
             channels::pause_channels,

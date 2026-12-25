@@ -1,3 +1,4 @@
+#include "lan_output.h"
 #include "outputs.h"
 #include "board_pins.h"
 #include "ble_name.h"
@@ -713,6 +714,7 @@ void poll() {
     }
     return true;
   };
+  lan_output::poll();
   sequence.poll(millis(), generation, paused, submitAction, ready);
 }
 bool takeResult(Result &result) {
@@ -826,6 +828,9 @@ static Result submitAction(JsonObjectConst action, Ticket ticket) {
   const bool key = !strcmp(output, "ble_keyboard");
   if (key || !strcmp(output, "ble_midi")) {
     return submitLocal(action, ticket, key);
+  }
+  if (!strcmp(output, "lan")) {
+    return lan_output::submit(eventPacket);
   }
   if (!strcmp(output, "cloud")) {
     return cloud_output::submit(eventPacket, sequence.issuedAt(), ticket);

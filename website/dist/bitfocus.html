@@ -20,7 +20,7 @@
       <img src="assets/software/bitfocus-companion.png" width="72" height="72" alt="">
       <div>
         <h1>Clikka for<br>Bitfocus Companion</h1>
-        <p>Receive Previous and Next cues directly in Bitfocus Companion and use them to trigger your own actions. Connect through Clikka Cloud or use your local network.</p>
+        <p>Receive Previous and Next cues directly in Bitfocus Companion and use them to trigger your own actions. Connect through Clikka Cloud or use local identified OSC, conventional OSC, raw UDP or TCP.</p>
       </div>
     </div>
     <div class="bitfocus-downloads">
@@ -52,7 +52,7 @@
       <ol>
         <li>Open the Clikka connection in Bitfocus Companion. Set <strong>Cue input</strong> to <strong>Clikka Cloud</strong>.</li>
         <li>Enter your Clikka account email, tick <strong>Email me a code on save</strong>, then save the connection.</li>
-        <li>Reopen the connection, enter the six-digit code from your email, and save. A single active channel connects automatically.</li>
+        <li>Reopen the connection, enter the six-digit code from your email, and save. A single active channel connects automatically. The module counts toward the channel’s eight listening clients.</li>
         <li>If you have multiple active channels, reopen the connection, choose the <strong>Cloud channel</strong> you want and save within ten minutes.</li>
       </ol>
       <p>The connection status should read <strong>Listening to</strong> followed by your channel name. The module saves its listener credential and reconnects automatically. Once connected, it can receive Cloud cues while Clikka Companion is closed.</p>
@@ -73,6 +73,7 @@
             <tr><th scope="row"><code>sender_id</code></th><td>The remote's stable device ID, when provided.</td></tr>
             <tr><th scope="row"><code>battery_percent</code></th><td>Cloud battery percentage for the last cue sender, or the only assigned clicker before a cue arrives.</td></tr>
             <tr><th scope="row"><code>remote_batteries</code></th><td>Last reported battery percentages of the clickers assigned to the Cloud Channel.</td></tr>
+            <tr><th scope="row"><code>remote_devices</code></th><td>Names and IDs of remotes heard by this connection.</td></tr>
           </tbody>
         </table>
       </div>
@@ -106,10 +107,10 @@
           </tbody>
         </table>
       </div>
-      <p>In Cue's OSC settings, select <strong>Use Bitfocus Companion</strong>, or add a <strong>Bitfocus Companion</strong> action to each hardware button. The presets use value <code>1</code> and automatically send <code>/clikka/previous/key</code> and <code>/clikka/next/key</code> with the press key and remote identity. The module suppresses duplicate keys for 30 seconds. Conventional OSC accepts a single integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including its line ending.</p>
+      <p>In Cue's OSC settings on desktop or a mobile build with local OSC support, select <strong>Use Bitfocus Companion</strong>, or add a <strong>Bitfocus Companion</strong> action to each hardware button. The presets use value <code>1</code> and automatically send <code>/clikka/previous/key</code> and <code>/clikka/next/key</code> with the press key and remote identity. The module suppresses duplicate keys for 30 seconds. Conventional OSC accepts a single integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including its line ending.</p>
       <h3>Forward cues from Clikka Companion</h3>
-      <p>Choose <strong>Clikka remote / Companion (identified OSC)</strong> in the updated Bitfocus module. In Clikka Companion, open your Cloud Channel and enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Bitfocus computer's IPv4 address (<code>127.0.0.1</code> on the same computer) and match the port. Enable the channel output. Both cue directions automatically include their original press key and remote identity when available.</p>
-      <p>Route each physical press to each destination once. When Bitfocus receives the same press through direct Cloud and local forwarding, both inputs can run the action.</p>
+      <p>Choose <strong>Clikka remote / Companion (identified OSC)</strong> in the updated Bitfocus module. In Clikka Companion, open your Cloud Channel and enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Bitfocus computer's IPv4 address (<code>127.0.0.1</code> on the same computer) and match the port. Enable the channel output. Both cue directions automatically include their original press key and remote identity when available. You can enable redundant USB and Cloud input on that channel, or connect several channels independently.</p>
+      <p>The module suppresses repeated keys for 30 seconds within an individual connection. To deduplicate redundant paths, send both copies to the same identified OSC input. Separate direct Cloud and local connections can each trigger an action for the same press.</p>
     </section>
   </main>
   <footer class="site-footer">

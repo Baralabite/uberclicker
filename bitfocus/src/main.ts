@@ -2,6 +2,8 @@ import { combineRgb, InstanceBase, InstanceStatus, runEntrypoint } from "@compan
 import { batteryForSender, listenBatteries, listenCloud, SignIn, validListener, type BatteryReading, type Listener } from "./cloud.js";
 import { fields, type Config, type Secrets } from "./config.js";
 import { listen, type Receive } from "./network.js";
+import { LanReceiver } from "./lan.js";
+import { validTransmitterId } from "../../contracts/device-identity.js";
 
 const cueVariables = [
   { variableId: "next_id", name: "Next cue ID (trigger on change)" },
@@ -25,13 +27,18 @@ class Clikka extends InstanceBase<Config, Secrets> {
   private listening = false;
   private sequence = 0;
   private recentOscKeys = new Map<string, number>();
+  private lan?: LanReceiver;
   private revision = 0;
   private devices = new Map<string, string>();
   private batteries: BatteryReading[] = [];
   private lastSenderId?: string;
 
   getConfigFields() {
-    return fields(this.signIn?.channels ?? (this.listener ? [this.listener] : []));
+    const choices = this.lan?.choices() ?? [];
+    for (const id of Array.isArray(this.config?.lanRemotes) ? this.config.lanRemotes.filter(validTransmitterId) : []) {
+      if (!choices.some(choice => choice.id === id)) choices.push({ id, label: id + " (offline)" });
+    }
+    return fields(this.signIn?.channels ?? (this.listener ? [this.listener] : []), choices);
   }
 
   async init(config: Config, _first: boolean, secrets: Secrets) {
@@ -76,6 +83,7 @@ class Clikka extends InstanceBase<Config, Secrets> {
   private configure(config: Config, secrets: Secrets, interactive: boolean) {
     const revision = ++this.revision;
     this.disconnect();
+    if (config.source !== "lan") { this.lan?.close(); this.lan = undefined; }
     this.stopBatteries?.();
     this.stopBatteries = undefined;
     this.devices.clear();
@@ -227,6 +235,15 @@ class Clikka extends InstanceBase<Config, Secrets> {
     if (this.config.source === "cloud" && this.listener?.id === this.config.channel && !this.stopBatteries) {
       this.stopBatteries = listenBatteries(this.listener, this.updateBatteries);
     }
+    if (this.config.source === "lan") {
+      try {
+        this.lan ??= new LanReceiver(this.receive, (ok, message) => {
+          if (this.config.source === "lan") this.report(ok ? InstanceStatus.Ok : InstanceStatus.Disconnected, message);
+        }, this.recentOscKeys);
+        this.lan.configure(this.config.lanRemotes, this.paused);
+      } catch (error) { this.report(InstanceStatus.ConnectionFailure, (error as Error).message); }
+      return;
+    }
     if (this.paused) return this.report(InstanceStatus.Ok, "Paused");
     const status = (ok: boolean, message: string) =>
       this.report(ok ? InstanceStatus.Ok : InstanceStatus.ConnectionFailure, message);
@@ -247,6 +264,7 @@ class Clikka extends InstanceBase<Config, Secrets> {
 
   private disconnect() {
     this.listening = false;
+    this.lan?.configure([], true);
     this.stop?.();
     this.stop = undefined;
   }
@@ -262,6 +280,8 @@ class Clikka extends InstanceBase<Config, Secrets> {
     this.revision++;
     this.endSession();
     this.disconnect();
+    this.lan?.close();
+    this.lan = undefined;
     this.stopBatteries?.();
   }
 }

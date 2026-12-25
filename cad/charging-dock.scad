@@ -8,33 +8,42 @@ show_device = false; // Transparent envelope in F5 assembly preview.
 
 /* [M5 lower body - measured stations above the bottom] */
 device_w = 52.2; // Previous width, check with zeroed calipers.
-bottom_d = 17;
-middle_h = 6.6;
-middle_d = 20.8;
-full_h = 15.5;
-device_d = 21.4;
-rear_inset = 1; // Estimated rear setback at the foot. Zero gives a flush back.
-lower_body_h = 21.3; // Limit before the screen bulge.
+bottom_d = 21.5;
+middle_h = 10.5;
+middle_d = 25.4;
+full_h = 21.9;
+device_d = 26.3;
+rear_inset = 1; // Rear setback at the foot. Zero gives a flush back.
+rear_inset_h = 10; // Rear face returns to its full depth here.
+lower_body_h = 24; // Requested insertion limit; check the side controls.
 device_h = 82; // Nominal, for preview only.
 corner_r = 4; // Assumed plan radius.
 clearance = 0.35; // Per side, before the entry flare.
-pocket_depth = 17; // Check side buttons.
+pocket_depth = 24; // Allows at least 23 mm after print tolerance.
 lead_in = 1.5; // 45 degree flare at the rim.
+
+/* [Flexible side fingers] */
+spring_enabled = true;
+spring_preload = 0.5; // Inward travel beyond the nominal case side.
+spring_thickness = 1.2;
+spring_width = 10;
 
 /* [Body] */
 wall = 6;
+side_trim = 1; // Reduction at each outside width face.
 floor_z = 47; // Space below the pocket for the plug, boot and cable bend.
 outer_r = 4;
 base_scale = 1.25;
 
 /* [USB-C socket and universal well] */
 port_x = 0; // Width centred until measured.
-port_from_back = 7.8; // From the full-depth rear face, not the inset foot.
+port_from_back = 10.9; // From the full-depth rear face, not the inset foot.
 socket_w = 16; // Largest supported moulded body.
 socket_d = 10;
 socket_h = 24; // Body plus spacers. Allow at least 2 mm for a spacer.
 boot_max = 6.5;
-plug_clearance = 0.2;
+plug_clearance = 0.2; // Per side around the moulded plug body.
+tip_clearance = 0.5; // Per side around the USB-C metal shell.
 metal_w = 8.4;
 metal_d = 2.6;
 metal_h = 6.5;

@@ -1,6 +1,8 @@
 import { deviceIdentity, validTransmitterId, validTransmitterName, type DeviceIdentity } from "../../contracts/device-identity";
 import { validListener } from "./listeners";
 import { DurableObject } from "cloudflare:workers";
+import { senderRegion, reportActivity, publicActivity, type GlobeActivity } from "./activity";
+export { GlobeActivity } from "./activity";
 
 import { accounts, hex, hash, json } from "./accounts";
 import { integrationRequest } from "./integrations";
@@ -11,6 +13,7 @@ import type { BillingAccount } from "./billing-account";
 export { BillingAccount } from "./billing-account";
 
 export interface Env {
+  ACTIVITY: DurableObjectNamespace<GlobeActivity>;
   ROOMS: DurableObjectNamespace<ClickRoom>;
   CLICKERS: DurableObjectNamespace<CloudClicker>;
   CREATE_LIMIT: RateLimit;
@@ -62,12 +65,17 @@ async function roomBatteries(request: Request, env: Env, room: string): Promise<
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/v1/activity" && request.method === "GET") return publicActivity(env);
+    if (url.pathname === "/v1/activity/live" && request.method === "GET") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
+      return env.ACTIVITY.getByName("world").fetch("https://activity.internal/", { headers: { Upgrade: "websocket" } });
+    }
     // The previous Companion release uses the original account host and its cookies.
     if (url.origin === "https://app.uberclicker.com") env = { ...env, APP_ORIGIN: url.origin };
     if (["/v1/channel", "/v1/cues", "/mcp"].includes(url.pathname)) {
-      try { return await integrationRequest(request, env); }
+      try { return await integrationRequest(request, env, ctx); }
       catch { return json({ error: "Integration unavailable. Check output before sending another cue." }, 503); }
     }
     const pairingRoute = /^\/v1\/clickers\/([a-f0-9]{32})\/pairing$/.exec(url.pathname);
@@ -132,6 +140,9 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export class ClickRoom extends DurableObject<Env> {
+  // Several receivers can acknowledge one cue. Keep only recent transport
+  // IDs in this room's memory, never in the public globe or its storage.
+  private reported = new Set<string>();
   private proUntil = 0;
   private warm?: ReturnType<typeof setTimeout>;
 
@@ -192,7 +203,8 @@ export class ClickRoom extends DurableObject<Env> {
     const connections = role === "tx" ? this.ctx.getWebSockets("tx") : [...this.ctx.getWebSockets("client"), ...this.ctx.getWebSockets("manual")];
     if (connections.length >= 8) return json({ error: "Channel connection limit reached" }, 409);
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
-    this.ctx.acceptWebSocket(server, [role]);
+    const region = role === "tx" && senderRegion(request);
+    this.ctx.acceptWebSocket(server, region ? [role, region] : [role]);
     const member: Member = { role, session: hex(16), seq: 0, armed: false, window: Date.now(), count: 0, pending: [], warmUntil: 0 };
     server.serializeAttachment(member);
     this.send(server, { v: 1, type: "ready", session: member.session, now: Date.now(), receivers: this.receivers().length });
@@ -298,7 +310,14 @@ export class ClickRoom extends DurableObject<Env> {
       }
       for (const tx of this.ctx.getWebSockets("tx")) {
         const publisher = tx.deserializeAttachment() as Member;
-        if (m.id.startsWith(publisher.session + ":")) this.send(tx, { v: 1, type: "result", id: m.id, status: m.status });
+        if (!m.id.startsWith(publisher.session + ":")) continue;
+        this.send(tx, { v: 1, type: "result", id: m.id, status: m.status });
+        if (m.status === "submitted" && !this.reported.has(m.id)) {
+          this.reported.add(m.id);
+          if (this.reported.size > 256) this.reported.delete(this.reported.values().next().value!);
+          const region = this.ctx.getTags(tx).find(tag => tag !== "tx");
+          reportActivity(this.ctx, this.env, region);
+        }
       }
       return;
     }

@@ -164,7 +164,8 @@ void statusBar(Frame &f, const Snapshot &s) {
   bool midi = !strcmp(s.output, "ble_midi"), osc = !strcmp(s.output, "osc_udp");
   bool udp = !strcmp(s.output, "udp");
   bool tcp = !strcmp(s.output, "tcp");
-  bool network = osc || udp || tcp;
+  bool lan = !strcmp(s.output, "lan");
+  bool network = osc || udp || tcp || lan;
   char percent[6];
   if (s.batteryPercent >= 0 && s.batteryPercent <= 100) {
     snprintf(percent, sizeof(percent), "%d%%", s.batteryPercent);
@@ -173,7 +174,7 @@ void statusBar(Frame &f, const Snapshot &s) {
   }
   text(f, percent, 188 - int(strlen(percent)) * 6, 20, 1, 24);
   int x = 146;
-  if (local && (keyboard || midi || network)) {
+  if (local && (keyboard || midi || osc || udp || tcp)) {
     modeIcon(f,
              keyboard ? ModeIcon::Keyboard
              : midi   ? ModeIcon::Midi
@@ -523,7 +524,7 @@ void Controller::render(Frame &f) const {
   if (view_ == View::Receivers) {
     title(f, "Radio status");
     text(f, snapshot_.longRange ? "PRESET: LONG RANGE" : "PRESET: BALANCED", 12, 85);
-    text(f, "PAIR EACH TX ON THE RX", 12, 110);
+    text(f, snapshot_.needsRadioKey ? "LoRa unpaired" : "PAIR EACH TX ON THE RX", 12, 110);
     text(f, "USE THE SAME PRESET", 12, 125);
     footer(f, "ONE-WAY CLICKS", "B2 BACK / BOTH HOME");
     return;
@@ -589,10 +590,7 @@ void Controller::render(Frame &f) const {
     renderCloudPairing(f, snapshot_, view_ == View::CloudPairing);
     return;
   }
-  if (snapshot_.needsRadioKey) {
-    text(f, "LoRa unpaired", 12, 74, 2);
-    text(f, "Both buttons: LoRa pairing", 12, 110);
-  } else if (snapshot_.role == Role::Rx) {
+  if (snapshot_.role == Role::Rx) {
     renderReceiverHome(f, snapshot_);
   } else {
     renderDeviceName(f, snapshot_.deviceName);

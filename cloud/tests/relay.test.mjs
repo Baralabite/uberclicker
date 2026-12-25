@@ -178,6 +178,30 @@ test("authenticated rooms relay fresh clicks once, acknowledge output, and never
   assert.equal(await closed, 1008);
 });
 
+test("the public globe accepts no viewer submissions or replays", async () => {
+  const response = await fetch(api + "/v1/activity?region=OC", { headers: { "CF-IPCountry": "AU" } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  const snapshot = await response.json();
+  assert.ok(Number.isSafeInteger(snapshot.window));
+  assert.deepEqual(snapshot.pings, []);
+  assert.ok((snapshot.areas ?? []).every(code => /^[A-Z]{2}:\d{1,3}:\d{1,3}$/.test(code)));
+  assert.deepEqual(Object.keys(snapshot).sort(), snapshot.areas ? ["active", "areas", "pings", "window"] : ["active", "pings", "window"]);
+  assert.ok(snapshot.active.every(code => ["OC", "AF", "NA", "SA", "EU", "AS"].includes(code)));
+  const viewer = new WebSocket(api.replace("http", "ws") + "/v1/activity/live");
+  sockets.push(viewer);
+  const first = await new Promise((resolve, reject) => {
+    viewer.once("message", bytes => resolve(JSON.parse(String(bytes))));
+    viewer.once("error", reject);
+  });
+  assert.deepEqual(first.active, snapshot.active);
+  assert.deepEqual(first.pings, []);
+  const closed = new Promise(resolve => viewer.once("close", resolve));
+  viewer.send(JSON.stringify({ ping: "OC" }));
+  assert.equal(await closed, 1008);
+  assert.equal((await post("/v1/activity", { region: "OC", slot: 1 })).status, 404);
+});
+
 test("publisher credentials cannot receive clicks; rooms stay isolated", async () => {
   const a = await room(), b = await room();
   async function denied(id, role, token) {

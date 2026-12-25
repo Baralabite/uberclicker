@@ -59,6 +59,33 @@ is supported by the chosen input library; Wayland input remains experimental and
 requires desktop-specific validation. The UI must not claim arbitrary Wayland
 desktops are supported for keyboard injection. OSC does not use input injection.
 
+## Public globe
+
+While visible, the homepage opens a read-only WebSocket to
+`wss://api.clikka.org/v1/activity/live`. The first message contains the active
+continents and, when available, grid cell IDs. A pulse contains a continent
+and optional cell ID. Earlier clients can still render the continent alone.
+There is no batching, intentional delay or replay. Live area and timing
+information can be correlated with known presentations. Expiry sends a new
+snapshot. The fallback endpoint `GET https://api.clikka.org/v1/activity`
+supplies dots only.
+
+A receiver's `submitted` acknowledgement triggers a background report.
+Cloudflare network estimates are quantized on connection for WebSockets
+and per request for REST and MCP. The latter can locate the calling server.
+The grid has 144 rows of 1.25 degrees, with fewer columns near the poles.
+Cell centres are within about 100 km of the network estimate. Accuracy
+relative to the person is unknown. Missing coordinates fall back to the
+continent, and unknown continents are skipped. Only area IDs reach the globe.
+Routing and acknowledgements never wait for reporting. Errors drop reports
+without retries. The globe stores one rounded minute per area, updated at
+most once a minute and expired within 24 hours. The relay keeps recent
+transport IDs in memory to avoid duplicate pulses from multiple listeners.
+IDs never reach the globe.
+
+The cloud Worker uses the `ACTIVITY` binding and Durable Object migration `v4`.
+There is no D1 migration for this feature.
+
 ## Idle behavior and cost
 
 Idle WebSockets stay connected using Durable Object hibernation. The companion

@@ -9,8 +9,9 @@ approval.
 
 ## Clikka Companion installation
 
-Select your device in **Devices**. Companion opens its USB connection and reads
-its configuration. Open **Flash** next to **Configuration**. On an M5, choose
+Select your device in **Devices**. On an M5 you can open **Flash** immediately,
+even while Companion is reading settings or the M5 is running Meshtastic.
+Choosing **Flash** cancels the pending configuration read. On an M5, choose
 **TX** or **RX**. On a T-Beam Supreme, Companion selects **RX** automatically.
 Leave the receiver connected while it switches USB ports for installation.
 The firmware dropdown defaults to the latest version for that board and role.
@@ -30,6 +31,9 @@ select `manifest.json` and every `.bin` image from a local build directory produ
 by `scripts/package-release.py`. Companion verifies the images, role and partition
 layout and offers the local build in the version dropdown. Leave **Erase** unchecked
 to preserve settings. Local builds work without a published GitHub release.
+To include a verified M5 TX package in a local Companion build, set
+`CLIKKA_LOCAL_TX_DIR` to the absolute path of that package when running the
+Companion build. Its version appears under **TX** as a local build.
 
 ## Flash locally as TX or RX
 

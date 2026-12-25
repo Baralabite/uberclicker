@@ -8,10 +8,10 @@ const key = "clikka_cue_settings_v1";
 const canSendOsc = mobile || desktop;
 const defaults = { background: "#2c50c8", foreground: "#ffffff", opacity: 100 };
 type Appearance = typeof defaults;
-export type CueSettings = Appearance & { mode: "cloud" | "osc"; endpoints: Endpoint[] };
+export type CueSettings = Appearance & { mode: "cloud" | "osc" | "lan"; endpoints: Endpoint[] };
 
 export function checkedCueSettings(saved: CueSettings): CueSettings {
-  if (!saved || !["cloud", "osc"].includes(saved.mode) ||
+  if (!saved || !["cloud", "osc", "lan"].includes(saved.mode) ||
       ![saved.background, saved.foreground].every(color => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) ||
       !Number.isInteger(saved.opacity) || saved.opacity < 0 || saved.opacity > 100 ||
       !Array.isArray(saved.endpoints) || (saved.mode === "osc" && !saved.endpoints.length))
@@ -27,7 +27,7 @@ export function persistCueSettings(settings: CueSettings) {
 export function readSettings(): CueSettings {
   try {
     const saved = checkedCueSettings(JSON.parse(localStorage.getItem(key) || "null"));
-    if (!canSendOsc) saved.mode = "cloud";
+    if (!canSendOsc || (saved.mode === "lan" && !mobile)) saved.mode = "cloud";
     return saved;
   } catch { return { ...defaults, mode: "cloud", endpoints: [] }; }
 }
@@ -106,9 +106,11 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
     <div class="settings-content">
       <div class="mode-switch" role="radiogroup" aria-label="Mode">
         <label><input type="radio" name="mode" value="cloud"><span>Cloud</span></label>
+        ${mobile ? '<label><input type="radio" name="mode" value="lan"><span>LAN</span></label>' : ""}
         <label><input type="radio" name="mode" value="osc" ${canSendOsc ? "" : "disabled"}><span>OSC</span></label>
       </div>
       <p class="hint cloud-hint">${canSendOsc ? "Send cues through your paired Cloud Channels." : "For direct OSC, use the iOS or Android app or Clikka Companion. Browsers can’t send UDP."}</p>
+      <p class="hint lan-hint" hidden>Connect to the same Wi-Fi as Companion. Find this phone in its LAN channel and add it. LAN mode works free, without an account or internet.</p>
       <div class="osc-options" hidden>
         <p class="hint">Send directly over UDP without pairing.</p>
         <div class="osc-endpoints"></div>
@@ -128,6 +130,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
   document.body.append(dialog);
   const form = dialog.querySelector("form")!;
   const input = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  const lan = form.querySelector<HTMLInputElement>('[value="lan"]');
   const osc = form.querySelector<HTMLInputElement>('[value="osc"]')!;
   const endpoints = form.querySelector<HTMLElement>(".osc-endpoints")!;
   const error = form.querySelector<HTMLElement>(".settings-error")!;
@@ -147,7 +150,8 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
   function preview() {
     error.textContent = "";
     form.querySelector<HTMLElement>(".osc-options")!.hidden = !osc.checked;
-    form.querySelector<HTMLElement>(".cloud-hint")!.hidden = osc.checked;
+    form.querySelector<HTMLElement>(".cloud-hint")!.hidden = osc.checked || !!lan?.checked;
+    form.querySelector<HTMLElement>(".lan-hint")!.hidden = !lan?.checked;
     colours(form, appearance());
     for (const name of ["background", "foreground", "opacity"]) {
       const field = input(name);
@@ -172,7 +176,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
   };
   form.onsubmit = event => {
     event.preventDefault();
-    const settings: CueSettings = { ...appearance(), mode: osc.checked ? "osc" : "cloud", endpoints: getSettings().endpoints };
+    const settings: CueSettings = { ...appearance(), mode: osc.checked ? "osc" : lan?.checked ? "lan" : "cloud", endpoints: getSettings().endpoints };
     if (osc.checked) {
       settings.endpoints = [];
       for (const [i, group] of groups().entries()) {

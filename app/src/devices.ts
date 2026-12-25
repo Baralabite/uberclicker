@@ -30,14 +30,18 @@ export function mountDevices(root: HTMLDivElement) {
   const names = new Map<string, string>();
   let mode: "configure" | "flash" = capabilities.canConfigureDevices ? "configure" : "flash";
   let setup: ReturnType<typeof mountSetup> | undefined, installer: ReturnType<typeof mountInstall> | undefined;
-  let idlePort: Awaited<ReturnType<UsbDevice["open"]>> | undefined, connectingId: string | undefined;
+  let connectingId: string | undefined;
   let switching = false, flashLocked = false, scanning = false, flashDetached = false;
   function controls() {
-    spinner.hidden = !connectingId;
+    const connecting = connectingId ?? (setup?.probing ? selected?.id : undefined);
+    spinner.hidden = !connecting;
+    spinner.textContent = setup?.probing && !selected?.nativeUsb
+      ? "Reading settings… If this M5 still runs Meshtastic, choose Flash."
+      : "Connecting…";
     const locked = switching || flashLocked || setup?.locked;
     for (const button of list.querySelectorAll("button")) {
       button.disabled = !!locked;
-      button.setAttribute("aria-busy", String(button.dataset.id === connectingId));
+      button.setAttribute("aria-busy", String(button.dataset.id === connecting));
       button.setAttribute("aria-pressed", String(button.dataset.id === selected?.id));
     }
     for (const button of modes.querySelectorAll("button")) {
@@ -71,10 +75,6 @@ export function mountDevices(root: HTMLDivElement) {
   }
   async function releasePort() {
     await setup?.disconnect();
-    if (idlePort) {
-      await idlePort.close();
-      idlePort = undefined;
-    }
   }
   async function select(target: UsbDevice | undefined, next = mode) {
     const changed = flashDetached || selected?.id !== target?.id;
@@ -93,9 +93,11 @@ export function mountDevices(root: HTMLDivElement) {
       selected = target; mode = next; flashDetached = false;
       show();
       if (selected) {
-        if (setup) {
-          if (changed || mode === "configure" || selected.nativeUsb) await setup.connect();
-        } else if (!idlePort) idlePort = await selected.open();
+        // The CH340 bridge is available even with non-Clikka firmware. Only native
+        // USB receivers need board identification before the installer can open.
+        if (selected.nativeUsb) await setup?.connect();
+        else if (mode === "configure") void setup?.connect();
+        else if (setup?.probing) await releasePort();
         if (mode === "flash" && selected.nativeUsb && !desktop) {
           flashPanel.textContent = "Use Clikka Companion on desktop to flash a T-Beam Supreme receiver.";
         } else if (mode === "flash" && selected.nativeUsb && setup?.boardId !== "tbeam_supreme_sx1262") {

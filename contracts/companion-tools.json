@@ -12,7 +12,7 @@
   {"name":"get_startup","readOnly":true,"description":"Read Start on boot and Enable saved channels on startup.","args":{}},
   {"name":"set_startup","description":"Change one Companion startup preference.","args":{"setting":["startOnBoot","outputOnStartup"],"enabled":"boolean"}},
   {"name":"window","description":"Show and focus Companion or hide it in the tray.","args":{"action":["show","hide"]}},
-  {"name":"navigate","description":"Switch Companion tabs or open startup settings.","args":{"page":["account","send","devices","integrations","settings"]}},
+  {"name":"navigate","description":"Switch Companion tabs or open startup settings.","args":{"page":["account","lan","send","devices","integrations","settings"]}},
   {"name":"get_remote","readOnly":true,"description":"Read the Cue remote's identity, appearance, OSC destinations, connection and listener count.","args":{}},
   {"name":"configure_remote","description":"Replace Cue settings with a settings object from get_remote. Supports cloud or osc mode, endpoints, colours and opacity.","args":{"settings":"object"}},
   {"name":"rename_remote","description":"Set the display name of this computer's Cue remote.","args":{"name":"string"}},

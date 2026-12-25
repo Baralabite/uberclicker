@@ -34,14 +34,26 @@ Production is served by the `clikka-website` Cloudflare Worker, using `wrangler.
 
 Cloudflare proxies the apex/www DNS records and routes their traffic to the Worker. Both domains have working HTTPS. The old `/app/` and `/flash/` links redirect to Get Started. The existing GitHub Pages workflow remains a legacy mirror/build check; it does not deploy updates to Cloudflare. See [deployment](../docs/deployment.md) for the current manual release commands and historical Pages evidence.
 
+[Cloudflare Web Analytics](https://dash.cloudflare.com/ecb7d7f0a38ffceb8ad7f96c022b43f2/web-analytics) is enabled for `clikka.org` through automatic setup, excluding visitors in the EEA, UK and Switzerland. The dashboard reports visits, page views, referrers and page performance. Cloudflare injects its analytics beacon at the edge.
+
 See `docs/website-design.md` for decisions, sources, checks and known limits. `qa/` contains browser review screenshots; it is outside the served directory.
 
+## Cloud activity
+
+While visible, the globe above pricing subscribes to the read-only live feed at
+`wss://api.clikka.org/v1/activity/live`, including in local previews. On networks
+that block WebSockets it falls back to the [activity snapshot](https://api.clikka.org/v1/activity)
+and retries the live connection. The globe never simulates activity or replays old pulses.
+See the [relay notes](../docs/cloud.md#public-globe) for the data sent and retained.
+
 ## Included third-party assets
+
+- Globe land dots in `dist/globe-land.mjs` are derived from public domain Natural Earth 4.1.0 land at 1:110m via [world-atlas 2.0.2](https://github.com/topojson/world-atlas). Each row samples latitude in 1.55° steps with equally spaced longitude cell centres, scaled by the cosine of latitude.
 
 - Three.js 0.170.0, MIT: `dist/vendor/THREE-LICENSE.txt`.
 - Barlow and Barlow Condensed, SIL Open Font License: `dist/assets/Barlow-OFL.txt` and `Barlow-Condensed-OFL.txt`.
 - The procedural mesh and fallback SVG were authored for this preview.
-- Coming Soon hardware preview: `dist/assets/hardware/lilygo-t-beam-supreme.jpg` is the [official LILYGO product photograph](https://lilygo.cc/products/t-beam-supreme), retrieved 2026-11-01 from its [image CDN](https://lilygo.cc/cdn/shop/files/LILYGO-T-BEAM_10_3bb84be5-da09-4626-8b93-99be997d49b8.jpg?v=1739257071&width=1000). Image rights remain with LILYGO.
+- T-Beam Supreme receiver: `dist/assets/hardware/lilygo-t-beam-supreme.jpg` is the [official LILYGO product photograph](https://lilygo.cc/products/t-beam-supreme), retrieved 2026-11-01 from its [image CDN](https://lilygo.cc/cdn/shop/files/LILYGO-T-BEAM_10_3bb84be5-da09-4626-8b93-99be997d49b8.jpg?v=1739257071&width=1000). Image rights remain with LILYGO.
 - esptool-js 0.7.0 (Apache-2.0) and pako 2.1.0 (MIT/Zlib): `dist/flash/vendor/`.
 - App dependency notices and the project license are copied with the app bundle.
 
@@ -83,6 +95,25 @@ compiles the real firmware renderer and updates `assets/m5-tx-screen.png` and it
 embedded fallback with example name Joe Presenter. The iPhone Cue illustration
 matches the paired state in `app/src/sender.ts`, `sender.css` and `main.ts`; it
 sends no commands. Both models respect reduced-motion preferences.
+
+The **Watch Clikka in action** link opens a native video dialog. The poster
+and video load on demand. Screens up to 900 CSS pixels wide and visitors
+requesting reduced data get 720p. Other visitors get 1080p. The link opens
+the 720p MP4 directly if JavaScript or modal dialogs are unavailable.
+
+To refresh the promo from the master, run these commands in the repository
+root before building the site. The build copies only the web files.
+
+```sh
+for height in 720 1080; do
+  if [ "$height" = 720 ]; then peak=1800k; buf=3600k; else peak=3400k; buf=6800k; fi
+  ffmpeg -i promo/Clikka.mp4 -vf "scale=-2:${height}:flags=lanczos" \
+    -c:v libx264 -preset slow -crf 24 -maxrate "$peak" -bufsize "$buf" -g 60 \
+    -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart \
+    "website/dist/assets/promo/clikka-$height.mp4"
+done
+cwebp -resize 960 540 -q 82 promo/Clikka.jpg -o website/dist/assets/promo/clikka.webp
+```
 
 The dark accent footer links to GitHub Issues, the MIT license and `privacy.html`.
 The privacy contact uses the existing project account address documented in

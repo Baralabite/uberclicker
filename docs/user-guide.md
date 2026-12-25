@@ -18,6 +18,8 @@ The status bar shows the device name in place of the device/output type label, b
 
 ## Pair a LoRa group
 
+You can use configured direct outputs without pairing LoRa. When you need to send clicks to a receiver, open **LoRa pairing** from the M5 menu.
+
 ### Pair directly on the devices
 
 Both devices need firmware with **LoRa pairing**. Once installed, pairing works without Companion, USB, Bluetooth or Wi-Fi. Clicks pause while the pairing screen is open. Pair one TX and one RX at a time.
@@ -156,3 +158,7 @@ A refresh or disconnect never requires a factory reset. Reconnect over USB seria
 For deliberate erasure: Both → Factory reset → B1 selects Erase → B2 arms → hold both for three seconds. This erases settings, LoRa pairings and Bluetooth bonds. Firmware remains. Releasing early cancels.
 
 This implementation has host tests and builds; physical radio, serial, Bluetooth and output acceptance still require testing on devices.
+
+## LAN Channels
+
+Add the **LAN channel** action to the M5 transmitter’s Previous and Next buttons and configure Wi-Fi. The M5 advertises itself for discovery by Clikka Companion or Bitfocus Companion. See [LAN Channels](lan.md) for receiver setup.

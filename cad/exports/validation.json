@@ -4,78 +4,78 @@
   "meshes": [
     {
       "file": "exports/dock-1-bay.stl",
-      "triangles": 1152,
+      "triangles": 1428,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
       "bounds_mm": [
         [
-          -40.562,
-          -21.312,
+          -39.312,
+          -24.375,
           0.0
         ],
         [
-          40.562,
-          21.312,
-          64.0
+          39.312,
+          24.375,
+          71.0
         ]
       ],
       "size_mm": [
-        81.125,
-        42.625,
-        64.0
+        78.625,
+        48.75,
+        71.0
       ],
-      "volume_mm3": 148982.96
+      "volume_mm3": 175279.37
     },
     {
       "file": "exports/dock-2-bay.stl",
-      "triangles": 1998,
+      "triangles": 2542,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
       "bounds_mm": [
         [
-          -77.375,
-          -21.312,
+          -76.125,
+          -24.375,
           0.0
         ],
         [
-          77.375,
-          21.312,
-          64.0
+          76.125,
+          24.375,
+          71.0
         ]
       ],
       "size_mm": [
-        154.75,
-        42.625,
-        64.0
+        152.25,
+        48.75,
+        71.0
       ],
-      "volume_mm3": 282452.74
+      "volume_mm3": 337734.35
     },
     {
       "file": "exports/fit-coupon.stl",
-      "triangles": 856,
+      "triangles": 1128,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
       "bounds_mm": [
         [
-          -29.95,
-          -14.55,
+          -28.95,
+          -17.0,
           0.0
         ],
         [
-          29.95,
-          14.55,
-          18.5
+          28.95,
+          17.0,
+          25.5
         ]
       ],
       "size_mm": [
-        59.9,
-        29.1,
-        18.5
+        57.9,
+        34.0,
+        25.5
       ],
-      "volume_mm3": 13208.47
+      "volume_mm3": 16968.51
     },
     {
       "file": "exports/retaining-key.stl",
@@ -91,41 +91,41 @@
         ],
         [
           12.8,
-          21.837,
+          25.513,
           3.6
         ]
       ],
       "size_mm": [
         25.6,
-        31.037,
+        34.713,
         3.6
       ],
-      "volume_mm3": 1731.6
+      "volume_mm3": 1906.29
     },
     {
       "file": "exports/usb-test.stl",
-      "triangles": 432,
+      "triangles": 436,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
       "bounds_mm": [
         [
           -14.5,
-          -9.3,
+          -9.95,
           0.0
         ],
         [
           14.5,
-          21.312,
+          24.375,
           47.0
         ]
       ],
       "size_mm": [
         29.0,
-        30.613,
+        34.325,
         47.0
       ],
-      "volume_mm3": 28438.79
+      "volume_mm3": 32602.42
     },
     {
       "file": "exports/cable-kit.stl",
@@ -150,7 +150,7 @@
         62.0,
         8.0
       ],
-      "volume_mm3": 3341.94
+      "volume_mm3": 3516.63
     }
   ],
   "parameter_checks": [
@@ -180,8 +180,18 @@
       "passed": true
     },
     {
-      "case": "flare-cuts-full-depth-station",
+      "case": "flare-leaves-insufficient-wall",
       "expected_valid": false,
+      "passed": true
+    },
+    {
+      "case": "pocket-ends-below-middle-station",
+      "expected_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flare-crosses-middle-station",
+      "expected_valid": true,
       "passed": true
     },
     {
@@ -250,6 +260,11 @@
       "passed": true
     },
     {
+      "case": "tip-opening-exceeds-plug-body",
+      "expected_valid": false,
+      "passed": true
+    },
+    {
       "case": "no-plug-ledge",
       "expected_valid": false,
       "passed": true
@@ -260,7 +275,7 @@
       "passed": true
     },
     {
-      "case": "pocket-enters-screen-bulge",
+      "case": "pocket-exceeds-insertion-limit",
       "expected_valid": false,
       "passed": true
     },
@@ -276,6 +291,9 @@
     }
   ],
   "body_clearance_check": {
+    "empty_intersection": true
+  },
+  "spring_clearance_check": {
     "empty_intersection": true
   },
   "key_clearance_check": {

@@ -128,9 +128,21 @@ async fn download(client: &reqwest::Client, url: &str, limit: usize) -> Result<V
 
 #[tauri::command]
 pub async fn firmware_download(
+    app: tauri::AppHandle,
     path: String,
     expected_sha256: Option<String>,
 ) -> Result<Vec<u8>, String> {
+    // WebKit cannot fetch binaries from the tauri:// scheme. Only expose the
+    // optional firmware assets, never arbitrary filesystem or webview paths.
+    if let Some(file) = path.strip_prefix("local-tx/") {
+        if !matches!(file, "manifest.json" | "bootloader.bin" | "partitions.bin" | "boot_app0.bin" | "firmware.bin") {
+            return Err("Invalid local firmware path".into());
+        }
+        return app.asset_resolver()
+            .get(format!("installer/local-tx/{file}"))
+            .map(|asset| asset.bytes)
+            .ok_or_else(|| format!("Missing bundled firmware file: {file}"));
+    }
     let client = reqwest::Client::builder()
         .user_agent("Clikka-Companion")
         .timeout(Duration::from_secs(90))

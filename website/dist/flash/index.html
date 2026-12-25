@@ -8,7 +8,7 @@
 </fieldset>
 <label class="version-picker" for="release">Firmware version<select id="release" disabled><option value="">Loading…</option></select></label>
 <label class="local-files-picker" id="local-picker" hidden>Load local firmware<input id="local-files" type="file" multiple accept=".json,.bin" aria-describedby="local-hint"><small id="local-hint">Select manifest.json and the .bin files from a local TX or RX build.</small></label>
-<label class="erase-option"><input id="erase" type="checkbox" aria-describedby="erase-note">Erase</label>
+<label class="erase-option"><input id="erase" type="checkbox" aria-describedby="erase-note">Erase (use for first flash)</label>
 <p id="erase-note" hidden>Flashing will erase saved settings, Wi-Fi credentials and pairings.</p>
 <div class="flash-action"><button id="write" class="button primary" disabled>Flash</button>
 <p id="status" role="status" aria-live="polite"></p></div>

@@ -1,0 +1,11 @@
+.lan-page .lan-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.lan-row > div { min-width: 0; overflow-wrap: anywhere; }
+.lan-row small { color: #52617a; }
+.lan-page .lan-row button { flex: none; margin: 0; font-size: 12px; min-height: 32px; padding: 7px 9px; }
+.lan-page .lan-assignments { margin: 0 0 20px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.lan-assignments summary { cursor: pointer; font-weight: 650; }
+.lan-page .channel-output-dialog .lan-assignments h3 { margin: 16px 0 0; font-size: 15px; }
+.lan-assignments .lan-row:last-child { border-bottom: 0; }
+#lan-nearby { margin-bottom: 16px; }
+.lan-page .clickers-table :is(th, td):nth-child(3) { width: 98px; }
+#lan-remove-name { overflow-wrap: anywhere; }

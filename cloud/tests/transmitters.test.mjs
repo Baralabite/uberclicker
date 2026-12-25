@@ -20,10 +20,14 @@ const protocol = {};
 new Function("exports", compile("../src/cue-protocol.ts"))(protocol);
 const identity = {};
 new Function("exports", compile("../../contracts/device-identity.ts"))(identity);
+const activity = {};
+const workers = { DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } };
+new Function("require", "exports", compile("../src/activity.ts"))(() => workers, activity);
 const source = compile("../src/index.ts");
 new Function("require", "module", "exports", "WebSocketPair", "WebSocketRequestResponsePair", "Response", "setTimeout", "clearTimeout", source)(
   name => {
-    if (name === "cloudflare:workers") return { DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } };
+    if (name === "cloudflare:workers") return workers;
+    if (name === "./activity") return activity;
     if (name === "./integrations") return {};
     if (name === "./listeners") return { validListener: async () => false };
     if (name === "./cue-protocol") return protocol;
@@ -35,18 +39,21 @@ new Function("require", "module", "exports", "WebSocketPair", "WebSocketRequestR
   class { constructor() { this[0] = new Socket(); this[1] = new Socket(); } }, class {},
   class { constructor(_, init) { Object.assign(this, init); } }, () => 0, () => {},
 );
-async function room() {
+async function room(env = {}) {
   const sockets = [], stored = new Map();
   const ctx = {
     waitUntil(promise) { promise.catch(error => { throw error; }); }, setWebSocketAutoResponse() {}, blockConcurrencyWhile: fn => fn(),
     getWebSockets: role => sockets.filter(ws => !ws.closed && (!role || ws.role === role)),
-    acceptWebSocket: (ws, [role]) => { ws.role = role; sockets.push(ws); },
+    acceptWebSocket: (ws, tags) => { ws.role = tags[0]; ws.tags = tags; sockets.push(ws); },
+    getTags: ws => ws.tags,
     storage: { get: async key => stored.get(key), put: async values => { for (const [key, value] of Object.entries(values)) stored.set(key, value); }, setAlarm: async () => {}, deleteAlarm: async () => {} },
   };
-  const room = new module.exports.ClickRoom(ctx, {});
+  const room = new module.exports.ClickRoom(ctx, env);
   await room.initialize({ tx: "a".repeat(64), client: "b".repeat(64) }, Date.now() + 60000);
-  const connect = async role => {
-    const response = await room.fetch(new Request(`https://relay.test/v1/rooms/${"0".repeat(32)}/${role}`, { headers: { Authorization: `Bearer ${(role === "tx" ? "a" : "b").repeat(64)}` } }));
+  const connect = async (role, continent) => {
+    const request = new Request(`https://relay.test/v1/rooms/${"0".repeat(32)}/${role}`, { headers: { Authorization: `Bearer ${(role === "tx" ? "a" : "b").repeat(64)}` } });
+    request.cf = { continent };
+    const response = await room.fetch(request);
     return { response, ws: sockets.at(-1) };
   };
   const send = (ws, data) => room.webSocketMessage(ws, JSON.stringify({ v: 1, ...data }));
@@ -99,4 +106,107 @@ test("legacy clicks remain compatible; malformed identities fail closed; room li
   assert.equal(legacy.closed, 1008); assert.equal(receiver.messages.length, count);
   for (let i = 0; i < 8; i++) assert.equal((await connect("tx")).response.status, 101);
   assert.equal((await connect("tx")).response.status, 409);
+});
+
+test("only submitted ACKs report, and the transmitter gets its result before a stalled or failed report", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 3600000 });
+  const started = Promise.withResolvers(), stalled = Promise.withResolvers();
+  const reports = [];
+  const { connect, send } = await room({
+    ACTIVITY: { getByName: () => ({ record(...args) { reports.push(args); started.resolve(); return stalled.promise; } }) }
+  });
+  const { ws: receiver } = await connect("client", "NA");
+  send(receiver, { type: "arm", armed: true });
+  const { ws: tx } = await connect("tx", "OC");
+  let seq = 0;
+  function cue(status) {
+    send(tx, { type: "click", seq: ++seq, button: "next", sentAt: Date.now() });
+    const click = receiver.messages.at(-1);
+    assert.equal(click.type, "click");
+    assert.ok(!JSON.stringify(click).includes("OC"));
+    send(receiver, { type: "ack", id: click.id, status });
+    assert.equal(tx.messages.at(-1).status, status);
+  }
+  cue("rejected"); cue("unknown");
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(reports.length, 0);
+  cue("submitted");
+  assert.equal(reports.length, 0);
+  await started.promise;
+  cue("submitted");
+  stalled.reject(new Error("unavailable"));
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(reports, [["OC"], ["OC"]]);
+});
+
+test("each confirmed click immediately broadcasts only the continent and refreshes a 24-hour dot", async t => {
+  const minute = 60000, day = 1440 * minute, base = 6000 * minute;
+  t.mock.timers.enable({ apis: ["Date"], now: base });
+  const viewer = new Socket(), kv = new Map([
+    ["EU", { hourly: { start: base, slots: [17] }, dots: [], pings: [] }],
+    ["AF", { dots: [base - minute], pings: [] }],
+    ["AS", [base - minute]]
+  ]);
+  let alarm = base - minute + day;
+  const globe = new activity.GlobeActivity({ getWebSockets: () => [viewer], storage: {
+    kv: { list: () => kv.entries(), get: key => structuredClone(kv.get(key)), put: (key, value) => kv.set(key, value), delete: key => kv.delete(key) },
+    getAlarm: async () => alarm, setAlarm: async at => { alarm = at; }
+  } }, {});
+  assert.deepEqual(globe.snapshot().active, ["AF", "AS"]);
+  await globe.record("OC");
+  await globe.record("XX");
+  await globe.record("OC");
+  assert.deepEqual(viewer.messages, [{ping: "OC"}, {ping: "OC"}]);
+  assert.equal(kv.get("OC"), base);
+  assert.deepEqual(globe.snapshot(), { window: 6000, active: ["AF", "AS", "OC"], pings: [] });
+  t.mock.timers.tick(minute);
+  await globe.record("OC");
+  assert.equal(kv.get("OC"), base + minute);
+  t.mock.timers.setTime(alarm);
+  await globe.alarm();
+  assert.deepEqual(viewer.messages.at(-1).active, ["OC"]);
+  assert.equal(alarm, base + day + minute);
+  t.mock.timers.setTime(alarm);
+  await globe.alarm();
+  assert.equal(kv.size, 0);
+  assert.deepEqual(viewer.messages.at(-1).active, []);
+  const fake = new Request("https://relay.test/", { headers: { "CF-IPCountry": "US", "continent": "NA" } });
+  assert.equal(activity.senderRegion(fake), undefined);
+});
+
+test("two listener confirmations for the same click produce only one public pulse", async () => {
+  const reports = [];
+  const { connect, send } = await room({ ACTIVITY: { getByName: () => ({ record: region => reports.push(region) }) } });
+  const listeners = [(await connect("client")).ws, (await connect("client")).ws];
+  for (const ws of listeners) send(ws, { type: "arm", armed: true });
+  const { ws: tx } = await connect("tx", "OC");
+  send(tx, { type: "click", seq: 1, button: "next", sentAt: Date.now() });
+  for (const ws of listeners) send(ws, { type: "ack", id: ws.messages.at(-1).id, status: "submitted" });
+  await Promise.resolve();
+  assert.deepEqual(reports, ["OC"]);
+});
+
+test("grid cells stay within 100 km of the network estimate, including poles and the antimeridian", async () => {
+  const { areaCenter } = await import("../../website/dist/globe.mjs");
+  const area = (lat, lon) => activity.senderRegion({ cf: { continent: "OC", latitude: String(lat), longitude: String(lon) } });
+  const rad = Math.PI / 180;
+  for (let i = 0; i <= 144; i++) {
+    for (const delta of [-1e-7, 0, 1e-7]) {
+      const lat = Math.min(90, Math.max(-90, -90 + i * 1.25 + delta));
+      for (const lon of [-180, -179.99999, -5.84, 151.2, 179.99999, 180]) {
+        const code = area(lat, lon);
+        assert.ok(activity.validRegion(code));
+        const [x, y] = areaCenter(code);
+        const a = Math.sin((lat-y)*rad/2)**2 + Math.cos(lat*rad)*Math.cos(y*rad)*Math.sin((lon-x)*rad/2)**2;
+        assert.ok(2*6371*Math.asin(Math.sqrt(a)) < 100, code);
+      }
+    }
+  }
+  assert.equal(area(-33.86, 151.21), area(-33.87, 151.22));
+  assert.notEqual(area(-33.86, 151.21), area(-37.81, 144.96));
+  for (const bad of ["", " ", "NaN", "Infinity", 91, -91]) assert.equal(area(bad, 20), "OC");
+  for (const code of ["OC:0:290", "OC:144:1", "OC:-1:2", "OC:53:1:1", "OC:-27.41:153.02"]) {
+    assert.equal(activity.validRegion(code), false);
+    assert.equal(areaCenter(code), undefined);
+  }
 });

@@ -1,5 +1,5 @@
 use crate::{
-    model::{is_hex, Credentials, Settings, Status, API},
+    model::{is_hex, is_transmitter_name, Credentials, LanRemote, Settings, Status, API},
     Client, Shared, View,
 };
 use serde::Serialize;
@@ -13,9 +13,13 @@ use tauri::State;
 use tokio::sync::watch;
 
 pub const LOCAL: &str = "local";
+pub fn is_lan(room: &str) -> bool {
+    room.strip_prefix("lan-").is_some_and(|id| is_hex(id, 32))
+}
 pub struct Channels {
     clients: Mutex<HashMap<String, Arc<Client>>>,
     directory: PathBuf,
+    discovery: Arc<crate::lan::Discovery>,
 }
 fn entry(room: &str) -> Result<crate::storage::CredentialEntry, String> {
     crate::storage::entry(&format!("channel-{room}"))
@@ -30,6 +34,7 @@ impl Channels {
         let channels = Self {
             clients: Mutex::new(HashMap::new()),
             directory,
+            discovery: Default::default(),
         };
         if let Some(c) = credentials {
             let path = channels.directory.join(format!("{}.json", c.room));
@@ -75,6 +80,10 @@ impl Channels {
                 if !s.settings.enabled {
                     continue;
                 }
+                if is_lan(room) {
+                    s.startup_pending = true;
+                    continue;
+                }
                 let saved = (|| {
                     let text = entry(room)?.get_password().map_err(|_| {
                         "Unlock your credential store, then enable this channel again"
@@ -106,7 +115,7 @@ impl Channels {
     }
 
     pub(crate) fn get(&self, room: &str) -> Result<Arc<Client>, String> {
-        if room != LOCAL && !is_hex(room, 32) {
+        if room != LOCAL && !is_hex(room, 32) && !is_lan(room) {
             return Err("Invalid channel".into());
         }
         let mut clients = self.clients.lock().unwrap();
@@ -121,10 +130,14 @@ impl Channels {
                 settings.validate()?;
                 settings
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Settings::default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !is_lan(room) => Settings::default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("Unknown LAN channel".into()),
             Err(_) => return Err("Could not read channel settings".into()),
         };
         if room == LOCAL { settings.enabled = false; }
+        if is_lan(room) && (!is_transmitter_name(&settings.lan_name) || !settings.usb_port.is_empty()) {
+            return Err("Invalid LAN channel settings".into());
+        }
         let shared = Arc::new(Mutex::new(Shared {
             settings,
             status: Status {
@@ -152,6 +165,8 @@ impl Channels {
                     shared.lock().unwrap().check_application(crate::applications::is_running);
                 }
             });
+        } else if is_lan(room) {
+            tauri::async_runtime::spawn(crate::lan::run(Arc::downgrade(&client), self.discovery.clone()));
         } else {
             tauri::async_runtime::spawn(crate::relay::run(
                 shared, receiver, client.path.clone(), client.output().clone(),
@@ -178,6 +193,7 @@ fn stop_channel(s: &mut Shared, client: &Client) {
     s.status.connected = false;
     s.status.usb_connected = false;
     s.status.usb_status.clear();
+    s.status.lan_connected.clear();
     s.status.waiting_for_application = None;
     s.startup_pending = false;
     s.epoch += 1;
@@ -226,10 +242,13 @@ pub fn channel_save(
     channels: State<Channels>,
 ) -> Result<(), String> {
     let client = channels.get(&room)?;
-    if room == LOCAL && !settings.usb_port.is_empty() {
+    if (room == LOCAL || is_lan(&room)) && !settings.usb_port.is_empty() {
         return Err("Assign USB receivers to a Cloud Channel".into());
     }
     let clients = channels.clients.lock().unwrap();
+    if is_lan(&room) && !clients.get(&room).is_some_and(|existing| Arc::ptr_eq(existing, &client)) {
+        return Err("LAN channel was removed".into());
+    }
     if !settings.usb_port.is_empty()
         && clients.iter().any(|(other, c)| {
             other != &room && c.shared.lock().unwrap().settings.usb_port == settings.usb_port
@@ -248,6 +267,9 @@ fn save(client: &Client, mut settings: Settings) -> Result<(), String> {
         return Err("Disable output before changing settings".into());
     }
     settings.enabled = false;
+    // Channel metadata is managed independently of output mappings.
+    settings.lan_name = s.settings.lan_name.clone();
+    settings.lan_remotes = s.settings.lan_remotes.clone();
     settings.usb_receiver_id = if settings.usb_port == s.settings.usb_port {
         s.settings.usb_receiver_id.clone()
     } else {
@@ -269,6 +291,25 @@ pub async fn channel_enable(
         let mut s = client.shared.lock().unwrap();
         s.set_armed(enabled)?;
         s.settings.enabled = enabled;
+        return Ok(());
+    }
+    if is_lan(&room) {
+        if enabled { channels.discovery.start()?; }
+        let clients = channels.clients.lock().unwrap();
+        if !clients.get(&room).is_some_and(|existing| Arc::ptr_eq(existing, &client)) {
+            return Err("LAN channel was removed".into());
+        }
+        let mut s = client.shared.lock().unwrap();
+        if enabled && s.settings.lan_remotes.is_empty() {
+            return Err("Add at least one LAN remote before enabling output".into());
+        }
+        let mut settings = s.settings.clone();
+        settings.enabled = enabled;
+        crate::write_settings(&settings, &client)?;
+        stop_channel(&mut s, &client);
+        s.settings = settings;
+        s.startup_pending = enabled;
+        s.status.error.clear();
         return Ok(());
     }
     let epoch = {
@@ -317,6 +358,88 @@ pub async fn channel_enable(
     .await
     .map_err(|_| "Channel connection interrupted".to_string())?
 }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanChannel {
+    room: String,
+    name: String,
+    remotes: Vec<LanRemote>,
+    enabled: bool,
+    connected: Vec<String>,
+}
+
+#[tauri::command]
+pub fn lan_channels(channels: State<Channels>) -> Vec<LanChannel> {
+    let clients = channels.clients.lock().unwrap();
+    let mut list: Vec<_> = clients.iter().filter(|(room, _)| is_lan(room)).map(|(room, client)| {
+        let s = client.shared.lock().unwrap();
+        LanChannel { room: room.clone(), name: s.settings.lan_name.clone(), remotes: s.settings.lan_remotes.clone(),
+            enabled: s.settings.enabled, connected: s.status.lan_connected.clone() }
+    }).collect();
+    list.sort_by(|a, b| a.name.cmp(&b.name));
+    list
+}
+
+#[tauri::command]
+pub fn lan_discover(channels: State<Channels>) -> Result<Vec<crate::lan::Discovered>, String> {
+    channels.discovery.start()?;
+    Ok(channels.discovery.list())
+}
+
+#[tauri::command]
+pub fn lan_create(name: String, channels: State<Channels>) -> Result<String, String> {
+    let name = name.trim();
+    if !is_transmitter_name(name) { return Err("Enter a LAN channel name of up to 80 UTF-8 bytes".into()); }
+    let mut id = [0u8; 16];
+    getrandom::fill(&mut id).map_err(|_| "Could not create LAN channel ID")?;
+    let room = format!("lan-{}", id.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    let settings = Settings { lan_name: name.into(), ..Settings::default() };
+    crate::write_settings_at(&settings, &channels.directory.join(format!("{room}.json")))?;
+    channels.get(&room)?;
+    Ok(room)
+}
+
+#[tauri::command]
+pub fn lan_update(room: String, name: String, remotes: Vec<LanRemote>, channels: State<Channels>) -> Result<(), String> {
+    if !is_lan(&room) { return Err("Invalid LAN channel".into()); }
+    let client = channels.get(&room)?;
+    let clients = channels.clients.lock().unwrap();
+    if !clients.get(&room).is_some_and(|existing| Arc::ptr_eq(existing, &client)) {
+        return Err("LAN channel was removed".into());
+    }
+    let mut state = client.shared.lock().unwrap();
+    if state.settings.enabled || state.status.armed { return Err("Disable output before changing LAN remotes".into()); }
+    let mut settings = state.settings.clone();
+    settings.lan_name = name.trim().into();
+    settings.lan_remotes = remotes;
+    if !is_transmitter_name(&settings.lan_name) { return Err("Enter a LAN channel name".into()); }
+    settings.validate()?;
+    crate::write_settings(&settings, &client)?;
+    state.settings = settings;
+    state.epoch += 1;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn lan_delete(room: String, stop_output: Option<bool>, channels: State<Channels>) -> Result<(), String> {
+    remove_lan_channel(&channels, &room, stop_output.unwrap_or(false))
+}
+
+fn remove_lan_channel(channels: &Channels, room: &str, stop_output: bool) -> Result<(), String> {
+    if !is_lan(room) { return Err("Invalid LAN channel".into()); }
+    let mut clients = channels.clients.lock().unwrap();
+    let client = clients.get(room).ok_or("Unknown LAN channel")?.clone();
+    let mut state = client.shared.lock().unwrap();
+    if !stop_output && (state.settings.enabled || state.status.armed) {
+        return Err("Disable output before removing a LAN channel".into());
+    }
+    // Keep output running if deleting the saved settings fails.
+    fs::remove_file(&client.path).map_err(|e| format!("Could not remove LAN channel: {e}"))?;
+    stop_channel(&mut state, &client);
+    clients.remove(room);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn pause_channels(channels: State<Channels>) -> Result<(), String> {
     channels.pause_all()
@@ -325,6 +448,38 @@ pub fn pause_channels(channels: State<Channels>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lan_channel_assignments_load_without_cloud_credentials() {
+        let directory = std::env::temp_dir().join(format!("clikka-lan-channels-{}", std::process::id()));
+        let room = format!("lan-{}", "b".repeat(32));
+        let path = directory.join(format!("{room}.json"));
+        let mut settings = Settings { lan_name: "Main stage".into(), ..Settings::default() };
+        settings.lan_remotes.push(LanRemote {
+            transmitter_id: "aabbccddeeff".into(), transmitter_name: "M5".into(),
+        });
+        crate::write_settings_at(&settings, &path).unwrap();
+        let channels = Channels::load(directory.clone(), &Settings::default(), false, None);
+        let client = channels.get(&room).unwrap();
+        assert!(channels.get(&format!("lan-{}", "a".repeat(32))).is_err());
+        let mut mappings = Settings::default();
+        mappings.next.osc.port = 9001;
+        save(&client, mappings).unwrap();
+        let restored: Settings = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(restored.lan_name, "Main stage");
+        assert_eq!(restored.lan_remotes, settings.lan_remotes);
+        assert_eq!(restored.next.osc.port, 9001);
+
+        client.shared.lock().unwrap().settings.enabled = true;
+        assert!(remove_lan_channel(&channels, &room, false).is_err());
+        assert!(path.exists());
+        assert!(client.shared.lock().unwrap().settings.enabled);
+        remove_lan_channel(&channels, &room, true).unwrap();
+        assert!(!client.shared.lock().unwrap().settings.enabled);
+        assert!(!path.exists());
+        assert!(channels.get(&room).is_err());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
     #[test]
     fn channel_mappings_are_isolated_persisted_and_protected_while_enabled() {
         let directory =

@@ -16,9 +16,80 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 
 @CapacitorPlugin(name = "ClikkaCue")
 public class ClikkaCue extends Plugin {
+    private final ScheduledThreadPoolExecutor lanExecutor = new ScheduledThreadPoolExecutor(1);
+    private LanRemote lan;
+
+    @PluginMethod
+    public void lanStart(PluginCall call) {
+        String id = call.getString("transmitterId", "");
+        String name = call.getString("transmitterName", "");
+        if (!id.matches("[a-f0-9]{32}") || name.trim().isEmpty() || name.getBytes(StandardCharsets.UTF_8).length > 80 ||
+                name.chars().anyMatch(c -> c < 32 || c == 127)) {
+            call.reject("Invalid LAN remote identity");
+            return;
+        }
+        lanExecutor.execute(() -> {
+            if (lan != null) lan.close();
+            lan = null;
+            try {
+                lan = new LanRemote(getContext(), lanExecutor, id, name);
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Could not start LAN discovery", error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void lanStop(PluginCall call) {
+        lanExecutor.execute(() -> {
+            if (lan != null) lan.close();
+            lan = null;
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void lanStatus(PluginCall call) {
+        lanExecutor.execute(() -> {
+            JSObject status = new JSObject();
+            status.put("ready", lan != null && lan.ready());
+            status.put("receivers", lan == null ? 0 : lan.receivers());
+            if (lan != null && lan.error() != null) status.put("error", lan.error());
+            call.resolve(status);
+        });
+    }
+
+    @PluginMethod
+    public void lanSend(PluginCall call) {
+        String button = call.getString("button", "");
+        String key = call.getString("idempotencyKey", "");
+        lanExecutor.execute(() -> {
+            if (lan == null || !lan.validKey(key) || !("previous".equals(button) || "next".equals(button))) {
+                call.reject("LAN remote is stopped or the cue is invalid");
+                return;
+            }
+            JSObject result = new JSObject();
+            result.put("receivers", lan.broadcast(button, key));
+            call.resolve(result);
+        });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        lanExecutor.execute(() -> {
+            if (lan != null) lan.close();
+            lan = null;
+        });
+        lanExecutor.shutdown();
+        super.handleOnDestroy();
+    }
+
     @PluginMethod
     public void checkPlayUpdate(PluginCall call) {
         AppUpdateManagerFactory.create(getContext()).getAppUpdateInfo()

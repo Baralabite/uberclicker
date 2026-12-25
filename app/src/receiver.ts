@@ -3,7 +3,8 @@ import { discoverDevices } from "./usb";
 import { cueLogMarkup, mountCueLog } from "./cue-log";
 import "./receiver.css";
 
-export function mountChannelOutput(root: HTMLDivElement, room: string) {
+export function mountChannelOutput(root: HTMLDivElement, room: string, inputControls?: HTMLElement) {
+const lan = room.startsWith("lan-");
 let disposed = false;
 let timer: ReturnType<typeof setInterval> | undefined;
 let applications: { id: string; name: string }[] = [];
@@ -13,7 +14,7 @@ const element = (id: string) => root.querySelector<HTMLElement>(`[id="${id}"]`);
 type Mapping = { keyboard: { enabled: boolean; key: string; modifiers: string[]; application: string }; osc: { enabled: boolean; host: string; port: number; address: string; value: number } };
 type Bitfocus = { enabled: boolean; host: string; port: number };
 type Settings = { usbPort: string; enabled: boolean; bitfocus: Bitfocus; outputOnStartup: boolean; previous: Mapping; next: Mapping };
-type Status = { usbConnected?: boolean; usbStatus?: string; connected: boolean; armed: boolean; waitingForApplication?: string | null; room: string; error: string; lastTransmitter: string; lastTransmitterName?: string };
+type Status = { lanConnected?: string[]; usbConnected?: boolean; usbStatus?: string; connected: boolean; armed: boolean; waitingForApplication?: string | null; room: string; error: string; lastTransmitter: string; lastTransmitterName?: string };
 type View = { logRevision?: number; settings: Settings; status: Status; api: string };
 const makeMapping = (key: string, address: string): Mapping => ({ keyboard: { enabled: true, key, modifiers: [], application: "" }, osc: { enabled: false, host: "127.0.0.1", port: 8000, address, value: 1 } });
 let state: View = { settings: { usbPort: "", enabled: false, bitfocus: { enabled: false, host: "127.0.0.1", port: 8000 }, outputOnStartup: true, previous: makeMapping("PageUp", "/previous"), next: makeMapping("PageDown", "/next") }, status: { connected: false, armed: false, room: "", error: "", lastTransmitter: "" }, api: "https://api.clikka.org" };
@@ -83,11 +84,11 @@ function render() {
   <p class="small" id="connection-state" role="status"></p><p class="small" id="last-remote"></p>
   <p id="message" role="status" aria-live="polite"></p>
   <form id="mappings">
-  <div class="usb-input" ${room === "local" ? "hidden" : ""}>
+  ${room === "local" || lan ? "" : `<div class="usb-input">
     <label>USB receiver<select id="usb-port"><option value="">None</option>${state.settings.usbPort ? `<option selected value="${escape(state.settings.usbPort)}">${escape(state.settings.usbPort)}</option>` : ""}</select></label>
     <button type="button" class="secondary" id="scan-inputs">Refresh</button>
   </div>
-  <p class="small" ${room === "local" ? "hidden" : ""}>USB forwards clicks accepted by the receiver independently of Cloud routing. Matching cues run once.</p>
+  <p class="small">USB forwards clicks accepted by the receiver independently of Cloud routing. Matching cues run once.</p>`}
   <fieldset class="cue-configuration"><legend>Cue mappings</legend>
   <section class="mapping-section">
     ${sectionToggle("keyboard", "Keyboard", state.settings.previous.keyboard.enabled || state.settings.next.keyboard.enabled)}
@@ -115,8 +116,11 @@ function render() {
   </section>
   `;
   refreshLog = mountCueLog(root, room);
-  element("scan-inputs")!.onclick = () => void refreshPorts();
-  if (room !== "local") void refreshPorts();
+  if (inputControls) element("mappings")!.before(inputControls);
+  if (room !== "local" && !lan) {
+    element("scan-inputs")!.onclick = () => void refreshPorts();
+    void refreshPorts();
+  }
   (element("keyboard-enabled") as HTMLInputElement).indeterminate = state.settings.previous.keyboard.enabled !== state.settings.next.keyboard.enabled;
   (element("osc-enabled") as HTMLInputElement).indeterminate = state.settings.previous.osc.enabled !== state.settings.next.osc.enabled;
   element("arm")!.onclick = () => void toggleOutput();
@@ -155,7 +159,7 @@ async function saveMappings(form: HTMLFormElement) {
   const data = new FormData(form), settings = structuredClone(state.settings);
   const checked = (id: string) => (element(id) as HTMLInputElement).checked;
   const value = (id: string) => (element(id) as HTMLInputElement).value;
-  settings.usbPort = value("usb-port");
+  if (element("usb-port")) settings.usbPort = value("usb-port");
   const keyboard = element("keyboard-enabled") as HTMLInputElement;
   const application = (element("keyboard-application") as HTMLSelectElement).value;
   for (const button of directions) {
@@ -219,7 +223,8 @@ function update() {
   const waiting = s.waitingForApplication;
   const target = applications.find(app => app.id === waiting)?.name ?? waiting;
   void refreshLog?.(state.logRevision ?? 0);
-  const links = [room === "local" ? "Standalone output" : s.connected ? "Cloud connected" : "Connecting to Cloud…"];
+  const remoteCount = s.lanConnected?.length ?? 0;
+  const links = [room === "local" ? "Standalone output" : lan ? s.connected ? `${remoteCount} LAN remote${remoteCount === 1 ? "" : "s"} connected` : "Waiting for LAN remotes…" : s.connected ? "Cloud connected" : "Connecting to Cloud…"];
   if (state.settings.usbPort) links.push(s.usbStatus || "Waiting for USB receiver");
   if (live && target) links.push(`Output paused until you reopen ${target}.`);
   element("connection-state")!.textContent = state.settings.enabled ? links.join(" · ") : "";
@@ -232,6 +237,7 @@ function update() {
     ? `Last remote · ${s.lastTransmitterName || "Unknown name"} (${s.lastTransmitter})`
     : "No identified cues yet";
   for (const control of root.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>("button, input, select")) {
+    if (inputControls?.contains(control)) continue;
     control.disabled = busy || (control.closest("#mappings") !== null && state.settings.enabled);
   }
   for (const id of ["keyboard", "osc", "bitfocus"]) {
@@ -264,7 +270,7 @@ async function action(command: string, args: Record<string, unknown> = {}, then?
   }
   catch (e) {
     if (!disposed) message(toggle && args.enabled
-      ? `Couldn’t start output. ${String(e) === "Not found" ? "The cloud service doesn’t support channel listeners yet." : String(e)}`
+      ? `Couldn’t start output. ${!lan && String(e) === "Not found" ? "The cloud service doesn’t support channel listeners yet." : String(e)}`
       : String(e));
     return false;
   }

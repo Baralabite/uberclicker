@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import type { Env } from "./index";
+import { senderRegion, reportActivity } from "./activity";
 
 const cue = z.strictObject({ button: z.enum(["previous", "next"]) });
 type Channel = { id: string; name: string; user_id: string; pro_until: number; keyId: string };
@@ -26,7 +27,7 @@ async function readBody(request: Request) {
   catch { return json({ error: "Invalid JSON" }, 400); }
 }
 
-export async function integrationRequest(request: Request, env: Env): Promise<Response> {
+export async function integrationRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const started = Date.now();
   const url = new URL(request.url), origin = request.headers.get("Origin");
   if (origin !== null && origin !== env.APP_ORIGIN && origin !== url.origin) return json({ error: "Invalid origin" }, 403);
@@ -81,6 +82,9 @@ export async function integrationRequest(request: Request, env: Env): Promise<Re
   }
 
   const response = await handle().catch(() => json({ error: "Request failed. Check output before trying again." }, 503));
+  if (activity.outcome === "submitted") {
+    reportActivity(ctx, env, senderRegion(request));
+  }
   response.headers.set("Cache-Control", "no-store");
   // Never log headers, request bodies, client-supplied method names or error text.
   await env.DB.prepare(`INSERT INTO integration_log(user_id, room_id, at, source, operation, status, outcome)

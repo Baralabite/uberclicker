@@ -58,3 +58,7 @@ Conventional OSC expects one integer from 0 to 127. The two keyed Clikka OSC add
 Use `last_cue` and `sender` for button labels. Cloud and identified OSC cues also expose `sender_name` and `sender_id`. The `remote_devices` variable lists the names and IDs heard by this connection. Conventional OSC, raw UDP and TCP inputs expose the sender IP. Use identified OSC input for the remote name and stable device ID. Use **Pause cues**, **Resume cues** or **Toggle pause** on buttons with **Listening for cues** and **Cues paused** feedback. Pause lasts until resumed or the connection restarts.
 
 Send redundant copies of a physical press to the same keyed OSC input for deduplication. Separate Bitfocus connections execute their actions independently.
+
+## Clikka LAN channel (free)
+
+Enable LAN mode on a ThinkNode M5 transmitter or the iOS/Android remote, on the same local network as Bitfocus Companion. Choose **Clikka LAN channel (free)** in the connection settings, save and reopen the connection, select the discovered remotes, and save. The module remembers the selected device IDs and reconnects to them automatically. Use the same Previous and Next cue ID variables as for Cloud input. LAN mode requires no Clikka account and uses a trusted private network.

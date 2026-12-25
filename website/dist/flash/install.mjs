@@ -10,7 +10,7 @@ if (selected?.onResize) {
   new ResizeObserver(() => selected.onResize(document.body.offsetHeight)).observe(document.body);
 }
 const supported = !!crypto.subtle && (!!selected?.bytes || (isSecureContext && 'serial' in navigator));
-let entries = [], localRelease, session, busy = false, removed = false;
+let entries = [], localRelease, bundledTx, session, busy = false, removed = false;
 const status = message => { $('status').textContent = message; };
 const board = selected?.board ?? BOARD;
 if (board === TBEAM) {
@@ -28,12 +28,13 @@ function controls() {
   $('write').disabled = !supported || removed || busy || !$('release').value;
   $('erase-note').hidden = !$('erase').checked;
 }
-function versions() {
+function versions(previous = '') {
   if (!busy) $('progress').hidden = true;
   const available = releases();
   const options = available.map((entry, i) => new Option(i === 0 ? `${entry.version} (latest published)` : entry.version, entry.version));
   if (availableLocal()) options.unshift(new Option(`${localRelease.manifest.version} (local build)`, 'local'));
   $('release').replaceChildren(...options);
+  if (options.some(option => option.value === previous)) $('release').value = previous;
   if (!options.length) $('release').add(new Option('No firmware available', ''));
   if (!busy) status(!supported ? 'USB flashing requires desktop Chrome, Edge or Companion.' :
     options.length ? '' : `No published ${role().toUpperCase()} firmware is available.`);
@@ -60,9 +61,10 @@ $('local-files').addEventListener('change', async () => {
     if (removed) throw Error('USB device disconnected.');
     $(localRelease.manifest.firmwareRole).checked = true;
     versions();
+    $('release').value = 'local';
     status(`Local ${role().toUpperCase()} firmware verified. Ready to flash.`);
   } catch (error) {
-    localRelease = undefined;
+    localRelease = bundledTx;
     versions();
     status(`Local firmware unavailable. ${error.message ?? error}`);
   } finally {
@@ -70,7 +72,7 @@ $('local-files').addEventListener('change', async () => {
     busy = false; controls(); selected.onLock(false);
   }
 });
-for (const id of ['tx', 'rx']) $(id).addEventListener('change', versions);
+for (const id of ['tx', 'rx']) $(id).addEventListener('change', () => versions());
 $('erase').addEventListener('change', controls);
 $('release').addEventListener('change', () => { $('progress').hidden = true; status(''); });
 $('write').addEventListener('click', async () => {
@@ -105,6 +107,9 @@ $('write').addEventListener('click', async () => {
     status('99% · Releasing USB…');
   } catch (error) {
     failure = error.name === 'NotFoundError' ? 'Port selection cancelled.' : `Flash failed. ${error.message ?? error}`;
+    if (failure.includes('Unsupported release metadata') && selected?.bytes) {
+      failure += availableLocal() ? ' Select the local build in Firmware version.' : ' Try another version or use Load local firmware.';
+    }
     status(failure);
   } finally {
     let cleanupError;
@@ -126,12 +131,31 @@ if (!selected?.bytes && 'serial' in navigator) navigator.serial.addEventListener
   if (!selected || event.target === selected.port()) disconnected();
 });
 
+// A local build is available before the network request for published versions.
+const bundledFiles = selected?.bytes && board === BOARD && $('main').dataset?.localTx;
+if (bundledFiles) {
+  busy = true;
+  controls();
+  try {
+    const files = await Promise.all(bundledFiles.split(',').map(async name =>
+      new File([await bytes('local-tx/' + name)], name)));
+    bundledTx = localRelease = await verifyLocalRelease(files, board);
+    versions();
+  } catch (error) {
+    status(`Bundled firmware unavailable. ${error.message ?? error}`);
+  } finally {
+    busy = false;
+    controls();
+  }
+}
 try {
   const index = JSON.parse(new TextDecoder().decode(await bytes('releases/index.json')));
   if (index.indexVersion !== 1 || !Array.isArray(index.releases)) throw Error('Unsupported release index.');
   entries = index.releases.sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
-  versions();
+  if (!busy) versions($('release').value);
 } catch (error) {
-  versions();
-  if (!busy && !availableLocal()) status(`Firmware list unavailable. ${error.message ?? error}`);
+  if (!busy && !availableLocal()) {
+    versions();
+    status(`Firmware list unavailable. ${error.message ?? error}`);
+  }
 }

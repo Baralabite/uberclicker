@@ -217,7 +217,7 @@ bool validEndpoint(JsonVariantConst a, const char *typeKey, bool allowRemovedOut
     return false;
   }
   String type = a[typeKey].as<String>(), host = a["host"].as<String>();
-  if (!oneOf(type, {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud"}) &&
+  if (!oneOf(type, {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud", "lan"}) &&
       !(allowRemovedOutput && type == "propresenter")) {
     return false;
   }
@@ -787,7 +787,7 @@ struct ConfigService::Impl {
     replyBody["remoteEditing"] = editRemote && editing;
     replyBody["remotePending"] = remotePending;
     auto outputs = c["outputs"].to<JsonArray>();
-    for (auto s : {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud"}) {
+    for (auto s : {"lora", "usb_companion", "ble_keyboard", "ble_midi", "osc_udp", "udp", "tcp", "cloud", "lan"}) {
       outputs.add(s);
     }
     reply(id, true, nullptr, replyBody.as<JsonVariantConst>());

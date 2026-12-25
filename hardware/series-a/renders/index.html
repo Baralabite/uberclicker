@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clikka · A2 assembly</title>
+<style>
+:root{color-scheme:dark;--bg:#101112;--sub:#abafb3;--accent:#dcff63;--rule:#303234}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#f6f6f4;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:0 3vw;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
+header,footer,.actions,.meta{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between}
+header{padding:16px 0}
+strong{font-size:25px;letter-spacing:-1.3px}
+small,.count{font:11px/1.4 ui-monospace,Menlo,monospace;color:var(--sub);letter-spacing:1.2px;text-transform:uppercase}
+.count{color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:2.4vw;min-height:0}
+#view{width:100%;height:100%;overflow:auto;border-radius:6px;display:grid;place-items:center;background:#090a0b;overscroll-behavior:contain}
+#photo{display:block;width:100%;height:100%;object-fit:contain;min-height:0;cursor:zoom-in;min-width:0}
+#view.zoom{display:block}
+#view.zoom #photo{height:auto;width:auto;max-width:none;cursor:zoom-out}
+button,a{cursor:pointer;font:inherit;text-decoration:none;border-radius:6px;background:none;border:1px solid var(--rule);color:inherit;padding:8px 12px}
+button:hover,a:hover{background:#282a2b;color:var(--accent)}
+button:focus-visible,a:focus-visible,#photo:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+nav{overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;scrollbar-color:#414344 transparent}
+nav button{border-color:transparent;display:flex;align-items:center;gap:13px;text-align:left;font-size:14px;padding:5px}
+nav button[aria-current=true]{background:#212424;color:var(--accent);border-color:#464a42}
+nav img{width:66px;height:46px;border-radius:3px;object-fit:cover}
+h1{font-size:clamp(19px,2vw,30px);letter-spacing:-.7px;font-weight:550;margin:0}
+p{margin:4px 0 0;color:var(--sub);max-width:80ch;font-size:14px}
+footer{min-height:120px;padding:14px 0 22px}
+.actions{flex-shrink:0;gap:7px}
+.actions button{font-size:19px;width:41px;height:38px;padding:0}
+.actions a,header button{font-size:13px}
+@media(max-width:800px){
+ body{padding:0 15px}
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+ nav{flex-direction:row}
+ nav button{flex-shrink:0;gap:0;font-size:0;padding:3px}
+ nav img{width:64px;height:45px}
+ header{padding:10px 0}
+ footer{display:block;padding:10px 0 15px;min-height:0}
+ footer .actions{margin-top:10px}
+ p{font-size:13px;min-height:4.4em}
+ header small{font-size:10px;letter-spacing:.6px}
+ strong{font-size:22px}
+ .meta{gap:7px}
+}
+@media(max-width:520px){header small{display:none}header{white-space:nowrap}header button{padding:7px 11px}}
+@media(max-height:530px){header{padding:4px 0}footer{min-height:0;padding:5px 0}p{display:none}h1{font-size:17px}footer{display:flex}.actions{margin:0!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="meta"><strong>clikka</strong><small>Rev A2 &nbsp; / &nbsp; Design study</small></div>
+<div class="meta"><span class="count"></span><button id="zoom" title="Toggle full size (Z)">Zoom in</button></div>
+</header>
+<main>
+<div id="view"><img id="photo" tabindex="0" role="button" src="01-pair.png" alt="Clicker and receiver" title="Click for full size"></div>
+<nav aria-label="Render gallery"></nav>
+</main>
+<footer>
+<div aria-live="polite"><h1>Clicker and receiver</h1><p>Both units have a LoRa stub and a blue-marked Wi-Fi and Bluetooth LE stub. The finishes and OLED readout are illustrative.</p></div>
+<div class="actions"><a id="save" download href="01-pair.png">Save PNG ↓</a><button id="prev" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button></div>
+</footer>
+<script>
+const slides=[
+['01-pair','The pair','Clicker and receiver','Both units have a LoRa stub and a blue-marked Wi-Fi and Bluetooth LE stub. The stock clicker has a closed nose. The finishes and OLED readout are illustrative.'],
+['06-clicker','Inside the clicker','Clicker · exploded view','The optional optical version separates into three keys, the front shell, a 36 × 106 mm PCB and the rear tray. Wiring, actuator and fixings are omitted for clarity.'],
+['07-receiver','Inside the receiver','Receiver · exploded view','The OLED provides all receiver feedback. Both antenna cables are omitted here. The four-wire lead plugs into the OLED and solders to J2. Plug shape and cable routing are illustrative.'],
+['12-controls','Controls','Three keys by feel','Back, Next and the optional pointer key run left to right in this view. The raised ring protects the recessed top button.'],
+['08-options','Nose options','Closed nose and optical option','Left is the closed nose. The optical review version on the right has a centred aperture. Both have separate 915 MHz and 2.4 GHz SMA sockets.'],
+['11-cells','Battery door','Two replaceable AAAs','Two upper hooks and a flexible latch retain the printed nylon door. The NiMH cells shown charge externally.'],
+['13-latch','Finger latch','Tool-free battery access','Push the ridged tab towards the antenna, lift the USB end and slide the door towards USB. The corner screws stay in place.'],
+['14-port','USB-C fit','USB-C · both enclosures','The socket extends 1 mm beyond the PCB. A narrow bezel surrounds the metal shell, with a wider recess to clear the plug body.'],
+['02-boards','PCB assemblies','Populated boards','The clicker is on the left and the receiver is on the right. Placement and silkscreen follow the PCB files. Component bodies and markings are illustrative.'],
+['04-radio','Radio module','Wio-S3 and USB-C','The module combines an ESP32-S3 and an SX1262. The two miniature antenna connectors are on opposite corners of the shield.'],
+['05-copper','Copper detail','Under the solder mask','Clicker routing near the module footprint. Contrasting copper tracks and gold pads make the vias and narrow connections easier to see.'],
+['03-routing','Signal routing','Front and back copper','From left to right, clicker front, clicker back, receiver front and receiver back. Each face is viewed from outside the board. Click to inspect at full resolution.'],
+['09-layers','Clicker layers','Clicker · four copper layers','From left to right, front signals, ground, 3.3 V and back signals. All four share the front orientation so you can follow each via across the stack.'],
+['10-layers','Receiver layers','Receiver · four copper layers','From left to right, front signals, ground, 3.3 V and back signals. All four share the front orientation. The large upper holes support the OLED.']
+];
+const q=s=>document.querySelector(s),photo=q('#photo'),view=q('#view'),nav=q('nav');
+let current=0;
+const items=slides.map(([name,short,title],index)=>{
+ const b=document.createElement('button'),thumb=document.createElement('img');
+ thumb.alt='';thumb.src='thumbs/'+name+'.jpg';b.append(thumb,short);
+ b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>show(index);nav.append(b);return b;
+});
+function zoom(on,e){
+ const bounds=photo.getBoundingClientRect();
+ const ratio=Math.min(bounds.width/photo.naturalWidth,bounds.height/photo.naturalHeight);
+ const x=e?(e.clientX-bounds.left-bounds.width/2)/ratio+photo.naturalWidth/2:photo.naturalWidth/2;
+ const y=e?(e.clientY-bounds.top-bounds.height/2)/ratio+photo.naturalHeight/2:photo.naturalHeight/2;
+ view.classList.toggle('zoom',on);
+ q('#zoom').textContent=on?'Fit image':'Zoom in';
+ photo.title=on?'Click to fit':'Click for full size';
+ view.scrollTo(on?x-view.clientWidth/2:0,on?y-view.clientHeight/2:0);
+}
+const toggle=e=>zoom(!view.classList.contains('zoom'),e);
+function show(n){
+ current=(n+slides.length)%slides.length;
+ const [name,short,title,caption]=slides[current];
+ zoom(false);
+ photo.src=name+'.png';photo.alt=title;q('#save').href=photo.src;
+ q('h1').textContent=title;q('p').textContent=caption;
+ q('.count').textContent=String(current+1).padStart(2,'0')+' / '+slides.length;
+ items.forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));
+ items[current].scrollIntoView({block:'nearest',inline:'nearest'});
+ if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);
+}
+function fromHash(){show(Math.max(0,slides.findIndex(s=>s[0]===location.hash.slice(1))))}
+photo.onclick=toggle;q('#zoom').onclick=()=>toggle();
+q('#prev').onclick=()=>show(current-1);q('#next').onclick=()=>show(current+1);
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.key==='Escape')zoom(false);
+ else if(e.key.toLowerCase()==='z'||(e.target===photo&&[' ','Enter'].includes(e.key)))toggle();
+ else if(e.key==='ArrowRight')show(current+1);
+ else if(e.key==='ArrowLeft')show(current-1);
+ else return;
+ e.preventDefault();
+});
+window.onhashchange=fromHash;fromHash();
+</script>
+</body>
+</html>

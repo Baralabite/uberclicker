@@ -13,12 +13,13 @@ raw UDP and raw TCP, including multiple network destinations. The implementation
 and has host checks, but no device has been flashed or hardware-validated during
 this work. Device UI review and physical acceptance are required before stable firmware.
 
-Clikka's authored source is [MIT licensed](LICENSE). Local tools remain free; Cloud Channels are an optional paid Pro service. MIT permits commercial reuse. The linked firmware includes
+Clikka's authored source is [MIT licensed](LICENSE). Local tools and LAN Channels remain free; Cloud Channels are an optional paid Pro service. MIT permits commercial reuse. The linked firmware includes
 GPLv3 GxEPD2 and ships under GPLv3 terms with source and dependency notices.
 See [dependency licenses](docs/dependencies.md).
 
 - [Website](https://clikka.org/), [get started with Clikka Companion](https://clikka.org/#downloads) and [GitHub releases](https://github.com/Baralabite/uberclicker/releases)
 - [Direct configuration, multi-transmitter reception and outputs](docs/user-guide.md)
+- [LAN Channels](docs/lan.md) — free direct Wi-Fi discovery and cues for M5, mobile remote, Clikka Companion and Bitfocus Companion
 - [Cloud relay and desktop companion](docs/cloud.md) — TX over Wi-Fi to keyboard/OSC on a computer
 - [REST API and MCP](docs/integrations.md) — control Clikka Companion locally or send cues to a Cloud Channel from scripts or assistants
 - [Bitfocus Companion module setup](https://clikka.org/bitfocus.html) and [module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) — receive Clikka Cloud, OSC, UDP or TCP cues directly
@@ -47,7 +48,7 @@ Localhost is available for development. See [deployment evidence](docs/deploymen
 RX sends radio replies only during direct pairing. TX cannot know which receivers heard a cue. Configure each device directly over USB serial; Bluetooth is reserved for keyboard/MIDI output and stays connected when USB is attached. Connecting/reading over serial leaves clicks active; edits and pairing pause cues. No app credentials are stored. The device name identifies each TX on the RX list.
 
 Known limits: one BLE keyboard/MIDI host connection at a time; no BLE configuration. Protected
-LAN configuration, mDNS discovery and setup hotspot are not implemented. A manual
+LAN configuration and setup hotspot are not implemented. LAN Channels use mDNS to discover remotes. A manual
 HTTPS client does not make the device serve HTTPS. Companion manages Pro Cloud Channels and Stripe billing. Cloud TX uses the authenticated relay and Clikka Companion; local outputs remain free.
 Radio presets use **917 MHz** without regional selection.
 Native USB HID/MIDI is unavailable; CH340 serial programming does not establish

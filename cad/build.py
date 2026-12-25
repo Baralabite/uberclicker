@@ -97,9 +97,11 @@ if __name__ == "__main__":
         ("offset-port", ["port_x=2", "port_from_back=8.5"], True),
         ("rear-flush", ["rear_inset=0"], True),
         ("rear-inset-too-large", ["rear_inset=5"], False),
-        ("reversed-stations", ["middle_h=16"], False),
+        ("reversed-stations", ["middle_h=22"], False),
         ("inverted-taper", ["middle_d=16"], False),
-        ("flare-cuts-full-depth-station", ["lead_in=2.5"], False),
+        ("flare-leaves-insufficient-wall", ["lead_in=2.5"], False),
+        ("pocket-ends-below-middle-station", ["pocket_depth=8"], True),
+        ("flare-crosses-middle-station", ["pocket_depth=11"], True),
         ("smaller-plug-body", ["plug_w=10", "plug_d=5"], True),
         ("larger-plug-body", ["plug_w=16", "plug_d=9"], True),
         ("large-cable-with-clearance", ["cable_d=5", "boot_d=6.5"], True),
@@ -113,9 +115,10 @@ if __name__ == "__main__":
         ("key-track-enters-arch", ["key_t=7"], False),
         ("plug-too-wide", ["plug_w=17"], False),
         ("plug-too-deep", ["plug_d=11"], False),
+        ("tip-opening-exceeds-plug-body", ["tip_clearance=2"], False),
         ("no-plug-ledge", ["plug_protrusion=6.5"], False),
         ("invalid-bay-count", ["bays=3"], False),
-        ("pocket-enters-screen-bulge", ["pocket_depth=22"], False),
+        ("pocket-exceeds-insertion-limit", ["pocket_depth=25"], False),
         ("oversized-corner-radius", ["corner_r=20"], False),
         ("plug-body-too-tall", ["plug_body_h=23"], False)]:
         command = [OPENSCAD,"--hardwarnings","-D",'part="dock"']
@@ -128,7 +131,7 @@ if __name__ == "__main__":
             errors = result.returncode != 0 or "ERROR:" in diagnostic
             assert errors != valid, f"Parameter check failed: {name}\n{diagnostic}"
         report["parameter_checks"].append({"case":name,"expected_valid":valid,"passed":True})
-    for part in ("body-clearance","key-clearance","cable-clearance"):
+    for part in ("body-clearance","spring-clearance","key-clearance","cable-clearance"):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)/"intersection.stl"
             result = subprocess.run([OPENSCAD,"--hardwarnings","-D",f'part="{part}"',

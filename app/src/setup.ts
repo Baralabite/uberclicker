@@ -22,6 +22,8 @@ let device: DeviceSession | undefined,
   busy = false,
   message = "",
   isError = false;
+let probe: Promise<void> | undefined;
+let cancellingProbe = false;
 function selected() { return device!; }
 let radioEdit = { op: "keep", value: "" };
 type Network = { original?: string; ssid: string; password: string; open: boolean };
@@ -54,7 +56,7 @@ const commonKeys = new Map([
   [41, "Escape"], [42, "Backspace"], [19, "P (previous)"], [17, "N (next)"],
 ]);
 const actionLabels: Record<Action["type"], string> = {
-  lora: "LoRa", cloud: "Cloud", ble_keyboard: "Bluetooth keyboard", usb_companion: "USB to Companion",
+  lora: "LoRa", cloud: "Cloud", lan: "LAN channel", ble_keyboard: "Bluetooth keyboard", usb_companion: "USB to Companion",
   ble_midi: "Bluetooth MIDI", osc_udp: "OSC", udp: "UDP", tcp: "TCP",
 };
 function actionLabel(type: Action["type"]) {
@@ -128,13 +130,13 @@ async function run(fn: () => Promise<void>) {
       device?.lost();
       discard();
     }
-    notify(errors[reason] ?? reason, true);
+    if (!cancellingProbe) notify(errors[reason] ?? reason, true);
   } finally {
     if (!device?.config) discard();
     busy = false;
     stateChanged();
     render();
-    if (isError) element("message")?.scrollIntoView({ block: "center" });
+    if (isError && !root.hidden) element("message")?.scrollIntoView({ block: "center" });
   }
 }
 function actionForm(event: Event, a: Action, index: number, count: number, adding: boolean) {
@@ -173,12 +175,12 @@ function actionForm(event: Event, a: Action, index: number, count: number, addin
 function eventForm(event: Event, actions: Action[], role: Config["role"]) {
   const title = event === "previous" ? "Previous" : "Next";
   const types = (Object.keys(actionLabels) as Action["type"][]).filter(type =>
-    (role === "tx" || (type !== "lora" && type !== "cloud")) &&
-    (type !== "usb_companion" || preview || device?.status?.capabilities.outputs.includes(type)));
+    (role === "tx" || (type !== "lora" && type !== "cloud" && type !== "lan")) &&
+    (!["usb_companion", "lan"].includes(type) || preview || device?.status?.capabilities.outputs.includes(type)));
   return `<fieldset class="event-config"><legend>${title} button</legend>
     ${actions.map((a, i) => `<div class="action-row" data-event="${event}" data-index="${i}">
       <input type="checkbox" id="${event}-${i}-enabled" aria-label="Enable ${title} ${actionName(a)} action ${i + 1}" ${a.enabled ? "checked" : ""}>
-      ${a.type === "lora" || a.type === "cloud"
+      ${a.type === "lora" || a.type === "cloud" || a.type === "lan"
         ? `<label for="${event}-${i}-enabled">${actionName(a)}</label><button type="button" class="text-button" data-remove aria-label="Remove ${actionName(a)} from ${title}">Remove</button>`
         : `<button id="${event}-row-${i}" type="button" class="action-link">${actionName(a)}<small>${escape(actionDetail(a))}</small></button>`}
     </div>`).join("")}
@@ -211,6 +213,7 @@ function radioPairing() {
 function render() {
   const s = device?.status, c = draft || device?.config;
   const saved = device?.config;
+  const lanEnabled = c?.role === "tx" && events.some(event => c.profiles[c.activeProfile][event].some(action => action.type === "lan" && action.enabled));
   const cloud = s?.cloud;
   const cloudEnabled = c?.role === "tx" && events.some(event => c.profiles[c.activeProfile][event].some(action => action.type === "cloud" && action.enabled));
   if (usb && saved) identify(saved.profiles[saved.activeProfile].name);
@@ -220,6 +223,7 @@ function render() {
   ${!s ? device ? "" : '<button id="serial">Read settings</button>' : `
     ${device?.removedLegacyActions ? '<p class="notice">Applying settings removes retired presentation control actions.</p>' : ""}
     ${s.recoveryRequired ? '<p class="notice error">Stored settings need physical recovery.</p>' : !c ? "" : editor(c)}
+    ${lanEnabled ? "<p>LAN channel enabled. Connect the remote to Wi-Fi, then find and add it in Clikka Companion or Bitfocus Companion.</p>" : ""}
     ${cloudEnabled && cloud?.wifiConnected !== undefined ? `<p>Wi-Fi ${cloud.wifiConnected ? "connected" : "disconnected"} · Cloud ${cloud.connected ? "connected" : "connecting"}${cloud.pairingCode && /^[A-Z0-9]{8}$/.test(cloud.pairingCode) ? ` · Pairing code <strong>${cloud.pairingCode}</strong>` : ""}</p>` : ""}
     ${preview ? "" : `<div class="footer-actions" ${draft ? "hidden" : ""}>
       ${!s.recoveryRequired && s.capabilities.ota_session && c ? '<button id="check-firmware" class="text-button">Check for firmware updates</button>' : ""}
@@ -307,8 +311,21 @@ async function connected(transport: SerialTransport) {
     if (!session.status?.recoveryRequired) await session.read();
   } catch (e) { await transport.disconnect(); throw e; }
 }
-async function connect() {
-  if (usb) await connected(await SerialTransport.connect(await usb.open(), lost));
+function connect() {
+  if (!usb || device || busy) return;
+  cancellingProbe = false;
+  probe = run(async () => {
+    const transport = await SerialTransport.connect(await usb.open(), lost);
+    // Flash may have been selected while the OS was still opening the port.
+    if (cancellingProbe) return transport.disconnect();
+    await connected(transport);
+  }).finally(() => {
+    probe = undefined;
+    cancellingProbe = false;
+    stateChanged();
+  });
+  stateChanged();
+  return probe;
 }
 function setAction(event: Event, index: number, action: Action) {
   capture();
@@ -327,7 +344,7 @@ function openAction(event: Event, index: number, type?: Action["type"], changed?
   const actions = c.profiles[c.activeProfile][event];
   const adding = type !== undefined, name = `${event}-${index}`;
   const a = changed ?? (adding ? newAction(type, event) : structuredClone(actions[index]));
-  if (adding && (type === "lora" || type === "cloud")) {
+  if (adding && (type === "lora" || type === "cloud" || type === "lan")) {
     setAction(event, index, a);
     render();
     element(`${event}-${index}-enabled`)?.focus();
@@ -456,7 +473,7 @@ function bind() {
     };
     update();
   });
-  on("serial", connect);
+  element("serial")?.addEventListener("click", () => void connect());
   on("check-firmware", async () => {
     await selected().openUpdateSession();
     notify("Update screen opened. Check and confirm installation on the device.");
@@ -554,11 +571,16 @@ if (preview) {
 }
 render();
 return {
-  connect: async () => { if (usb && !device) await run(connect); },
+  connect,
+  get probing() { return !!probe; },
   get connected() { return !!device; },
   get boardId() { return device?.status?.boardId; },
   get role() { return device?.config?.role; },
-  get locked() { return busy || !!draft && !preview; },
-  async disconnect() { await device?.transport.disconnect(); },
+  get locked() { return (busy && (!probe || usb?.nativeUsb)) || !!draft && !preview; },
+  async disconnect() {
+    if (probe) cancellingProbe = true;
+    await device?.transport.disconnect();
+    await probe;
+  },
 };
 }

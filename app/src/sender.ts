@@ -1,7 +1,7 @@
 import { localControls } from "./local-control";
 import { readRemoteIdentity, saveRemoteIdentity } from "./remote-identity";
 import { capabilities } from "./capabilities";
-import { desktop, mobile } from "./native";
+import { desktop, mobile, nativeCue } from "./native";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { destination, storedDestinations, SenderClient, type Destination, type SenderState } from "./sender-client";
 import { applyAppearance, mountCueSettings, readSettings, persistCueSettings, type CueSettings } from "./cue-settings";
@@ -20,7 +20,11 @@ export function mountSender(root: HTMLDivElement) {
   let identity = readRemoteIdentity(mobile ? "Phone clicker" : desktop ? "Computer clicker" : "Web clicker");
   let settings = readSettings(), oscSending = false, oscError = "";
   let registration: AbortController | undefined, pairing: AbortController | undefined;
-  const direct = () => settings.mode === "osc";
+  const direct = () => settings.mode !== "cloud";
+  const lan = () => settings.mode === "lan";
+  let lanStatus = { ready: false, receivers: 0, error: "" };
+  let lanIdentity = "", lanOperation = Promise.resolve(), lanTimer: ReturnType<typeof setInterval> | undefined;
+  let lanBoot = randomHex(4), lanSequence = 0;
   applyAppearance(settings);
   let destinations: Destination[] = [], selected = "", busy = false, nativeActive = true, initialized = false, paired = false;
   let pairingCache: { room: string; code: string } | undefined, pairingLoading = false, unconfirmedRoom = "";
@@ -50,7 +54,7 @@ export function mountSender(root: HTMLDivElement) {
       <span id="osc-target" hidden></span>
     </div>
     <div class="cue-notices">${mobile ? '<button class="cue-update-notice" type="button" data-app-updates data-update-notice hidden>Update available</button>' : ""}
-    <p id="osc-error" role="alert" hidden></p></div>
+    <p id="osc-error" role="alert" hidden></p><p id="lan-status" role="status" aria-live="polite" hidden></p></div>
     <div id="link-code-panel">${capabilities.rememberRemoteDestinations ? `<p class="pairing-instruction">Enter this code in Clikka Companion to pair your phone.</p>` : ""}<output id="link-code" aria-label="Pairing code" aria-live="polite">…</output><p id="sender-error" role="alert" hidden></p><button id="sender-retry" type="button" hidden>Retry</button>${capabilities.rememberRemoteDestinations ? `<a class="cue-privacy" href="https://clikka.org/privacy.html" target="_blank" rel="noopener">Privacy policy</a>` : ""}</div>
     <div class="cue-buttons" aria-label="Presentation controls" hidden>
       <button type="button" data-click="next" aria-label="Next" aria-describedby="send-message"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 8 52 32 12 56Z"/></svg></button>
@@ -83,6 +87,7 @@ export function mountSender(root: HTMLDivElement) {
   const modeLabel = root.querySelector<HTMLElement>("#cue-mode")!;
   const oscTarget = root.querySelector<HTMLElement>("#osc-target")!;
   const oscFailure = root.querySelector<HTMLElement>("#osc-error")!;
+  const lanLabel = root.querySelector<HTMLElement>("#lan-status")!;
   function changeSettings(next: CueSettings) {
     const changed = next.mode !== settings.mode;
     settings = next;
@@ -99,31 +104,36 @@ export function mountSender(root: HTMLDivElement) {
   const settingsDialog = mountCueSettings(root, () => settings, changeSettings);
   function update() {
     if (!status) return;
-    const osc = direct();
-    modeLabel.textContent = osc ? "OSC" : "Cloud";
-    remotePairing.hidden = osc;
+    const local = direct(), localLan = lan(), osc = settings.mode === "osc";
+    modeLabel.textContent = localLan ? "LAN" : osc ? "OSC" : "Cloud";
+    remotePairing.hidden = local;
     oscTarget.hidden = !osc;
+    lanLabel.hidden = !localLan;
+    const lanMessage = lanStatus.error || (lanStatus.ready
+      ? lanStatus.receivers ? `${lanStatus.receivers} LAN listener${lanStatus.receivers === 1 ? "" : "s"} connected` : "Discoverable on Wi-Fi · Add this remote in Companion"
+      : "Starting LAN discovery…");
+    if (lanLabel.textContent !== lanMessage) lanLabel.textContent = lanMessage;
     if (osc) {
       const [first] = settings.endpoints;
       oscTarget.textContent = settings.endpoints.length === 1 ? `${first.host}:${first.port}` : `${settings.endpoints.length} endpoints`;
     }
-    oscFailure.hidden = !osc || !oscError;
+    oscFailure.hidden = !local || !oscError;
     oscFailure.textContent = oscError;
-    status.textContent = osc ? (oscSending ? "Sending OSC…" : "OSC mode") : live.message;
-    codePanel.hidden = osc || paired; controls.hidden = !osc && !paired;
+    status.textContent = localLan ? lanLabel.textContent : osc ? (oscSending ? "Sending OSC…" : "OSC mode") : live.message;
+    codePanel.hidden = local || paired; controls.hidden = !local && !paired;
     const pairingCode = shownCode();
     const formatted = pairingCode ? formatCode(pairingCode) : "…";
     code.textContent = formatted;
     code.hidden = !!error;
     failure.hidden = !error; failure.textContent = error;
     retry.hidden = !error; retry.disabled = busy;
-    identityButton.textContent = pairingCode && !osc ? `Pair ${formatted}` : "Device";
+    identityButton.textContent = pairingCode && !local ? `Pair ${formatted}` : "Device";
     if (identityValue.value !== formatted) identityValue.value = formatted;
     saveName.disabled = busy || live.busy || oscSending;
     roll.disabled = pairingLoading || busy || !current() || !!live.unlinked || !navigator.onLine;
     for (const button of root.querySelectorAll<HTMLButtonElement>("[data-click]"))
-      button.disabled = !foreground() || (osc ? oscSending : busy || live.busy || !live.connected || !live.receivers);
-    if (osc) {
+      button.disabled = !foreground() || (localLan ? oscSending || !lanStatus.ready || !lanStatus.receivers : osc ? oscSending : busy || live.busy || !live.connected || !live.receivers);
+    if (local) {
       clearTimeout(reconnect); reconnect = undefined;
       return;
     }
@@ -253,6 +263,7 @@ export function mountSender(root: HTMLDivElement) {
       saveRemoteIdentity(next);
       identity = next;
       if (!direct() && current() && !live.unlinked) connect();
+      if (lan()) syncLan();
       identityMessage.textContent = "Device name saved.";
     } catch (error) { identityMessage.textContent = String(error); }
   };
@@ -263,7 +274,12 @@ export function mountSender(root: HTMLDivElement) {
     const request = settings;
     oscSending = true; oscError = ""; update();
     try {
-      await sendOsc(request.endpoints, cue, undefined, identity);
+      if (request.mode === "lan") {
+        if (lanSequence === 0xffffffff) { lanBoot = randomHex(4); lanSequence = 0; }
+        const idempotencyKey = `${identity.transmitterId}:${lanBoot === "00000000" ? "00000001" : lanBoot}:${(++lanSequence).toString(16).padStart(8, "0")}`;
+        const sent = await nativeCue.lanSend({ button: cue, idempotencyKey });
+        if (!sent.receivers) throw Error("No LAN listeners are connected.");
+      } else await sendOsc(request.endpoints, cue, undefined, identity);
       return { status: "submitted", button: cue };
     } catch (e) {
       if (request === settings) oscError = String(e);
@@ -271,10 +287,11 @@ export function mountSender(root: HTMLDivElement) {
     } finally { oscSending = false; update(); }
   }
   localControls({
-    get_remote: () => ({ identity, settings, connected: live.connected, receivers: live.receivers, paired }),
+    get_remote: () => ({ identity, settings, connected: lan() ? lanStatus.ready : live.connected, receivers: lan() ? lanStatus.receivers : live.receivers, paired }),
     configure_remote(args) {
       if (settingsDialog.open || oscSending || live.busy) throw Error("Finish the current Cue operation first.");
       const next = args.settings as CueSettings;
+      if (next.mode === "lan" && !mobile) throw Error("LAN remote mode is available on the mobile app.");
       persistCueSettings(next);
       changeSettings(next);
     },
@@ -283,6 +300,7 @@ export function mountSender(root: HTMLDivElement) {
       saveRemoteIdentity(next);
       identity = next;
       if (!direct() && current() && !live.unlinked) connect();
+      if (lan()) syncLan();
     },
     send_remote_cue: ({ button }) => send(button as Cue),
     async roll_pairing_code() {
@@ -299,7 +317,33 @@ export function mountSender(root: HTMLDivElement) {
       live.message = e instanceof Error ? e.message : "Delivery is unconfirmed."; update();
     });
   };
+  function syncLan() {
+    // Serialize native server changes, including rapid mode switches and name changes.
+    lanOperation = lanOperation.then(async () => {
+      const desired = lan() && foreground() ? JSON.stringify(identity) : "";
+      if (desired !== lanIdentity) {
+        if (lanIdentity) await nativeCue.lanStop();
+        lanIdentity = "";
+        lanStatus = { ready: false, receivers: 0, error: "" };
+        if (desired) {
+          await nativeCue.lanStart(JSON.parse(desired));
+          lanIdentity = desired;
+        }
+      }
+      if (lanIdentity) {
+        const next = await nativeCue.lanStatus();
+        lanStatus = { ...next, error: next.error ?? "" };
+        if (next.error) { await nativeCue.lanStop(); lanIdentity = ""; }
+      }
+      update();
+    }).catch(error => { lanStatus = { ready: false, receivers: 0, error: String(error) }; update(); });
+  }
   function lifecycle() {
+    if (mobile) {
+      syncLan();
+      if (lan() && foreground()) lanTimer ??= setInterval(syncLan, 1000);
+      else { clearInterval(lanTimer); lanTimer = undefined; }
+    }
     // Local Wi-Fi can carry UDP even when the device reports no internet.
     if (direct()) { update(); return; }
     if (!foreground() || !navigator.onLine) client.disconnect("Remote control paused while offline or in background.");
@@ -315,7 +359,7 @@ export function mountSender(root: HTMLDivElement) {
     if (invite) { invitation = invite; invitedTarget = undefined; registrationVersion++; paired = false; client.disconnect(); }
     lifecycle();
   });
-  window.addEventListener("pagehide", () => { client.disconnect(); if (reconnect) clearTimeout(reconnect); reconnect = undefined; });
+  window.addEventListener("pagehide", () => { if (mobile) { nativeActive = false; clearInterval(lanTimer); lanTimer = undefined; syncLan(); } client.disconnect(); if (reconnect) clearTimeout(reconnect); reconnect = undefined; });
   if (capabilities.rememberRemoteDestinations) void import("@capacitor/app").then(({ App }) => App.addListener("appStateChange", state => { nativeActive = state.isActive; lifecycle(); }));
   update();
 }

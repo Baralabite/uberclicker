@@ -115,23 +115,86 @@ test('country endpoint is private and preserves existing asset and app routes', 
   assert.equal(await asset.text(), 'asset');
 });
 
-test('testing notices are removed, with three connection options and the requested headline present', async () => {
+test('home describes the implemented connection routes, software compatibility and hardware status', async () => {
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
   assert.match(html, /href="#downloads">Get Started<\/a>/);
   assert.match(html, /id="downloads-heading">Get Started<\/h2>/);
   assert.doesNotMatch(html, /app\.clikka\.org|>Launch<|>Web clickers<|>Browser displays</);
   assert.match(html, /Slide Control<br>Done Right/);
   assert.match(html, /Robust\. Flexible\.<br>Open Source\./);
-  assert.match(html, /Cloud to Clikka Companion/);
+  assert.match(html, /Cloud to Clikka Companion and the Bitfocus module/);
   assert.match(html, /aria-label="Download Clikka Companion for macOS, Windows, and Linux"/);
-  assert.match(html, /LoRa receiver to keyboard control/);
-  assert.match(html, /OSC over Wi-Fi to slide software/);
+  const diagram = html.match(/<div id="simple-diagram"[\s\S]*?<div id="advanced-diagram"/)?.[0];
+  assert.equal([...diagram.matchAll(/class="route-stop options-method"/g)].length, 4);
+  for (const method of ['LoRa receiver', 'Bluetooth', 'Local network', 'Cloud']) {
+    assert.match(diagram, new RegExp(`<h3>${method}</h3>`));
+  }
+  const local = html.match(/<div class="network local-network"[\s\S]*?<p class="network-note">/)?.[0];
+  for (const view of [diagram, local]) {
+    assert.match(view, /<a href="#tbeam">T-Beam Supreme<\/a>/);
+    assert.match(view, /USB keyboard/);
+  }
+  assert.match(html, /multiple channels simultaneously/);
+  assert.match(html, /duplicate cue suppression/);
+  assert.match(html, /Local REST API and MCP/);
+  assert.match(html, /Cloud REST API and MCP/);
+  assert.match(html, /Cloud cues are available on the App Store/);
+  assert.match(html, /use OSC in Settings when available in your installed version/);
+  assert.match(html, /917 MHz with no regional frequency selector/);
+  assert.match(html, /Clikka firmware is experimental/);
+  assert.doesNotMatch(html, /1km Range|Each Companion listens to one channel at a time|Direct Control|Web Clicker/);
+  const logos = html.match(/<div class="software-track"[\s\S]*?<\/div>/)?.[0];
+  for (const asset of ['powerpoint.svg', 'propresenter.svg', 'easyworship.svg', 'proclaim.svg', 'openlp.png', 'freeshow.png', 'bitfocus-companion.png']) {
+    assert.equal(logos.split(`assets/software/${asset}`).length - 1, 2);
+  }
   assert.match(html, /class="pro-badge"/);
   assert.match(html, /id="advanced-diagram"[^>]+hidden/);
   const installer = await readFile(new URL('./dist/flash/index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html + installer, /experimental|pending|hardware.validation|acceptance|in.testing/i);
   assert.match(installer, /id="erase" type="checkbox"/);
   assert.doesNotMatch(installer, /id="(?:board|channel|connect|mode)"/);
+});
+
+test('the comparison shows range as text and marks yes-or-no features with accessible symbols', async () => {
+  const home = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  assert.match(home, /href="#compare">Compare<\/a>/);
+  const section = home.match(/<section id="compare"[\s\S]*?<\/section>/)[0];
+  const columns = [...section.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(match => match[1]);
+  assert.deepEqual(columns.slice(0, 2), ['Feature', 'Clikka']);
+  for (const name of ['Logitech R400', 'Logitech R500s', 'ProPresenter Remote', 'Proclaim Remote']) {
+    assert.ok(columns.includes(name), `Missing comparison with ${name}`);
+  }
+  const features = section.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+  assert.match(features, /LoRa tested to 1&nbsp;km/);
+  const rows = [...features.matchAll(/<tr>\s*<th scope="row">([^<]+)<\/th>([\s\S]*?)<\/tr>/g)];
+  for (const feature of ['Range', 'Redundancy', 'MIDI output', 'Bitfocus Companion', 'Slide control API', 'Built-in MCP server']) {
+    assert.ok(rows.some(([, name]) => name === feature), `Missing ${feature} comparison`);
+  }
+  for (const [, feature, row] of rows) {
+    const cells = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)];
+    assert.equal(cells.length, columns.length - 1, feature);
+    for (const [index, [, cell]] of cells.entries()) {
+      const label = `${columns[index + 1]} — ${feature}`;
+      if (feature === 'Range') {
+        assert.match(cell, /^[^<✓✕]+(?:<small>[^<✓✕]+<\/small>)?$/, label);
+      } else {
+        assert.match(cell, /^<span role="img" aria-label="(?:Yes">✓|No">✕)<\/span>(?:<small>.+<\/small>)?$/, label);
+      }
+    }
+  }
+});
+
+test('the comparison ends with upfront and ongoing AUD prices for every product', async () => {
+  const home = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  const section = home.match(/<section id="compare"[\s\S]*?<\/section>/)[0];
+  const footer = section.match(/<tfoot>([\s\S]*?)<\/tfoot>\s*<\/table>/)[1];
+  assert.match(footer, /<th scope="row">Pricing \(AUD\)<\/th>/);
+  const prices = [...footer.matchAll(/<td>([\s\S]*?)<\/td>/g)];
+  assert.equal(prices.length, [...section.matchAll(/<th scope="col">/g)].length - 1);
+  for (const [, price] of prices) {
+    assert.match(price, /Upfront<strong>\$\d/);
+    assert.match(price, /Ongoing<strong>(?:≈ )?\$\d/);
+  }
+  assert.ok(prices[0][1].includes('<strong>$0 local</strong><strong>$25/year Pro</strong>per channel'));
 });
 
 test('Bitfocus setup is linked from downloads and guides users to the published module', async () => {
@@ -148,6 +211,36 @@ test('Bitfocus setup is linked from downloads and guides users to the published 
   for (const variable of ['listening', 'next_id', 'previous_id', 'sender_name']) {
     assert.match(guide, new RegExp(`<code>${variable}</code>`));
   }
+});
+
+test('promo playback supports browser probes and seeks when the asset binding returns a full stream', async t => {
+  // Node lacks the Workers fixed-length stream. Check lengths on the responses instead.
+  globalThis.FixedLengthStream = class extends TransformStream {
+    constructor() { super(); }
+  };
+  t.after(() => { delete globalThis.FixedLengthStream; });
+  const env = { ASSETS: { fetch() {
+    const body = new ReadableStream({
+      start(controller) {
+        for (const chunk of ['abcd', 'efgh', 'ijkl']) controller.enqueue(new TextEncoder().encode(chunk));
+        controller.close();
+      }
+    });
+    return new Response(body, { headers: { 'X-Video-Length': '12', 'Content-Type': 'video/mp4' } });
+  } } };
+  const get = range => worker.fetch(new Request('https://clikka.org/assets/promo/clikka-720.mp4', {
+    headers: { Range: 'bytes=' + range }
+  }), env);
+  for (const [range, bounds, expected] of [
+    ['0-1', '0-1', 'ab'], ['3-8', '3-8', 'defghi'], ['7-', '7-11', 'hijkl'], ['-2', '10-11', 'kl']
+  ]) {
+    const response = await get(range);
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('Content-Range'), `bytes ${bounds}/12`);
+    assert.equal(response.headers.get('Content-Length'), String(expected.length));
+    assert.equal(await response.text(), expected);
+  }
+  assert.equal((await get('12-')).status, 416);
 });
 
 test('legacy installer entry points redirect to Companion downloads', async () => {
@@ -195,4 +288,34 @@ test('Companion download falls back to the release list during a GitHub outage',
   const response = await worker.fetch(new Request('https://clikka.org/download/companion', { method: 'HEAD' }), {});
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), 'https://github.com/Baralabite/uberclicker/releases?q=companion-build');
+});
+
+test('globe precedes pricing, omits action links and accepts a single regional pulse', async () => {
+  const { readActivity } = await import('./dist/globe.mjs');
+  const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<section class="globe wrap"[\s\S]*?<\/section>\s*<section id="cloud" class="pricing-section/);
+  assert.doesNotMatch(html, /Pause animation|How we protect privacy|globe-actions/);
+  assert.equal(readActivity({ active: [] }).description, 'No recent activity to show yet.');
+  const first = readActivity({ ping: 'OC' });
+  assert.deepEqual(first.active, ['OC']);
+  assert.equal(first.ping, 'OC');
+  assert.deepEqual(readActivity({ ping: 'OC' }, first.active), first);
+  assert.deepEqual(readActivity({ ping: 'EU' }, first.active).active, ['OC', 'EU']);
+  assert.equal(readActivity({ active: ['EU'], pings: ['EU'] }).ping, undefined);
+  assert.throws(() => readActivity({ ping: 'Sydney' }));
+  assert.throws(() => readActivity({ active: ['Sydney'] }));
+  assert.throws(() => readActivity(null));
+});
+
+test('live area markers replace continent placeholders and merge nearby activity', async () => {
+  const { readActivity } = await import('./dist/globe.mjs');
+  const first = readActivity({ ping: 'OC', area: 'OC:44:218' }, ['OC']);
+  assert.deepEqual(first.active, ['OC:44:218']);
+  const second = readActivity({ ping: 'OC', area: 'OC:41:208' }, first.active);
+  assert.deepEqual(second.active, ['OC:44:218', 'OC:41:208']);
+  assert.equal(second.description, 'Active regions: Oceania.');
+  const snapshot = readActivity({ active: ['OC','EU'], areas: [...second.active, first.ping] });
+  assert.deepEqual(snapshot.active, ['EU', ...second.active]);
+  assert.throws(() => readActivity({ ping: 'AS', area: 'OC:44:218' }));
+  assert.throws(() => readActivity({ ping: 'OC', area: 'OC:-33.861:151.206' }));
 });

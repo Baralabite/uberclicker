@@ -61,17 +61,56 @@ if(surface==='receiver'||surface==='desktop'){
  const channelViews=new Map();
  const channelView=id=>{if(!channelViews.has(id)){const next=structuredClone(view);next.status.room=id;next.status.connected=false;channelViews.set(id,next);}return channelViews.get(id);};
  if(params.has('live')){const c=channelView(room);c.settings.enabled=true;c.status.connected=true;c.status.armed=true;c.status.received=1;c.status.lastCue={button:'next',receivedAt:Date.now(),transmitterId:'aabbccddeeff',transmitterName:'Stage clicker'};c.status.lastEvent='Page Down to focused application';}
+ const stageRemote = {transmitterId:"aabbccddeeff",transmitterName:"Stage clicker"};
+ const nearby = [
+   {...stageRemote,addresses:["192.0.2.10"],port:9000},
+   {transmitterId:"2".repeat(32),transmitterName:"Phone clicker",addresses:["192.0.2.11"],port:9000},
+ ];
+ const lanChannels = new Map();
+ function createLanChannel(name,remotes=[]) {
+   const room = "lan-" + crypto.randomUUID().replaceAll("-","");
+   lanChannels.set(room,{room,name,remotes});
+   const channel = channelView(room);
+   channel.status.relayRttMs = null;
+   channel.status.lanConnected = [];
+   return room;
+ }
+ if (!params.has("empty")) createLanChannel("Main stage",[stageRemote]);
  mockIPC(async(cmd,args)=>{switch(cmd){
+ case 'lan_discover':return structuredClone(nearby);
+ case 'lan_channels':return structuredClone([...lanChannels.values()].map(channel=>{
+   const {settings,status}=channelView(channel.room);
+   return {...channel,enabled:settings.enabled,connected:settings.enabled?status.lanConnected:[]};
+ }));
+ case 'lan_create':return createLanChannel(args.name);
+ case 'lan_update':
+   if (channelView(args.room).settings.enabled) throw Error("Disable output before changing LAN remotes");
+   lanChannels.set(args.room,structuredClone(args));
+   return;
+ case 'lan_delete':
+   if (!args.stopOutput && channelView(args.room).settings.enabled) throw Error("Disable output before removing a LAN channel");
+   lanChannels.delete(args.room);
+   channelViews.delete(args.room);
+   return;
+ case 'channel_enable':{
+   const c=channelView(args.room), lan=lanChannels.get(args.room);
+   if(lan && args.enabled && !lan.remotes.length) throw Error("Add at least one LAN remote before enabling output");
+   if(lan) c.status.lanConnected=args.enabled?lan.remotes.map(r=>r.transmitterId):[];
+   c.settings.enabled=args.enabled;
+   c.status.armed=args.enabled;
+   c.status.connected=args.enabled;
+   return;
+ }
  case 'local_pending':return localEnabled;
  case 'local_reply':window.dispatchEvent(new CustomEvent('review:local-reply',{detail:args}));return;
  case 'local_status':return {enabled:localEnabled,log:localEnabled?integrationLog.map(({at,source,outcome,status},i)=>({at,source,outcome,status,operation:["send_cue","get_channel","send_cue"][i]})):[]};
  case 'local_enable':localEnabled=true;return {secret:'clikka_local_'+token};
  case 'local_disable':localEnabled=false;return;
- case 'channel_log': return ["Cloud","USB Serial"].map((method,index)=>({
+ case 'channel_log': return (lanChannels.has(args.room) ? ["LAN"] : ["Cloud","USB Serial"]).map((method,index)=>({
    number:2-index,receivedAt:Date.now()-index*48,button:"previous",transmitterName:"Stage clicker",transmitterId:"aabbccddeeff",method,
    idempotencyKey:"aabbccddeeff:00000002:0000000f",action:index?"Page Up to Keynote":"Duplicate · no output",result:index?"submitted":"duplicate"
  }));case 'export_channel_log':return "Downloads/Clikka-demo."+args.format;
- case 'serial_ports':return params.has('empty')?[]:[{label:"T-Beam Supreme",path:"/dev/cu.usbmodem-1",usbVendorId:0x303a,usbProductId:0x1001},{label:'CH340 USB serial',path:'/dev/cu.usbserial-1',usbVendorId:0x1a86,usbProductId:0x7523},{label:'CH340 USB serial',path:'/dev/cu.usbserial-2',usbVendorId:0x1a86,usbProductId:0x7523}];case 'account_request': { const response=await window.fetch(args.path,args.body===null?{}:{body:JSON.stringify(args.body)}); const result=await response.json();if(!response.ok)throw result.message||result.error;return result; } case 'account_open_external':document.body.dataset.externalUrl=args.url;return;case 'view':return structuredClone(view);case 'channel_view':return structuredClone(channelView(args.room));case 'channel_activity':return Object.fromEntries(Array.from(channelViews,([id,c])=>[id,{enabled:c.settings.enabled,status:structuredClone(c.status)}]));case 'channel_save':channelView(args.room).settings=args.settings;return;case 'channel_enable':{const c=channelView(args.room);c.settings.enabled=args.enabled;c.status.armed=args.enabled;c.status.connected=args.enabled;return;}case 'pause_channels':for(const c of channelViews.values()){c.settings.enabled=false;c.status.armed=false;c.status.connected=false;}return;case 'output_applications':return {supported:true,applications:[{id:'com.apple.iWork.Keynote',name:'Keynote'},{id:'com.renewedvision.ProPresenter',name:'ProPresenter'}]};case 'autostart_enabled':return startsOnBoot;case 'arm':view.status.armed=args.armed;return;case 'save_settings':view.settings=args.settings;return;case 'set_output_on_startup':view.settings.outputOnStartup=args.enabled;return;case 'set_start_on_boot':startsOnBoot=args.enabled;return startsOnBoot;case 'disconnect':view.status.connected=false;view.status.armed=false;return;case 'reconnect':case 'import_room':view.status.connected=true;view.status.room=room;return;case 'pairing':return JSON.stringify({v:1,room,token});default:throw Error('Review only: '+cmd)}},{shouldMockEvents:true});
+ case 'serial_ports':return params.has('empty')?[]:[{label:"T-Beam Supreme",path:"/dev/cu.usbmodem-1",usbVendorId:0x303a,usbProductId:0x1001},{label:'CH340 USB serial',path:'/dev/cu.usbserial-1',usbVendorId:0x1a86,usbProductId:0x7523},{label:'CH340 USB serial',path:'/dev/cu.usbserial-2',usbVendorId:0x1a86,usbProductId:0x7523}];case 'account_request': { const response=await window.fetch(args.path,args.body===null?{}:{body:JSON.stringify(args.body)}); const result=await response.json();if(!response.ok)throw result.message||result.error;return result; } case 'account_open_external':document.body.dataset.externalUrl=args.url;return;case 'view':return structuredClone(view);case 'channel_view':return structuredClone(channelView(args.room));case 'channel_activity':return Object.fromEntries(Array.from(channelViews,([id,c])=>[id,{enabled:c.settings.enabled,status:structuredClone(c.status)}]));case 'channel_save':channelView(args.room).settings=args.settings;return;case 'pause_channels':for(const c of channelViews.values()){c.settings.enabled=false;c.status.armed=false;c.status.connected=false;}return;case 'output_applications':return {supported:true,applications:[{id:'com.apple.iWork.Keynote',name:'Keynote'},{id:'com.renewedvision.ProPresenter',name:'ProPresenter'}]};case 'autostart_enabled':return startsOnBoot;case 'arm':view.status.armed=args.armed;return;case 'save_settings':view.settings=args.settings;return;case 'set_output_on_startup':view.settings.outputOnStartup=args.enabled;return;case 'set_start_on_boot':startsOnBoot=args.enabled;return startsOnBoot;case 'disconnect':view.status.connected=false;view.status.armed=false;return;case 'reconnect':case 'import_room':view.status.connected=true;view.status.room=room;return;case 'pairing':return JSON.stringify({v:1,room,token});default:throw Error('Review only: '+cmd)}},{shouldMockEvents:true});
 }
 await import('/src/main.ts');
 </script></body></html>

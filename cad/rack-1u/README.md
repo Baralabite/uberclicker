@@ -95,13 +95,14 @@ Each extra seam adds flexibility. Test the assembled structure before loading.
 
 | Part | Quantity | Print size in mm |
 | --- | ---: | --- |
-| [M5 charging tray](exports/tray-m5.stl) | One per M5 | 66.2 × 106 × 34.6 |
-| [Desktop cable kit](../exports/cable-kit.stl) | One per M5 | Key and five spacers |
+| [M5 charging tray](exports/tray-m5.stl) | One per M5 | 66.2 × 106 × 39.5 |
+| [M5 rack key](exports/m5-key.stl) | One per M5 | Short retaining key |
+| [Desktop cable kit](../exports/cable-kit.stl) | One per M5 | Five shared spacers |
 | [T-Beam tray](exports/tray-tbeam.stl) | One per enclosed T-Beam | 66.2 × 121 × 8 |
 | [T-Beam clip](exports/case-clip.stl) | One per T-Beam tray | 52.3 × 41.7 × 5.2 |
 
 Print all parts in their exported orientation. Keep the holes and slide paths
-clear. Inspect the 22 mm rear bridge, 16.4 mm M5 plug well roof and short
+clear. Inspect the 23.5 mm rear bridge, 16.4 mm M5 plug well roof and short
 lips of the pocket. Use a material that tolerates flexing for the clips and
 trays. The default running clearance is 0.3 mm. Start with one middle frame
 and tray if you want to tune `slide_gap` or `snap` before a long print.
@@ -150,12 +151,14 @@ and tray if you want to tune `slide_gap` or `snap` before a long print.
 
 ![M5 partly withdrawn with the USB plug and tray still seated](previews/m5-pull.png)
 
-Two low guides support the M5 and feed its foot into the same 17 mm tapered
-pocket as the [desktop dock](../../docs/charging-dock.md). The USB tip projects
-5 mm, giving the pocket 12 mm of travel to guide the case before contact.
+Two low guides support the M5 and feed its foot into the same 24 mm tapered
+pocket as the [desktop dock](../../docs/charging-dock.md). Its shared body profile
+uses depths of 21.5, 25.4 and 26.3 mm at 0, 10.5 and 21.9 mm from the USB end.
+The USB tip projects 5 mm, giving the pocket 19 mm of travel to guide the case
+before contact.
 The body projects 25 mm beyond the front, plus the antenna and knob. Check
 door clearance. The width is still a provisional 52.2 mm and the port centre
-is 7.8 mm above the full-depth back.
+is 10.9 mm above the full-depth back.
 
 1. Try the radio without a cable. Check for button, belt clip or screen
    interference. The case should slide freely up to the end stop.
@@ -167,7 +170,7 @@ is 7.8 mm above the full-depth back.
    to the nearest 0.5 mm. A 16 mm body takes the 8 mm spacer. See the
    [cable fit limits](../../docs/charging-dock.md#fit-a-cable-without-screws)
    for compatible boots, shoulder shapes and centring smaller plugs.
-4. Push the fork down through the top slot, prongs first, until it seats
+4. Push the shorter rack fork down through the top slot, prongs first, until it seats
    around the cable behind the spacers. Check that the plug stays centred
    under light pressure. The fork must clear the adjacent rack unit.
 5. Slide the empty dock into the frame until both catches engage. Give the

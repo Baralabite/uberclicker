@@ -4,7 +4,7 @@ Implemented in the experimental M5 firmware, compile/host checked. BLE HID/MIDI
 and Wi-Fi device behavior require physical acceptance before stable release.
 Configure each profile’s **Previous button click** and **Next button click** action
 lists. Each event can contain up to eight actions: LoRa TX, keyboard, USB to Companion, BLE MIDI,
-OSC, UDP, TCP or Cloud TX. Add the same network type multiple
+OSC, UDP, TCP, LAN channel or Cloud TX. Add the same network type multiple
 times for independent destinations. Enable, duplicate or remove actions
 in the app. RX runs these lists for all paired transmitters on its radio preset. Its buttons browse signal strength.
 LoRa TX broadcasts only from a transmitter with a [group key](user-guide.md#pair-a-lora-group). Remove or disable it for local-only clicks.
@@ -28,7 +28,7 @@ Long Range can occupy the radio for more than 200 ms, during which other
 outputs remain available. No cue is retried after a reconnect. Pause and
 profile changes cancel outstanding work on all routes.
 
-Each network action owns its host and port; there are at most 4 profiles. Total
+OSC, UDP and TCP actions each own their host and port; there are at most 4 profiles. Total
 settings and secrets must also fit the existing 8192-byte storage/message limit. Device names are 1..24 UTF-8 bytes, hostname/IPv4
 at most 63 ASCII letters/digits/dots/hyphens, and port 1..65535. IPv6 literals and
 URL schemes are not accepted. The config service validates complete settings;
@@ -39,6 +39,10 @@ codecs enforce wire payload bounds again at submission.
 Choose **Send using → USB to Companion** on a supported keyboard action. This sends one serial cue carrying the original TX identity and press key. Enabling it disables direct keyboard output for that button. T-Beam Supreme uses USB HID for direct keyboard actions. The M5 uses BLE for direct keyboard actions and its CH340 for serial.
 
 See [channel input, deduplication and log exports](redundant-clicks.md) for setup.
+
+## LAN channel
+
+Add **LAN channel** to the M5 transmitter’s Previous and Next actions and configure Wi-Fi. The device advertises its name and stable ID over Bonjour/mDNS and sends cues to connected local Companion listeners. This action uses the LAN protocol without a manually configured destination or cloud credentials. See [LAN Channels](lan.md).
 
 ## Cloud TX
 

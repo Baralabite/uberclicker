@@ -1,6 +1,7 @@
 import { deviceIdentity, validTransmitterId, validTransmitterName, type DeviceIdentity } from "../../contracts/device-identity";
 import { redeemClickerInvite } from "./clicker-invites";
 import { DurableObject } from "cloudflare:workers";
+import { senderRegion, reportActivity, validRegion } from "./activity";
 import type { Env } from "./index";
 import { hash, hex, json } from "./accounts";
 import { cueProtocolHeaders, validIdempotencyKey } from "./cue-protocol";
@@ -172,7 +173,8 @@ export class CloudClicker extends DurableObject<Env> {
       try { previous.close(1000, "Clicker reconnected"); } catch {}
     }
     const pair = new WebSocketPair(), ws = pair[1];
-    this.ctx.acceptWebSocket(ws);
+    const region = senderRegion(request);
+    this.ctx.acceptWebSocket(ws, region ? [region] : []);
     const member: Member = { session: hex(16), seq: 0, window: Date.now(), count: 0, pending: [], lastSeen: Date.now(), persistedAt: Date.now(),
       identity: { transmitterId: clicker.transmitter_id || id, transmitterName: clicker.name } };
     ws.serializeAttachment(member);
@@ -302,6 +304,10 @@ export class CloudClicker extends DurableObject<Env> {
       if (member.pending.includes(id)) {
         member.pending = member.pending.filter(value => value !== id); ws.serializeAttachment(member);
         this.send(ws, { type: "result", id, status });
+        if (status === "submitted") {
+          const region = this.ctx.getTags(ws).find(validRegion);
+          reportActivity(this.ctx, this.env, region);
+        }
       }
     }
   }

@@ -3,7 +3,7 @@ use <../tbeam-supreme.scad>
 // Clikka 19-inch 1U radio shelf. MIT. Millimetres.
 // +Y into the rack. Printed parts sit on Z=0. Assembly origin at front centre.
 /* [View] */
-part = "assembly"; // [assembly,kobra-plate,half-left,half-right,frame-left,frame,frame-right,tray-m5,tray-tbeam,trays,detail,m5-detail,keys,mounts,wedges,case-clip,ear-test,rail-detail,joint-detail]
+part = "assembly"; // [assembly,kobra-plate,half-left,half-right,frame-left,frame,frame-right,tray-m5,tray-tbeam,trays,detail,m5-detail,m5-key,keys,mounts,wedges,case-clip,ear-test,rail-detail,joint-detail]
 split = "halves"; // [halves,bays]
 layout = "MTMTMT"; // M = M5, T = enclosed T-Beam, - = empty.
 show_devices = true;
@@ -14,7 +14,7 @@ pull_out = 0; // [0:1:6] Pull the M5 alone or the entire T-Beam tray.
 case_gap = 0.5; // At each locating face.
 m5_width = 52.2; // Verify with zeroed calipers.
 m5_length = 82; // Body only. Antenna and knob face forward.
-m5_port = 7.8; // Height above the rear face with screen up.
+m5_port = 10.9; // Height above the rear face with screen up.
 m5_grip = 25; // Body exposed in front of the rack, excluding antenna.
 m5_gap = 0.35; // Per side in the tapered dock.
 tbeam_width = 46.6;
@@ -85,7 +85,7 @@ assert(m5_stop>=56.5 && m5_stop+34<=tray_l && m5_grip>=16,
        "Keep the receiver behind the flex tabs and the radio within reach");
 assert(m5_gap>=0.2 && m5_gap<=0.65);
 assert(m5_axis-lead_d/2>11 && m5_axis+lead_d/2<H-11);
-assert(m5_axis+22 < H && deck+m5_bed+27 < H);
+assert(deck+m5_bed+m5_dock_height(m5_port) < H, "M5 receiver and key must fit in 1U");
 assert(beam>=18 && tail_y+plug_extension<=D);
 assert(lead_d>0 && lead_d<=5);
 assert(usb_z+5 < H);
@@ -138,7 +138,7 @@ module frame(end=0, joint=undef) {
         // Offset the crown toward the T-Beam's jack. Maintain a straight
         // 16 x 10 mm corridor through the beam, including above the plug.
         translate([0,D+e,0]) rotate([90,0,0]) linear_extrude(beam+2*e)
-            polygon([[-20,9],[18,9],[18,25],[8,H-9],[-13.5,H-9],[-20,27]]);
+            polygon([[-20,9],[18,9],[18,25],[8,H-9],[-15.5,H-9],[-20,27]]);
     }
 }
 
@@ -168,14 +168,15 @@ module m5_cradle() {
     // The low guides centre the radio before its foot reaches the pocket.
     // Flare both the width and the floor at the mouth. Keep the spring slots free.
     inner = m5_width/2+m5_gap+0.15;
+    guide_end = m5_stop-m5_pocket_depth()+1;
     for(side=[-1,1]) scale([side,1,1]) difference() {
         hull() {
-            box(17,27,0,m5_stop-16,plate-e,m5_bed-3);
-            box(17,29.3,0,m5_stop-16,m5_bed,m5_bed+5);
+            box(17,27,0,guide_end,plate-e,m5_bed-3);
+            box(17,29.3,0,guide_end,m5_bed,m5_bed+5);
         }
         hull() {
             box(12,inner+1.5,-e,0,m5_bed-2,m5_bed+6);
-            box(12,inner,6,m5_stop-15,m5_bed,m5_bed+6);
+            box(12,inner,6,guide_end+1,m5_bed,m5_bed+6);
         }
     }
     translate([0,m5_stop,m5_bed])
@@ -424,6 +425,7 @@ else if(part=="frame") frame();
 else if(part=="frame-left") frame(-1);
 else if(part=="frame-right") frame(1);
 else if(part=="tray-m5") tray(false);
+else if(part=="m5-key") m5_key();
 else if(part=="tray-tbeam") tray(true);
 else if(part=="trays") for(i=[0:1]) translate([i*pitch,0,0]) loaded(i==1);
 else if(part=="detail") {

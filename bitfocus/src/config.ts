@@ -2,11 +2,12 @@ import type { SomeCompanionConfigField } from "@companion-module/base";
 import type { Channel, Listener } from "./cloud.js";
 import type { NetworkConfig } from "./network.js";
 
-export type Config = (NetworkConfig | { source: "cloud" }) & {
+export type Config = (NetworkConfig | { source: "cloud" } | { source: "lan" }) & {
   email: string;
   sendCode: boolean;
   channel: string;
   forget: boolean;
+  lanRemotes?: string[];
 };
 
 export interface Secrets {
@@ -14,9 +15,10 @@ export interface Secrets {
   listener?: Listener;
 }
 
-export function fields(channels: Channel[]): SomeCompanionConfigField[] {
+export function fields(channels: Channel[], lanRemotes: { id: string; label: string }[] = []): SomeCompanionConfigField[] {
   const cloud = "$(options:source) == 'cloud'";
-  const network = "$(options:source) != 'cloud'";
+  const network = "$(options:source) != 'cloud' && $(options:source) != 'lan'";
+  const lan = "$(options:source) == 'lan'";
   const raw = "$(options:source) == 'udp' || $(options:source) == 'tcp'";
   const osc = "$(options:source) == 'osc'";
   return [
@@ -24,6 +26,7 @@ export function fields(channels: Channel[]): SomeCompanionConfigField[] {
       id: "source", type: "dropdown", label: "Cue input", width: 12, default: "cloud",
       choices: [
         { id: "cloud", label: "Clikka Cloud" },
+        { id: "lan", label: "Clikka LAN channel (free)" },
         { id: "companion", label: "Clikka remote / Companion (identified OSC)" },
         { id: "osc", label: "OSC over UDP" },
         { id: "udp", label: "Raw UDP" },
@@ -43,6 +46,12 @@ export function fields(channels: Channel[]): SomeCompanionConfigField[] {
       }))],
     },
     { id: "forget", type: "checkbox", label: "Forget saved channel on save", width: 12, default: false, isVisibleExpression: cloud },
+    { id: "lanRemotes", type: "multidropdown", label: "Discovered LAN remotes", width: 12, default: [],
+      choices: lanRemotes, maxSelection: 32, isVisibleExpression: lan,
+    },
+    { id: "lanHint", type: "static-text", label: "LAN discovery", width: 12,
+      value: "Enable LAN mode on your remotes, then save and reopen this connection to refresh the list. Choose the devices you want to use and save again.",
+      isVisibleExpression: lan },
     { id: "port", type: "number", label: "Listen port", width: 4, min: 1, max: 65535, default: 8000, isVisibleExpression: network },
     { id: "sender", type: "textinput", label: "Only accept this sender IPv4 (optional)", width: 8, default: "", isVisibleExpression: network },
     {

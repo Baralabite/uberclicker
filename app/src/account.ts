@@ -1,14 +1,12 @@
+import { bindChannelTitle, channelTable, escape, openChannelDialog, seen, updateChannelActivity, type ChannelActivity } from "./channel-ui";
 import { localControls } from "./local-control";
-import { mountChannelOutput, openStartupSettings } from "./receiver";
+import { openStartupSettings } from "./receiver";
 import { capabilities } from "./capabilities";
-import "./account.css";
 import { desktop, nativeInvoke } from "./native";
 
 type LinkedClicker = { id: string; transmitterId?: string; name: string; channels: string[]; paused?: boolean; last_seen?: number; reusable_pairing?: number; batteryPercent?: number | null };
 type Account = { devices?: LinkedClicker[]; user: { name: string; email: string }; pro: boolean; billing: { channelLimit: number; hasCustomer: boolean; status: string; until: number; trialUsed: boolean; trialUntil?: number }; rooms: { id: string; name: string; created_at: number; revoked: number; pro_until: number }[] };
 type Config = { email: boolean; billing: boolean };
-type ChannelActivity = { enabled: boolean; status: { connected: boolean; received: number; relayRttMs: number | null; lastCue: { button: string; receivedAt: number; transmitterId?: string; transmitterName?: string } | null } };
-const escape = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 function batteryIndicator(percent?: number | null): string {
   if (typeof percent !== "number" || !Number.isInteger(percent) || percent < 0 || percent > 100) return "";
   const label = `Last reported battery: ${percent}%`;
@@ -162,7 +160,7 @@ export function mountAccount(root: HTMLDivElement) {
       root.querySelector<HTMLButtonElement>("#close-create-channel")!.onclick = () => root.querySelector<HTMLDialogElement>("#channel-create-dialog")!.close();
       for (const row of root.querySelectorAll<HTMLTableRowElement>("[data-channel]:not(.channel-inactive)")) {
         const channel = current.rooms.find(c => c.id === row.dataset.channel)!;
-        const saveRowName = bindChannelTitle(row, channel);
+        const saveRowName = bindChannelTitle(row, renameChannel(channel));
         row.onclick = async () => {
           if (await saveRowName()) openChannel(row, channel);
         };
@@ -224,107 +222,20 @@ export function mountAccount(root: HTMLDivElement) {
       });
     }
   }
-  function channelTitle(name: string, inDialog: boolean) {
-    return `<div class="channel-title">
-      ${inDialog ? `<h2 id="channel-dialog-title">${escape(name)}</h2>` : `<button type="button" class="channel-name">${escape(name)}</button>`}
-      <button type="button" class="rename-channel" aria-label="Rename ${escape(name)}" title="Rename channel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z"/></svg>
-      </button>
-      <span class="rename-error" role="alert"></span>
-    </div>`;
-  }
-  function bindChannelTitle(row: HTMLTableRowElement, channel: Account["rooms"][number], dialog?: HTMLDialogElement) {
-    const title = (dialog ?? row).querySelector<HTMLElement>(".channel-title")!;
-    const pencil = title.querySelector<HTMLButtonElement>(".rename-channel")!;
-    const errorText = title.querySelector<HTMLElement>(".rename-error")!;
-    const field = document.createElement("input");
-    field.setAttribute("aria-label", "Channel name");
-    field.maxLength = 80;
-    let pending: Promise<boolean> | undefined;
-
-    function finish() {
-      const focused = document.activeElement === field;
-      field.onblur = null;
-      field.remove();
-      errorText.textContent = "";
-      if (focused) pencil.focus();
-    }
-    async function saveName(): Promise<boolean> {
-      if (pending) return pending;
-      if (!field.isConnected) return true;
-      const name = field.value.trim();
-      if (!name) {
-        errorText.textContent = "Enter a channel name.";
-        return false;
+  function renameChannel(channel: Account["rooms"][number]) {
+    return async (name: string) => {
+      await api(`/api/rooms/${channel.id}/rename`, { name });
+      channel.name = name;
+      for (const clickerRow of root.querySelectorAll<HTMLTableRowElement>("[data-clicker]")) {
+        const device = current!.devices!.find(d => d.id === clickerRow.dataset.clicker)!;
+        clickerRow.cells[1].textContent = device.channels.map(id => current!.rooms.find(r => r.id === id)?.name ?? "Unknown channel").join(", ") || "None";
       }
-      if (name === channel.name) { finish(); return true; }
-      field.readOnly = true;
-      pending = api(`/api/rooms/${channel.id}/rename`, { name }).then(() => {
-        channel.name = name;
-        for (const target of dialog ? [row, dialog] : [row]) {
-          target.querySelector<HTMLElement>(".channel-name, #channel-dialog-title")!.textContent = name;
-          target.querySelector(".rename-channel")!.setAttribute("aria-label", `Rename ${name}`);
-        }
-        for (const clickerRow of root.querySelectorAll<HTMLTableRowElement>("[data-clicker]")) {
-          const device = current!.devices!.find(d => d.id === clickerRow.dataset.clicker)!;
-          clickerRow.cells[1].textContent = device.channels.map(id => current!.rooms.find(r => r.id === id)?.name ?? "Unknown channel").join(", ") || "None";
-        }
-        finish();
-        return true;
-      }).catch(error => {
-        errorText.textContent = error instanceof Error ? error.message : String(error);
-        return false;
-      }).finally(() => { field.readOnly = false; pending = undefined; });
-      return pending;
-    }
-    field.onclick = e => e.stopPropagation();
-    field.oninput = () => { errorText.textContent = ""; };
-    field.onkeydown = e => {
-      if (e.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
-      e.preventDefault();
-      if (pending) return;
-      if (e.key === "Escape") finish();
-      else void saveName();
     };
-    pencil.onclick = event => {
-      event.stopPropagation();
-      field.value = channel.name;
-      field.onblur = () => void saveName();
-      errorText.before(field);
-      field.focus();
-      field.select();
-    };
-    return saveName;
   }
   function openChannel(row: HTMLTableRowElement, channel: Account["rooms"][number]) {
     const dialog = root.querySelector<HTMLDialogElement>("#channel-dialog")!;
-    dialog.innerHTML = `<div class="section-heading">${channelTitle(channel.name, true)}<button type="button" class="text" id="close-channel" autofocus>Close</button></div>
-      <div class="channel-dialog-content">
-        <p class="account-message" role="status" aria-live="polite"></p>
-        ${desktop ? '<div id="channel-output" class="cloud-receiver"></div>' : '<p class="hint">Open this channel in Clikka Companion to configure cue outputs on your computer.</p>'}
-        <div id="channel-settings" class="clicker-dialog-actions"><button type="button" class="text" id="revoke-channel">Revoke</button></div>
-      </div>`;
-    const saveName = bindChannelTitle(row, channel, dialog);
-    dialog.classList.toggle("channel-output-dialog", desktop);
-    dialog.showModal();
     disposeOutput?.();
-    const output = desktop ? mountChannelOutput(dialog.querySelector<HTMLDivElement>("#channel-output")!, channel.id) : undefined;
-    disposeOutput = output?.dispose;
-    dialog.onclose = () => { disposeOutput?.(); disposeOutput = undefined; };
-    const close = dialog.querySelector<HTMLButtonElement>("#close-channel")!;
-    async function closeChannel() {
-      if (close.disabled) return;
-      close.disabled = true;
-      try {
-        if (output && !(await output.saveIfDirty())) return;
-        if (!(await saveName())) return;
-        dialog.close();
-      } catch (error) {
-        message(error instanceof Error ? error.message : String(error));
-      } finally { close.disabled = false; }
-    }
-    close.onclick = () => void closeChannel();
-    dialog.oncancel = e => { e.preventDefault(); void closeChannel(); };
+    disposeOutput = openChannelDialog(dialog, row, channel.id, renameChannel(channel));
     root.querySelector<HTMLButtonElement>("#revoke-channel")!.onclick = () => {
       if (!confirm("Revoke this channel? Connected devices will disconnect immediately. This cannot be undone.")) return;
       void run(async () => { await api(`/api/rooms/${channel.id}/revoke`, {}); if (desktop) await nativeInvoke("channel_enable", { room: channel.id, enabled: false }); dialog.close(); await refresh(); message("Channel revoked."); });
@@ -390,11 +301,6 @@ export function mountAccount(root: HTMLDivElement) {
     if (desktop && signinEmail) return `<div class="signin-code"><h1>Check your email</h1><p>Enter the six-digit code sent to ${escape(signinEmail)}. It expires in 10 minutes.</p><form id="auth-form" class="login-panel"><label for="signin-code" class="sr-only">Sign-in code</label><input id="signin-code" name="otp" placeholder="Six-digit code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button type="submit" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form><div class="signin-actions"><button type="button" id="signin-resend">Resend code</button><button type="button" id="signin-change-email">Change email</button></div></div>`;
     return `<form id="auth-form" class="login-panel"><label for="signin-email" class="sr-only">Email address</label><input id="signin-email" name="email" type="email" placeholder="Email address" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required><button type="submit" aria-label="${desktop ? "Email me a sign-in code" : "Email me a sign-in link"}" ${config.email ? "" : "disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>`;
   }
-  function seen(at?: number) {
-    if (!at) return "Not yet";
-    const minutes = Math.max(0, Math.floor((Date.now() - at) / 60000));
-    return minutes < 1 ? "Just now" : minutes < 60 ? `${minutes}m ago` : minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : new Date(at).toLocaleDateString();
-  }
   let activityPending = false;
   async function refreshChannelActivity() {
     if (!desktop || !current || activityPending || root.hidden) return;
@@ -405,23 +311,7 @@ export function mountAccount(root: HTMLDivElement) {
       if (current !== account) return;
       for (const row of root.querySelectorAll<HTMLTableRowElement>("[data-channel]")) {
         const state = activity[row.dataset.channel!];
-        const total = row.querySelector<HTMLElement>(".total-cues")!;
-        const button = row.querySelector<HTMLButtonElement>(".channel-output-toggle");
-        const live = !!state?.enabled;
-        total.textContent = (state?.status.received ?? 0).toLocaleString();
-        const latency = row.querySelector<HTMLElement>(".channel-latency")!;
-        const roundTrip = state?.status.connected ? state.status.relayRttMs : null;
-        latency.textContent = roundTrip == null ? "—" : `${roundTrip} ms`;
-        if (button) {
-          button.textContent = live ? "Disable" : "Enable";
-          button.setAttribute("aria-pressed", String(live));
-          const name = row.querySelector(".channel-name")!.textContent;
-          button.setAttribute("aria-label", `${live ? "Disable" : "Enable"} output for ${name}`);
-          if (!running) button.disabled = false;
-        }
-        const cell = row.querySelector<HTMLElement>(".last-cue")!;
-        const cue = state?.status.lastCue;
-        cell.innerHTML = cue ? `${cue.button === "previous" ? "Previous" : "Next"} <small><time datetime="${new Date(cue.receivedAt).toISOString()}" title="${escape(new Date(cue.receivedAt).toLocaleString())}">${escape(seen(cue.receivedAt))}</time></small>${cue.transmitterId ? `<small>${escape(cue.transmitterName || "Unknown name")} (${escape(cue.transmitterId)})</small>` : ""}` : "Not yet";
+        updateChannelActivity(row, state, running);
       }
     } catch { /* Keep the last known activity if the native listener is unavailable. */ }
     finally { activityPending = false; }
@@ -440,17 +330,17 @@ export function mountAccount(root: HTMLDivElement) {
       : "<strong>Your 30-day trial has ended.</strong><br>Purchase channels to continue cloud control.";
     return `<section class="clickers-section" aria-labelledby="clickers-title"><div class="section-heading"><h1 id="clickers-title">Cue Remote</h1><button type="button" id="add-clicker" aria-expanded="false" aria-controls="clicker-pairing">Pair</button></div>
     <table class="clickers-table"><caption class="sr-only">Cue Remote devices linked to your account</caption><thead><tr><th scope="col">Clicker</th><th scope="col">Channels</th><th scope="col" aria-sort="descending">Last seen</th><th scope="col">Cues</th></tr></thead><tbody>${devices.length ? devices.map(d => `<tr data-clicker="${d.id}"><th scope="row"><div class="clicker-name-row"><button type="button" class="clicker-name">${escape(d.name)}</button>${batteryIndicator(d.batteryPercent)}</div><small class="remote-device-id">${escape(d.transmitterId || d.id)}</small></th><td>${d.channels.map(id => escape(a.rooms.find(r => r.id === id)?.name ?? "Unknown channel")).join(", ") || "None"}</td><td>${d.last_seen ? `<time datetime="${new Date(d.last_seen).toISOString()}" title="${escape(new Date(d.last_seen).toLocaleString())}">${escape(seen(d.last_seen))}</time>` : "Not yet"}</td><td><button type="button" class="secondary clicker-pause-toggle"></button></td></tr>`).join("") : '<tr><td colspan="4">No clickers linked. Choose Pair to link your first clicker.</td></tr>'}</tbody></table>
-    <div id="clicker-pairing" hidden><h3>Pair a clicker</h3><p>Enter the pairing code displayed on your M5, phone or computer remote.</p><ul class="pairing-help"><li><strong>M5:</strong> connect to Wi-Fi and enable Cloud actions. The code appears on its screen.</li><li><strong>Phone or computer:</strong> open Cue and tap the pairing code.</li></ul><form id="link-clicker"><label>Pairing code<input name="code" placeholder="ABCD EFGH" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="12" aria-describedby="pairing-hint" required></label><p id="pairing-hint" class="hint">Hardware codes expire after 10 minutes. App pairing IDs can be reused until rolled. Tap the linked clicker to choose its channels.</p><div class="pairing-actions"><button type="submit">Pair clicker</button><button type="button" class="secondary" id="cancel-link">Cancel</button></div></form></div></section>
-    <dialog id="clicker-dialog" aria-labelledby="clicker-dialog-title"></dialog>
+    <div id="clicker-pairing" class="clicker-pairing" hidden><h3>Pair a clicker</h3><p>Enter the pairing code displayed on your M5, phone or computer remote.</p><ul class="pairing-help"><li><strong>M5:</strong> connect to Wi-Fi and enable Cloud actions. The code appears on its screen.</li><li><strong>Phone or computer:</strong> open Cue and tap the pairing code.</li></ul><form id="link-clicker"><label>Pairing code<input name="code" placeholder="ABCD EFGH" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="12" aria-describedby="pairing-hint" required></label><p id="pairing-hint" class="hint">Hardware codes expire after 10 minutes. App pairing IDs can be reused until rolled. Tap the linked clicker to choose its channels.</p><div class="pairing-actions"><button type="submit">Pair clicker</button><button type="button" class="secondary" id="cancel-link">Cancel</button></div></form></div></section>
+    <dialog id="clicker-dialog" class="clicker-dialog" aria-labelledby="clicker-dialog-title"></dialog>
     <section class="channels-section" aria-labelledby="channels-title"><div class="section-heading"><h2 id="channels-title">Channels <span class="channel-quantity">(${channels.length} of ${limit})</span></h2><button type="button" id="add-channel">Add Channel</button></div>
     ${trialUntil ? `<div class="trial-notice"><p>${trialDescription}</p><button type="button" class="secondary" id="trial-plan" ${config.billing ? "" : "disabled"}>Buy Channels</button></div>` : ""}
     ${limit > 0 && channels.length > limit ? '<p class="hint">Your oldest channels stay active. Newer channels are paused until a slot opens.</p>' : ""}
-    ${channels.length ? `<table class="channels-table"><caption class="sr-only">Your Cloud Channels</caption><thead><tr><th scope="col">Channel</th><th scope="col">Total Cues</th><th scope="col">Last Cue</th><th scope="col" title="Relay round-trip time">Latency</th>${desktop ? '<th scope="col">Output</th>' : ""}</tr></thead><tbody>${channels.map(r => r.pro_until <= Date.now() ? `<tr data-channel="${r.id}" class="channel-inactive"><th scope="row">${escape(r.name)}</th><td class="total-cues">0</td><td class="last-cue">Not yet</td><td class="channel-latency">—</td>${desktop ? "<td>—</td>" : ""}</tr>` : `<tr data-channel="${r.id}"><th scope="row">${channelTitle(r.name, false)}</th><td class="total-cues">0</td><td class="last-cue">Not yet</td><td class="channel-latency">—</td>${desktop ? '<td><button type="button" class="secondary channel-output-toggle" aria-pressed="false" disabled>Enable</button></td>' : ""}</tr>`).join("")}</tbody></table>` : `<div class="channels-empty"><p>${limit ? "Create a channel to start receiving cues." : "Buy a channel to start receiving cues."}</p>${limit || trialUntil ? "" : `<button type="button" class="secondary" id="buy-channel" ${config.billing ? "" : "disabled"}>Buy a Channel</button>`}</div>`}
+    ${channels.length ? `${channelTable(channels.map(r => ({ id: r.id, name: r.name, inactive: r.pro_until <= Date.now() })), "Cloud")}` : `<div class="channels-empty"><p>${limit ? "Create a channel to start receiving cues." : "Buy a channel to start receiving cues."}</p>${limit || trialUntil ? "" : `<button type="button" class="secondary" id="buy-channel" ${config.billing ? "" : "disabled"}>Buy a Channel</button>`}</div>`}
     <dialog id="channel-create-dialog" class="account-dialog" aria-labelledby="channel-create-title"><div class="section-heading"><h2 id="channel-create-title">Add Channel</h2><button type="button" id="close-create-channel" class="text">Close</button></div><p role="status" class="account-message" aria-live="polite"></p>
     ${full ? `<p class="notice error">${trialActive ? "Your free trial includes one channel. Purchase channels to increase your allowance." : limit ? "You’ve reached your channel limit. Increase your channel quantity to add another channel." : "You don’t have any available channel slots. Choose a channel quantity to get started."}</p>` : `<form id="new-room"><label>Channel name<input name="room-name" placeholder="Main stage" maxlength="80" required autofocus></label><p class="hint">Uses one slot from your account’s channel allowance.</p><button type="submit">Create channel</button></form>`}
     <p class="hint">Paid channels cost $25 AUD per channel per year and renew automatically.${trialActive ? " Purchasing replaces your trial with your chosen channel quantity." : ""}</p>
     <button type="button" class="secondary" id="account-plan" ${config.billing ? "" : "disabled"}>Manage Channel Qty</button></dialog>
-    <dialog id="channel-dialog" class="account-dialog" aria-labelledby="channel-dialog-title"></dialog>
+    <dialog id="channel-dialog" class="account-dialog channel-dialog" aria-labelledby="channel-dialog-title"></dialog>
     <div id="room-codes" class="room-codes" ${channelCodes ? "" : "hidden"}><h3>Channel created</h3><p>Open the channel in Clikka Companion to configure and enable output.</p><details><summary>Manual clicker connection</summary><p>For clickers that cannot display a pairing code. Save this private code now; it is shown only once.</p><label>Clicker code<textarea id="tx-code" readonly rows="2" spellcheck="false">${escape(channelCodes?.tx ?? "")}</textarea></label><button type="button" data-copy="tx-code" class="secondary">Copy clicker code</button></details><button id="hide-codes" class="text">Done</button></div>
     </section>`;
   }
