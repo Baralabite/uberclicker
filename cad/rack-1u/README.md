@@ -30,7 +30,7 @@ from the ear front. The charging tray ends at 96 mm, with 2 mm before the
 allows 18 mm of plug beyond the case and a 12 mm straight boot. The boot
 extends **4.6 mm beyond the chassis**. Keep the lead straight through the boot
 and allow its bend radius and service slack behind it. The rear opening
-clears a 16 × 10 mm passage along the plug axis. The case opening itself
+clears a 16 × 10 mm passage centred 0.65 mm below the plug axis. The case opening itself
 is smaller, as described under [T-Beam tray](#t-beam-tray).
 
 The side ribs extend to 84 mm from the front. The chassis print layout has
@@ -188,13 +188,15 @@ out. Lift the fork to release the cable.
 
 ![M5 and T-Beam in their respective trays](previews/trays.png)
 
-The case measures 46.6 × 110.6 × 38.1 mm with the screw heads recessed.
+The snap-fit case measures 46.6 × 110.6 × 38.1 mm.
 The 3.7 mm seat brings the stack to **41.8 mm**. Verify the assembled
-height. The example 12 × 7 mm USB moulding enters the 15 × 9 mm opening
-by about 2.65 mm to reach the recessed jack.
+height. Use the [full-depth USB case](../exports/tbeam-full-depth-usb.3mf)
+for the example 12 × 7 mm USB moulding. It passes through a 12.9 × 7.9 mm
+opening to reach the jack 2.65 mm behind the case face. The standard case
+has a lip that stops the moulding 0.5 mm earlier.
 
 Seat the case screen up, SMA jack forward. Lower the printed clip over the
-case near the USB end, between the last button and rear lid screws. Spread its legs slightly, feed both feet through
+case near the USB end, between the last button and rear lid catches. Spread its legs slightly, feed both feet through
 the tray slots and let them spring inward under the ledges. Confirm the feet
 sit flush in the underside recesses and that the clip clears the screen,
 buttons and the next rack unit. Use the matching new tray and clip together.

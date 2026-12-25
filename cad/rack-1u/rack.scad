@@ -63,6 +63,9 @@ deck = 1.5;
 plate = 2.2;
 seat = deck+plate;
 usb_z = seat+tbeam_usb_height();
+// The existing rear passage stays centred 25.85 mm above the tray.
+// The measured socket sits 0.65 mm higher within this 10 mm passage.
+passage_z = seat+25.85;
 m5_bed = plate+8;
 m5_axis = deck+m5_bed+m5_port;
 ink = "#253848";
@@ -86,6 +89,7 @@ assert(m5_axis+22 < H && deck+m5_bed+27 < H);
 assert(beam>=18 && tail_y+plug_extension<=D);
 assert(lead_d>0 && lead_d<=5);
 assert(usb_z+5 < H);
+assert(abs(usb_z-passage_z) + max(7,boot_dia)/2 < 5);
 assert(n*pitch<450 && rack_w/2-hole_pitch/2>6 && H<44.45);
 
 module box(x1,x2,y1,y2,z1,z2) {
@@ -231,9 +235,10 @@ module tray(t=false, released=false) {
 // The M5 is a reference envelope with a simplified face and forward antenna.
 module radio(t) {
     if(t) translate([0,start,seat]) {
-        translate([0,57,23.9]) rotate([0,0,90]) {
-            color("#192731") base();
-            color("#36536a") lid();
+        translate([0,57,tbeam_base_height()]) rotate([0,0,90]) {
+            // The rack lead's moulding seats all the way against the jack.
+            color("#192731") base(through=true);
+            color("#36536a") lid(through=true);
             hardware();
             for(x=[0.72,9.02,24.65]) color(mint) translate([x,0,0]) key();
         }
@@ -370,7 +375,7 @@ module check_usb() {
             frame();
             translate([0,0,deck]) tray(true);
         }
-        box(usb_x-8,usb_x+8,tail_y,D+e,usb_z-5,usb_z+5);
+        box(usb_x-8,usb_x+8,tail_y,D+e,passage_z-5,passage_z+5);
     }
 }
 

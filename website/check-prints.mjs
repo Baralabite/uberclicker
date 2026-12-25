@@ -16,7 +16,7 @@ const raw = 'https://github.com/Baralabite/uberclicker/raw/refs/heads/main/';
 const models = [...prints.matchAll(/href="([^"]+\.(?:stl|3mf))"/g)].map(match => match[1]);
 for (const file of [
   'exports/dock-1-bay.stl', 'exports/dock-2-bay.stl', 'exports/cable-kit.stl', 'exports/fit-coupon.stl',
-  'exports/tbeam-supreme.3mf', 'exports/tbeam-base.stl', 'exports/tbeam-lid.stl', 'exports/tbeam-key.stl',
+  'exports/tbeam-supreme.3mf', 'exports/tbeam-base.stl', 'exports/tbeam-lid.stl', 'exports/tbeam-lettering.stl', 'exports/tbeam-key.stl',
   'rack-1u/exports/kobra-plate.stl', 'rack-1u/exports/tray-m5.stl', 'rack-1u/exports/tray-tbeam.stl', 'rack-1u/exports/case-clip.stl',
 ]) {
   assert(models.includes(raw + 'cad/' + file), `Missing hardware download: ${file}`);
