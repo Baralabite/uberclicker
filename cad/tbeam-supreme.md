@@ -6,6 +6,8 @@ For the LILYGO T-Beam S3 Supreme V3.0 with its clear carrier. Four catches hold 
 
 ## Choose a print
 
+Already have the snap-fit base? You can reuse it with the [revised two-colour lid](exports/tbeam-lid.3mf). The two pads beside the screen are gone, and the screen surround now extends 4.3 mm below the inside face of the lid, 0.4 mm less than before.
+
 - [Complete case](exports/tbeam-supreme.3mf) includes the base, two-colour lid and three buttons. The project uses the Anycubic Kobra 3 Max profile and 0.20 mm layers. Check the printer and filament assignments before slicing.
 - [Base and lid](exports/tbeam-base-and-lid.3mf) lets you reuse your buttons. You can also print just the [base](exports/tbeam-base.3mf) or [two-colour lid](exports/tbeam-lid.3mf).
 - [Full-depth USB-C base and lid](exports/tbeam-full-depth-usb.3mf) gives the plug housing an extra 0.5 mm of travel. Choose this pair for the rack cable or if your plug stops against the inner lip before it seats. Reuse your buttons or print [three copies of the button](exports/tbeam-key.stl).

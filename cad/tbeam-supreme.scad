@@ -26,7 +26,7 @@ pcb_width = 33;
 pcb_side_gap = 0.2;
 // Clearance on each side of the carrier at the lid's locating ribs.
 side_gap = 0.45;
-// Clearance between the four lid pads and the two acrylic end blocks.
+// Clearance between the two USB-side lid pads and the acrylic end block.
 hold_gap = 0.85;
 // Inward projection from the inside of the antenna wall.
 antenna_rib = 3.05;
@@ -56,7 +56,7 @@ window_w = 33;
 window_h = 19;
 // From the outside of the lid to the display glass, including the roof.
 screen_depth = 7.3;
-screen_gap = 0.2;
+screen_gap = 0.6;
 screen_wall = 1.2;
 
 /* [Hidden] */
@@ -242,11 +242,11 @@ module base(through = full_depth_usb) {
 }
 
 module retainers() {
-    // Locate the assembly by the sides and the two raised acrylic ends.
+    // Locate the assembly by the sides and leave the screen end free of pads.
     for (side = [-1, 1], x = [-32, -14, 33])
         translate([x, side*(carrier_half+side_gap+2.3), (top-wall+eps)/2])
             cube([5, 4.6, top-wall+eps], center = true);
-    for (pad = [[-47, -8, 9.5], [-47, 7, 9.5], [46, -8, 7.65], [46, 0, 7.65]]) {
+    for (pad = [[46, -8, 7.65], [46, 0, 7.65]]) {
         z = pcb_z + pad.z + hold_gap;
         translate([pad.x-1.8, pad.y-2, z]) cube([3.6, 4, top-wall-z+eps]);
     }
