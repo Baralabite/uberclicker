@@ -133,12 +133,12 @@ module snap() {
     root = top-wall+eps;
     snap_profile(snap_width, [
         [-3.2,root], [-2.2,root-1.2], [-2.2,-6.5], [-0.55,-6.5],
-        [0.75,-4.6], [0.75,-4.2], [-0.55,-2.9], [-0.55,root]
+        [0.75,-4.6], [0.75,-4.0], [-0.55,-2.7], [-0.55,root]
     ]);
 }
 
 module socket() {
-    // Blind recess with 0.3 mm shoulder clearance and a self-supporting roof.
+    // Blind recess with 0.1 mm shoulder clearance and a self-supporting roof.
     snap_profile(snap_width+0.8, [
         [-eps,-6.7], [1.1,-6.7], [1.1,-4.25], [-eps,-3.15+eps]
     ]);
@@ -159,7 +159,7 @@ module shell(lid) {
     low = lid ? 0 : bottom;
     high = lid ? top : 0;
     inside = lid ? -eps : bottom + wall;
-    bevel_low = lid ? 0.4 : 1.6;
+    bevel_low = lid ? 0.1 : 1.6;
     bevel_high = lid ? 1.0 : 0.4;
     difference() {
         union() {
@@ -347,7 +347,7 @@ if (part == "assembly" || part == "exploded") {
         color(case_color) lid();
         if (engrave) color("white") marking();
     }
-    for (x = switches) color(case_color) translate([x, -lift/3, 0]) key();
+    for (x = switches) color("white") translate([x, -lift/3, 0]) key();
     if (show_hardware) translate([0, 0, lift/2]) hardware();
 } else if (part == "base") translate([0, 0, -bottom]) base();
 else if (part == "lid") print_lid();
