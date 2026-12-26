@@ -4,7 +4,7 @@
   "meshes": [
     {
       "file": "exports/dock-1-bay.stl",
-      "triangles": 1428,
+      "triangles": 1604,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
@@ -25,11 +25,11 @@
         48.75,
         71.0
       ],
-      "volume_mm3": 175279.37
+      "volume_mm3": 175440.54
     },
     {
       "file": "exports/dock-2-bay.stl",
-      "triangles": 2542,
+      "triangles": 2894,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
@@ -50,11 +50,11 @@
         48.75,
         71.0
       ],
-      "volume_mm3": 337734.35
+      "volume_mm3": 338056.7
     },
     {
       "file": "exports/fit-coupon.stl",
-      "triangles": 1128,
+      "triangles": 1304,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
@@ -75,7 +75,7 @@
         34.0,
         25.5
       ],
-      "volume_mm3": 16968.51
+      "volume_mm3": 17131.39
     },
     {
       "file": "exports/retaining-key.stl",

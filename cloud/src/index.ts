@@ -143,6 +143,7 @@ export class ClickRoom extends DurableObject<Env> {
   // Several receivers can acknowledge one cue. Keep only recent transport
   // IDs in this room's memory, never in the public globe or its storage.
   private reported = new Set<string>();
+  private owner?: string;
   private proUntil = 0;
   private warm?: ReturnType<typeof setTimeout>;
 
@@ -170,8 +171,10 @@ export class ClickRoom extends DurableObject<Env> {
     await this.ctx.blockConcurrencyWhile(() => this.loadEntitlement(room));
   }
   private async loadEntitlement(room: string) {
-    const until = await this.env.DB.prepare("SELECT pro_until FROM channel_access WHERE id = ?").bind(room).first<number>("pro_until");
-    await this.setEntitlement(until ?? 0);
+    const channel = await this.env.DB.prepare("SELECT user_id, pro_until FROM channel_access WHERE id = ?")
+      .bind(room).first<{ user_id: string; pro_until: number }>();
+    this.owner = channel?.user_id;
+    await this.setEntitlement(channel?.pro_until ?? 0);
   }
 
   async setEntitlement(until: number): Promise<void> {
@@ -305,7 +308,7 @@ export class ClickRoom extends DurableObject<Env> {
       const device = member.routed?.[m.id];
       if (device) {
         delete member.routed![m.id]; ws.serializeAttachment(member);
-        this.ctx.waitUntil(this.env.CLICKERS.get(this.env.CLICKERS.idFromName(device)).result(m.id, String(m.status)));
+        this.ctx.waitUntil(this.env.CLICKERS.get(this.env.CLICKERS.idFromName(device)).result(m.id, String(m.status), this.owner));
         return;
       }
       for (const tx of this.ctx.getWebSockets("tx")) {
@@ -316,7 +319,7 @@ export class ClickRoom extends DurableObject<Env> {
           this.reported.add(m.id);
           if (this.reported.size > 256) this.reported.delete(this.reported.values().next().value!);
           const region = this.ctx.getTags(tx).find(tag => tag !== "tx");
-          reportActivity(this.ctx, this.env, region);
+          reportActivity(this.ctx, this.env, region, this.owner);
         }
       }
       return;

@@ -61,14 +61,17 @@ desktops are supported for keyboard injection. OSC does not use input injection.
 
 ## Public globe
 
-While visible, the homepage opens a read-only WebSocket to
+The homepage shows the globe when at least three distinct Cloud accounts
+have confirmed clicks with a known region in the last 24 hours. It checks
+`GET https://api.clikka.org/v1/activity` before showing the section. While
+visible, the homepage opens a read-only WebSocket to
 `wss://api.clikka.org/v1/activity/live`. The first message contains the active
 continents and, when available, grid cell IDs. A pulse contains a continent
 and optional cell ID. Earlier clients can still render the continent alone.
 There is no batching, intentional delay or replay. Live area and timing
 information can be correlated with known presentations. Expiry sends a new
-snapshot. The fallback endpoint `GET https://api.clikka.org/v1/activity`
-supplies dots only.
+snapshot. Snapshots and pulses include the boolean `showGlobe` so the page
+can hide the section when activity falls below the threshold.
 
 A receiver's `submitted` acknowledgement triggers a background report.
 Cloudflare network estimates are quantized on connection for WebSockets
@@ -76,12 +79,14 @@ and per request for REST and MCP. The latter can locate the calling server.
 The grid has 144 rows of 1.25 degrees, with fewer columns near the poles.
 Cell centres are within about 100 km of the network estimate. Accuracy
 relative to the person is unknown. Missing coordinates fall back to the
-continent, and unknown continents are skipped. Only area IDs reach the globe.
+continent, and unknown continents are skipped.
 Routing and acknowledgements never wait for reporting. Errors drop reports
 without retries. The globe stores one rounded minute per area, updated at
-most once a minute and expired within 24 hours. The relay keeps recent
+most once a minute and expired within 24 hours. To check the threshold, it
+also keeps the last active minute for up to three distinct channel owners,
+identified by a private hash that expires within 24 hours. The relay keeps recent
 transport IDs in memory to avoid duplicate pulses from multiple listeners.
-IDs never reach the globe.
+Account hashes and transport IDs never reach the public feed.
 
 The cloud Worker uses the `ACTIVITY` binding and Durable Object migration `v4`.
 There is no D1 migration for this feature.

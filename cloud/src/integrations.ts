@@ -83,7 +83,7 @@ export async function integrationRequest(request: Request, env: Env, ctx: Execut
 
   const response = await handle().catch(() => json({ error: "Request failed. Check output before trying again." }, 503));
   if (activity.outcome === "submitted") {
-    reportActivity(ctx, env, senderRegion(request));
+    reportActivity(ctx, env, senderRegion(request), channel.user_id);
   }
   response.headers.set("Cache-Control", "no-store");
   // Never log headers, request bodies, client-supplied method names or error text.

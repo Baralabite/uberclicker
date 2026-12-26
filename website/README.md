@@ -40,7 +40,9 @@ See `docs/website-design.md` for decisions, sources, checks and known limits. `q
 
 ## Cloud activity
 
-While visible, the globe above pricing subscribes to the read-only live feed at
+The homepage checks the activity snapshot and shows the globe above pricing
+when at least three Cloud accounts have confirmed clicks with a known region
+in the last 24 hours. While visible, the globe subscribes to the read-only live feed at
 `wss://api.clikka.org/v1/activity/live`, including in local previews. On networks
 that block WebSockets it falls back to the [activity snapshot](https://api.clikka.org/v1/activity)
 and retries the live connection. The globe never simulates activity or replays old pulses.
@@ -93,8 +95,10 @@ local SVG fallbacks when WebGL is unavailable. The pair pivots subtly around its
 shared centre with pointer movement. `python3 scripts/build-hero-screen.py`
 compiles the real firmware renderer and updates `assets/m5-tx-screen.png` and its
 embedded fallback with example name Joe Presenter. The iPhone Cue illustration
-matches the paired state in `app/src/sender.ts`, `sender.css` and `main.ts`; it
-sends no commands. Both models respect reduced-motion preferences.
+shows paired Cloud mode with an example code. When updating
+`assets/iphone-cue-screen.svg`, refresh the embedded copy in
+`assets/iphone-fallback.svg` for the connection diagram and WebGL fallback.
+Both models respect reduced-motion preferences.
 
 The **Watch Clikka in action** link opens a native video dialog. The poster
 and video load on demand. Screens up to 900 CSS pixels wide and visitors

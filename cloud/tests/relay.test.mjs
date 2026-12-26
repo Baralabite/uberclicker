@@ -186,7 +186,8 @@ test("the public globe accepts no viewer submissions or replays", async () => {
   assert.ok(Number.isSafeInteger(snapshot.window));
   assert.deepEqual(snapshot.pings, []);
   assert.ok((snapshot.areas ?? []).every(code => /^[A-Z]{2}:\d{1,3}:\d{1,3}$/.test(code)));
-  assert.deepEqual(Object.keys(snapshot).sort(), snapshot.areas ? ["active", "areas", "pings", "window"] : ["active", "pings", "window"]);
+  assert.equal(snapshot.showGlobe, false);
+  assert.deepEqual(Object.keys(snapshot).sort(), snapshot.areas ? ["active", "areas", "pings", "showGlobe", "window"] : ["active", "pings", "showGlobe", "window"]);
   assert.ok(snapshot.active.every(code => ["OC", "AF", "NA", "SA", "EU", "AS"].includes(code)));
   const viewer = new WebSocket(api.replace("http", "ws") + "/v1/activity/live");
   sockets.push(viewer);

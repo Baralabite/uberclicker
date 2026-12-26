@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import ts from "typescript";
 
 // Exercise the actual Durable Object with an in-memory Cloudflare socket/storage adapter.
@@ -22,7 +23,8 @@ const identity = {};
 new Function("exports", compile("../../contracts/device-identity.ts"))(identity);
 const activity = {};
 const workers = { DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } };
-new Function("require", "exports", compile("../src/activity.ts"))(() => workers, activity);
+new Function("require", "exports", compile("../src/activity.ts"))(name => name === "./accounts"
+  ? { hash: async value => createHash("sha256").update(value).digest("hex") } : workers, activity);
 const source = compile("../src/index.ts");
 new Function("require", "module", "exports", "WebSocketPair", "WebSocketRequestResponsePair", "Response", "setTimeout", "clearTimeout", source)(
   name => {
@@ -41,15 +43,23 @@ new Function("require", "module", "exports", "WebSocketPair", "WebSocketRequestR
 );
 async function room(env = {}) {
   const sockets = [], stored = new Map();
+  env.DB = { prepare: () => ({ bind: () => ({
+    first: async () => ({ user_id: "owner", pro_until: Date.now() + 60000 }),
+    all: async () => ({ results: [] })
+  }) }) };
   const ctx = {
     waitUntil(promise) { promise.catch(error => { throw error; }); }, setWebSocketAutoResponse() {}, blockConcurrencyWhile: fn => fn(),
     getWebSockets: role => sockets.filter(ws => !ws.closed && (!role || ws.role === role)),
     acceptWebSocket: (ws, tags) => { ws.role = tags[0]; ws.tags = tags; sockets.push(ws); },
     getTags: ws => ws.tags,
-    storage: { get: async key => stored.get(key), put: async values => { for (const [key, value] of Object.entries(values)) stored.set(key, value); }, setAlarm: async () => {}, deleteAlarm: async () => {} },
+    storage: { get: async key => stored.get(key), put: async (key, value) => {
+      if (typeof key === "string") stored.set(key, value);
+      else for (const [name, item] of Object.entries(key)) stored.set(name, item);
+    }, setAlarm: async () => {}, deleteAlarm: async () => {} },
   };
   const room = new module.exports.ClickRoom(ctx, env);
   await room.initialize({ tx: "a".repeat(64), client: "b".repeat(64) }, Date.now() + 60000);
+  await room.refreshEntitlement("0".repeat(32));
   const connect = async (role, continent) => {
     const request = new Request(`https://relay.test/v1/rooms/${"0".repeat(32)}/${role}`, { headers: { Authorization: `Bearer ${(role === "tx" ? "a" : "b").repeat(64)}` } });
     request.cf = { continent };
@@ -136,10 +146,11 @@ test("only submitted ACKs report, and the transmitter gets its result before a s
   cue("submitted");
   stalled.reject(new Error("unavailable"));
   await new Promise(resolve => setTimeout(resolve, 10));
-  assert.deepEqual(reports, [["OC"], ["OC"]]);
+  assert.match(reports[0][1], /^[a-f0-9]{64}$/);
+  assert.deepEqual(reports, [["OC", reports[0][1]], ["OC", reports[0][1]]]);
 });
 
-test("each confirmed click immediately broadcasts only the continent and refreshes a 24-hour dot", async t => {
+test("the globe requires three distinct recent accounts even when they share one dot", async t => {
   const minute = 60000, day = 1440 * minute, base = 6000 * minute;
   t.mock.timers.enable({ apis: ["Date"], now: base });
   const viewer = new Socket(), kv = new Map([
@@ -153,18 +164,31 @@ test("each confirmed click immediately broadcasts only the continent and refresh
     getAlarm: async () => alarm, setAlarm: async at => { alarm = at; }
   } }, {});
   assert.deepEqual(globe.snapshot().active, ["AF", "AS"]);
-  await globe.record("OC");
-  await globe.record("XX");
-  await globe.record("OC");
-  assert.deepEqual(viewer.messages, [{ping: "OC"}, {ping: "OC"}]);
+  assert.equal(globe.snapshot().showGlobe, false);
+  await globe.record("OC", "first");
+  await globe.record("XX", "second");
+  await globe.record("OC", "first");
+  assert.deepEqual(viewer.messages, [{ping: "OC", showGlobe: false}, {ping: "OC", showGlobe: false}]);
   assert.equal(kv.get("OC"), base);
-  assert.deepEqual(globe.snapshot(), { window: 6000, active: ["AF", "AS", "OC"], pings: [] });
+  assert.deepEqual(globe.snapshot(), { window: 6000, active: ["AF", "AS", "OC"], pings: [], showGlobe: false });
+  await globe.record("OC", "second");
+  assert.equal(globe.snapshot().showGlobe, false);
+  await globe.record("OC", "third");
+  assert.deepEqual(viewer.messages.at(-1), { ping: "OC", showGlobe: true });
+  assert.equal(globe.snapshot().showGlobe, true);
   t.mock.timers.tick(minute);
-  await globe.record("OC");
+  await globe.record("OC", "first");
+  await globe.record("OC", "fourth");
+  assert.equal(globe.snapshot().showGlobe, true);
   assert.equal(kv.get("OC"), base + minute);
   t.mock.timers.setTime(alarm);
   await globe.alarm();
   assert.deepEqual(viewer.messages.at(-1).active, ["OC"]);
+  assert.equal(viewer.messages.at(-1).showGlobe, true);
+  assert.equal(alarm, base + day);
+  t.mock.timers.setTime(alarm);
+  await globe.alarm();
+  assert.equal(viewer.messages.at(-1).showGlobe, false);
   assert.equal(alarm, base + day + minute);
   t.mock.timers.setTime(alarm);
   await globe.alarm();

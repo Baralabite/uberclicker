@@ -25,8 +25,8 @@ lead_in = 1.5; // 45 degree flare at the rim.
 /* [Flexible side fingers] */
 spring_enabled = true;
 spring_preload = 0.5; // Inward travel beyond the nominal case side.
-spring_thickness = 1.2;
-spring_width = 10;
+spring_thickness = 1.8;
+spring_width = 11.5;
 
 /* [Body] */
 wall = 6;

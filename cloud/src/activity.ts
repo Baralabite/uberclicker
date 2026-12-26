@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { hash } from "./accounts";
 import type { Env } from "./index";
 
 const regions = ["AF", "AS", "EU", "NA", "OC", "SA"];
@@ -36,14 +37,16 @@ export function senderRegion(request: Request) {
 }
 
 // Only after the result has been sent. Never wait for reporting on the relay.
-export function reportActivity(ctx: Pick<ExecutionContext, "waitUntil">, env: Env, region?: string) {
-  if (!region || !validRegion(region)) return;
-  ctx.waitUntil(Promise.resolve().then(() => env.ACTIVITY.getByName("world").record(region))
+export function reportActivity(ctx: Pick<ExecutionContext, "waitUntil">, env: Env, region?: string, owner?: string) {
+  if (!region || !validRegion(region) || !owner) return;
+  ctx.waitUntil(hash(`globe:${env.BETTER_AUTH_SECRET}:${owner}`)
+    .then(key => env.ACTIVITY.getByName("world").record(region, key))
     .catch(() => { /* Best effort. Never log or retry individual activity. */ }));
 }
 
 // Read earlier deployments' qualified dots, never their suppressed group slots.
 type Stored = number | number[] | { dots: number[] };
+type RecentUser = { key: string; at: number };
 function latest(stored?: Stored) {
   if (typeof stored === "number") return stored;
   return (Array.isArray(stored) ? stored : stored?.dots)?.at(-1);
@@ -69,13 +72,24 @@ export class GlobeActivity extends DurableObject<Env> {
     }
   }
 
-  async record(region: string) {
+  private recentUsers(now: number) {
+    const users = this.ctx.storage.kv.get<RecentUser[]>("recentUsers") ?? [];
+    return users.filter(user => user.at + day > now);
+  }
+
+  async record(region: string, key: string) {
     if (!validRegion(region)) return;
-    // Push each confirmation immediately, even if the dot is already present.
-    const ping = region.slice(0, 2);
-    this.broadcast(region === ping ? { ping } : { ping, area: region });
-    const bucket = Math.floor(Date.now() / minute) * minute;
+    const now = Date.now(), bucket = Math.floor(now / minute) * minute;
     const { storage } = this.ctx;
+    // Only the three most recently active accounts can affect the threshold.
+    let users = this.recentUsers(now);
+    if (!users.some(user => user.key === key && user.at === bucket)) {
+      users = [{ key, at: bucket }, ...users.filter(user => user.key !== key)].slice(0, 3);
+      storage.kv.put("recentUsers", users);
+    }
+    const ping = region.slice(0, 2);
+    const showGlobe = users.length >= 3;
+    this.broadcast(region === ping ? { ping, showGlobe } : { ping, area: region, showGlobe });
     if (latest(storage.kv.get<Stored>(region)) === bucket) return;
     storage.kv.put(region, bucket);
     if (await storage.getAlarm() === null) await storage.setAlarm(bucket + day);
@@ -86,14 +100,16 @@ export class GlobeActivity extends DurableObject<Env> {
     const areas: string[] = [];
     const continents = new Set<string>();
     for (const [region, stored] of this.ctx.storage.kv.list<Stored>()) {
+      if (!validRegion(region)) continue;
       const at = latest(stored);
-      if (at === undefined || at + day <= now || !validRegion(region)) continue;
+      if (at === undefined || at + day <= now) continue;
       continents.add(region.slice(0, 2));
       if (region.length > 2) areas.push(region);
     }
     // Existing tabs understand the continent list. No replay on reconnect.
     const active = regions.filter(code => continents.has(code));
-    return { window: Math.floor(now / minute), active, pings: [], ...(areas.length ? { areas } : {}) };
+    const showGlobe = this.recentUsers(now).length >= 3;
+    return { window: Math.floor(now / minute), active, pings: [], showGlobe, ...(areas.length ? { areas } : {}) };
   }
 
   async alarm() {
@@ -101,6 +117,7 @@ export class GlobeActivity extends DurableObject<Env> {
     const { storage } = this.ctx;
     let next = Infinity;
     for (const [region, stored] of [...storage.kv.list<Stored>()]) {
+      if (region === "recentUsers") continue;
       const at = latest(stored);
       if (at === undefined || at + day <= now) storage.kv.delete(region);
       else {
@@ -108,6 +125,11 @@ export class GlobeActivity extends DurableObject<Env> {
         next = Math.min(next, at + day);
       }
     }
+    const users = this.recentUsers(now);
+    if (users.length) {
+      storage.kv.put("recentUsers", users);
+      next = Math.min(next, users.at(-1)!.at + day);
+    } else storage.kv.delete("recentUsers");
     this.broadcast(this.snapshot());
     if (Number.isFinite(next)) await storage.setAlarm(next);
   }

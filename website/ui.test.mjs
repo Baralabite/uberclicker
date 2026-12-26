@@ -115,13 +115,19 @@ test('country endpoint is private and preserves existing asset and app routes', 
   assert.equal(await asset.text(), 'asset');
 });
 
+test('the iPhone fallback embeds the same Cue screen as the 3D model', async () => {
+  const screen = await readFile(new URL('./dist/assets/iphone-cue-screen.svg', import.meta.url));
+  const fallback = await readFile(new URL('./dist/assets/iphone-fallback.svg', import.meta.url), 'utf8');
+  assert.ok(fallback.includes(`data:image/svg+xml;base64,${screen.toString('base64')}`));
+});
+
 test('home describes the implemented connection routes, software compatibility and hardware status', async () => {
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
   assert.match(html, /href="#downloads">Get Started<\/a>/);
   assert.match(html, /id="downloads-heading">Get Started<\/h2>/);
   assert.doesNotMatch(html, /app\.clikka\.org|>Launch<|>Web clickers<|>Browser displays</);
   assert.match(html, /Slide Control<br>Done Right/);
-  assert.match(html, /Robust\. Flexible\.<br>Open Source\./);
+  assert.match(html, /Robust\. Flexible\.<br>Accessible\. Open Source\./);
   assert.match(html, /Cloud to Clikka Desktop and the Bitfocus module/);
   assert.match(html, /aria-label="Download Clikka Desktop for macOS, Windows, and Linux"/);
   const diagram = html.match(/<div id="simple-diagram"[\s\S]*?<div id="advanced-diagram"/)?.[0];
@@ -305,6 +311,39 @@ test('globe precedes pricing, omits action links and accepts a single regional p
   assert.throws(() => readActivity({ ping: 'Sydney' }));
   assert.throws(() => readActivity({ active: ['Sydney'] }));
   assert.throws(() => readActivity(null));
+});
+
+test('the whole globe section follows the activity threshold on snapshots and live updates', async t => {
+  const { initGlobe } = await import('./dist/globe.mjs');
+  const { get } = fixture();
+  const document = element();
+  const root = { hidden: true, querySelector: get };
+  get('canvas').getContext = () => ({});
+  let intersect, socket, snapshot = { active: ['EU', 'NA', 'OC'], showGlobe: false };
+  const globals = {
+    document, matchMedia: () => ({ matches: true }), cancelAnimationFrame: () => {},
+    ResizeObserver: class { observe() {} },
+    IntersectionObserver: class { constructor(callback) { intersect = callback; } observe() {} },
+    WebSocket: class { constructor() { socket = this; } close() {} }
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = globalThis[key];
+    globalThis[key] = value;
+    t.after(() => { globalThis[key] = previous; });
+  }
+  t.mock.method(globalThis, 'fetch', async () => json(snapshot));
+  initGlobe(root);
+  await intersect([{ isIntersecting: false }]);
+  assert.equal(root.hidden, true);
+  snapshot = { active: ['OC'], showGlobe: true };
+  await document.events.visibilitychange();
+  assert.equal(root.hidden, false);
+  await intersect([{ isIntersecting: true }]);
+  socket.onmessage({ data: JSON.stringify({ active: ['OC'], showGlobe: false }) });
+  assert.equal(root.hidden, true);
+  snapshot = { active: ['OC'] };
+  await intersect([{ isIntersecting: false }]);
+  assert.equal(root.hidden, true);
 });
 
 test('live area markers replace continent placeholders and merge nearby activity', async () => {

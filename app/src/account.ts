@@ -234,12 +234,30 @@ export function mountAccount(root: HTMLDivElement) {
   }
   function openChannel(row: HTMLTableRowElement, channel: Account["rooms"][number]) {
     const dialog = root.querySelector<HTMLDialogElement>("#channel-dialog")!;
+    const confirmation = root.querySelector<HTMLDialogElement>("#revoke-dialog")!;
     disposeOutput?.();
     disposeOutput = openChannelDialog(dialog, row, channel.id, renameChannel(channel));
     root.querySelector<HTMLButtonElement>("#revoke-channel")!.onclick = () => {
-      if (!confirm("Revoke this channel? Connected devices will disconnect immediately. This cannot be undone.")) return;
-      void run(async () => { await api(`/api/rooms/${channel.id}/revoke`, {}); if (desktop) await nativeInvoke("channel_enable", { room: channel.id, enabled: false }); dialog.close(); await refresh(); message("Channel revoked."); });
+      confirmation.querySelector("#revoke-name")!.textContent = channel.name;
+      confirmation.querySelector(".account-message")!.textContent = "";
+      confirmation.showModal();
     };
+    confirmation.querySelector<HTMLButtonElement>("#cancel-revoke")!.onclick = () => confirmation.close();
+    confirmation.oncancel = event => { if (running) event.preventDefault(); };
+    root.querySelector<HTMLButtonElement>("#confirm-revoke")!.onclick = () => void run(async () => {
+      await api(`/api/rooms/${channel.id}/revoke`, {});
+      confirmation.close();
+      dialog.close();
+      let result = "Channel revoked.";
+      try {
+        if (desktop) await nativeInvoke("channel_enable", { room: channel.id, enabled: false });
+      } catch (error) {
+        result += ` Could not disable local output. ${String(error)}`;
+      }
+      await refresh();
+      message(result);
+      root.querySelector<HTMLButtonElement>("#add-channel")!.focus();
+    });
   }
   function renderAccountMenu() {
     const avatar = document.querySelector<HTMLButtonElement>("#account-avatar")!;
@@ -340,6 +358,15 @@ export function mountAccount(root: HTMLDivElement) {
     ${full ? `<p class="notice error">${trialActive ? "Your free trial includes one channel. Purchase channels to increase your allowance." : limit ? "You’ve reached your channel limit. Increase your channel quantity to add another channel." : "You don’t have any available channel slots. Choose a channel quantity to get started."}</p>` : `<form id="new-room"><label>Channel name<input name="room-name" placeholder="Main stage" maxlength="80" required autofocus></label><p class="hint">Uses one slot from your account’s channel allowance.</p><button type="submit">Create channel</button></form>`}
     <p class="hint">Paid channels cost $25 AUD per channel per year and renew automatically.${trialActive ? " Purchasing replaces your trial with your chosen channel quantity." : ""}</p>
     <button type="button" class="secondary" id="account-plan" ${config.billing ? "" : "disabled"}>Manage Channel Qty</button></dialog>
+    <dialog id="revoke-dialog" class="account-dialog" aria-labelledby="revoke-title" aria-describedby="revoke-description">
+      <div class="section-heading"><h2 id="revoke-title">Revoke channel?</h2></div>
+      <p id="revoke-description">Revoking <strong id="revoke-name"></strong> will immediately disconnect all devices on this channel. This cannot be undone.</p>
+      <p class="account-message" role="alert"></p>
+      <div class="clicker-dialog-actions">
+        <button type="button" id="cancel-revoke" autofocus>Cancel</button>
+        <button type="button" class="text" id="confirm-revoke">Revoke channel</button>
+      </div>
+    </dialog>
     <dialog id="channel-dialog" class="account-dialog channel-dialog" aria-labelledby="channel-dialog-title"></dialog>
     <div id="room-codes" class="room-codes" ${channelCodes ? "" : "hidden"}><h3>Channel created</h3><p>Open the channel in Clikka Desktop to configure and enable output.</p><details><summary>Manual clicker connection</summary><p>For clickers that cannot display a pairing code. Save this private code now; it is shown only once.</p><label>Clicker code<textarea id="tx-code" readonly rows="2" spellcheck="false">${escape(channelCodes?.tx ?? "")}</textarea></label><button type="button" data-copy="tx-code" class="secondary">Copy clicker code</button></details><button id="hide-codes" class="text">Done</button></div>
     </section>`;

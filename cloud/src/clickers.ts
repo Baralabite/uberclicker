@@ -298,7 +298,7 @@ export class CloudClicker extends DurableObject<Env> {
       if (id) await this.env.DB.prepare("UPDATE clickers SET name = ?, transmitter_id = ? WHERE id = ? AND revoked = 0").bind(identity.transmitterName, identity.transmitterId, id).run();
     })());
   }
-  async result(id: string, status: string): Promise<void> {
+  async result(id: string, status: string, owner?: string): Promise<void> {
     for (const ws of this.ctx.getWebSockets()) {
       const member = ws.deserializeAttachment() as Member;
       if (member.pending.includes(id)) {
@@ -306,7 +306,7 @@ export class CloudClicker extends DurableObject<Env> {
         this.send(ws, { type: "result", id, status });
         if (status === "submitted") {
           const region = this.ctx.getTags(ws).find(validRegion);
-          reportActivity(this.ctx, this.env, region);
+          reportActivity(this.ctx, this.env, region, owner);
         }
       }
     }

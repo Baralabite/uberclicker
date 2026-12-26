@@ -38,7 +38,7 @@ export function readActivity(data, previous = []) {
 
 const pulseDuration = 2600;
 
-function initGlobe(root) {
+export function initGlobe(root) {
   const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
   if (!ctx) return;
   const status = root.querySelector('.globe-status');
@@ -55,6 +55,13 @@ function initGlobe(root) {
   }
   function update(message, suffix = '') {
     const data = readActivity(message, active);
+    root.hidden = message.showGlobe !== true;
+    if (root.hidden) {
+      active = [];
+      pulses.clear();
+      focus = undefined;
+      return;
+    }
     const now = performance.now();
     const single = data.active.length === 1 ? data.active[0] : undefined;
     const target = data.ping || single;
@@ -92,8 +99,8 @@ function initGlobe(root) {
     if (!reduced.matches && visible() && renderer) animation = requestAnimationFrame(tick);
   }
 
-  // Networks that block WebSockets can still show the last 24 hours of dots.
-  async function offline() {
+  // Check the threshold before revealing the canvas or opening a live connection.
+  async function loadSnapshot() {
     const controller = fallback = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
@@ -103,23 +110,22 @@ function initGlobe(root) {
       if (!response.ok) throw Error('Activity unavailable');
       const data = await response.json();
       if (controller === fallback) {
-        update(data, ' Live updates unavailable.');
+        update(data, inView ? ' Live updates unavailable.' : '');
       }
     } catch {
       if (controller === fallback) {
-        update({ active: [] });
-        show('Cloud activity is temporarily unavailable.');
+        root.hidden = true;
       }
     } finally {
       clearTimeout(timeout);
-      if (controller === fallback) timer = setTimeout(connect, 10000);
+      if (controller === fallback && visible() && !root.hidden) timer = setTimeout(connect, 10000);
     }
   }
   function connect() {
     if (!visible()) return;
     let ws;
     try { ws = socket = new WebSocket('wss://api.clikka.org/v1/activity/live'); }
-    catch { offline(); return; }
+    catch { loadSnapshot(); return; }
     timer = setTimeout(() => ws.close(), 8000);
     ws.onmessage = event => {
       if (socket !== ws) return;
@@ -131,7 +137,7 @@ function initGlobe(root) {
       if (socket !== ws) return;
       clearTimeout(timer);
       socket = undefined;
-      offline();
+      loadSnapshot();
     };
   }
   async function visibility() {
@@ -141,7 +147,9 @@ function initGlobe(root) {
     socket?.close();
     socket = undefined;
     pulses.clear();
-    if (visible()) {
+    if (root.hidden && !document.hidden) {
+      await loadSnapshot();
+    } else if (visible()) {
       if (!renderer) {
         try {
           const { default: rows } = await import('./globe-land.mjs');
@@ -166,7 +174,6 @@ function initGlobe(root) {
     draw();
   };
   canvas.onlostpointercapture = () => { drag = undefined; };
-  root.hidden = false;
   new ResizeObserver(() => {
     canvas.width = canvas.height = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio));
     draw();
@@ -174,7 +181,7 @@ function initGlobe(root) {
   document.addEventListener('visibilitychange', visibility);
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
-    visibility();
+    return visibility();
   }).observe(canvas);
 }
 

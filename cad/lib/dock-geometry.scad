@@ -5,7 +5,8 @@ port_y = device_d/2 - port_from_back;
 pocket_w = device_w + 2*clearance;
 pocket_d = device_d + 2*clearance;
 spring_active = spring_enabled && pocket_depth >= 18;
-spring_root = 4;
+spring_root = 3;
+spring_tip = min(spring_thickness,1.2);
 spring_contact = pocket_depth-4;
 spring_slot = 0.65;
 spring_relief = 2.5;
@@ -58,7 +59,8 @@ assert(side_trim >= 0 && side_trim <= 1 && wall-side_trim-lead_in >= 1,
        "Leave at least 1 mm of rim at the outside walls and fit coupon");
 assert(!spring_active || (spring_preload >= 0 && spring_thickness >= 0.8 && spring_width >= 4 &&
        spring_width+2*spring_slot <= bottom_d-2*corner_r && wall >= 2*spring_relief+1 &&
-       spring_entry+spring_thickness+spring_tip_travel < pocket_w/2+spring_relief),
+       spring_entry+spring_tip+spring_tip_travel < pocket_w/2+spring_relief &&
+       device_w/2+spring_thickness < pocket_w/2+spring_relief),
        "Leave room for the spring fingers to bend and for a wall between bays");
 assert(pocket_depth <= lower_body_h && lower_body_h < device_h, "Keep the rim below the screen");
 assert(base_scale >= 1 && outer_r > 0 && outer_r <= wall);
@@ -144,17 +146,22 @@ module spring_windows() {
 
 module spring_fingers(flexed=false) {
     root_x = pocket_w/2+0.06; // Overlap the wall below the cut without a coincident edge.
+    // Blend the loaded end into the wall, keeping the inner curve outside the case.
+    inner_r = min(0.35,clearance);
+    root_radius = min(0.6,spring_relief-spring_thickness-0.1);
+    outer_x = root_x+spring_thickness;
     contact_x = device_w/2-spring_preload+(flexed ? spring_travel : 0);
     entry_x = spring_entry+(flexed ? spring_tip_travel : 0);
     if(spring_active) for(side=[-1,1]) scale([side,1,1])
         translate([0,spring_width/2,0]) rotate([90,0,0])
             linear_extrude(spring_width) polygon([
-                [root_x,spring_root-1], [root_x,spring_root],
+                [root_x-inner_r,spring_root-1],
+                for(a=[0:10:90]) [root_x-inner_r+inner_r*sin(a),spring_root+inner_r*(1-cos(a))],
                 [contact_x,spring_contact], [entry_x,pocket_depth],
-                [entry_x+spring_thickness,pocket_depth],
+                [entry_x+spring_tip,pocket_depth],
                 [contact_x+spring_thickness,spring_contact],
-                [root_x+spring_thickness,spring_root],
-                [root_x+spring_thickness,spring_root-1]
+                for(a=[90:-10:0]) [outer_x+root_radius*(1-sin(a)),spring_root+root_radius*(1-cos(a))],
+                [outer_x+root_radius,spring_root-1]
             ]);
 }
 

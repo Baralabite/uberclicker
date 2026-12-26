@@ -35,9 +35,10 @@ the rear cable exits and +Z up. The USB centre is on the width centreline,
 **10.9 mm from the full-depth rear face** (`port_y=2.25`). If measured from
 the inset foot instead, add the rear inset to `port_from_back`.
 
-The desktop dock and coupon have two 1.2 mm thick spring fingers per bay.
+The desktop dock and coupon have two 1.8 mm thick spring fingers per bay.
+Each finger has a rounded root and tapers to 1.2 mm at the entry.
 The fingers angle inward by 0.5 mm per side past the nominal case width at
-20 mm above the floor, with an outward entry ramp at the top. The 10 mm wide
+20 mm above the floor, with an outward entry ramp at the top. The 11.5 mm wide
 fingers are free to flex into the side slots. Check insertion force and grip
 with the printed coupon. Adjust `spring_preload` for the actual fit.
 
