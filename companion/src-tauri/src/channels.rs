@@ -19,7 +19,7 @@ pub fn is_lan(room: &str) -> bool {
 pub struct Channels {
     clients: Mutex<HashMap<String, Arc<Client>>>,
     directory: PathBuf,
-    discovery: Arc<crate::lan::Discovery>,
+    pub(crate) discovery: Arc<crate::lan::Discovery>,
 }
 fn entry(room: &str) -> Result<crate::storage::CredentialEntry, String> {
     crate::storage::entry(&format!("channel-{room}"))

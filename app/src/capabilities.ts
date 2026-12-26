@@ -3,7 +3,7 @@ import { desktop } from "./native";
 import { SerialTransport } from "./serial";
 
 export type Runtime = "browser" | "desktop" | "ios" | "android";
-export type Page = "account" | "lan" | "devices" | "send" | "integrations";
+export type Page = "account" | "lan" | "pointer" | "devices" | "send" | "integrations";
 export type Capabilities = {
   configureDevices: boolean;
   canConfigureDevices: boolean;
@@ -30,7 +30,7 @@ export function capabilitiesFor(runtime: Runtime, webSerial: boolean, browser = 
   return {
     configureDevices, canConfigureDevices, receiveCloudClicks, sendCloudClicks: true,
     accountInApp: runtime === "browser" || runtime === "desktop", rememberRemoteDestinations: phone,
-    pages: phone ? ["send"] : runtime === "desktop" ? ["account", "lan", "send", "devices", "integrations"] : ["account", "send", "devices", "integrations"],
+    pages: phone ? ["send"] : runtime === "desktop" ? ["account", "lan", "pointer", "send", "devices", "integrations"] : ["account", "send", "devices", "integrations"],
     home: receiveCloudClicks ? "account" : configureDevices ? "devices" : "send",
   };
 }

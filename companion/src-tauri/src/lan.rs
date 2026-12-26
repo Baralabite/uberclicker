@@ -20,9 +20,10 @@ const FRAME_LIMIT: usize = 512;
 #[serde(rename_all = "camelCase")]
 pub struct Discovered {
     #[serde(flatten)]
-    identity: LanRemote,
-    addresses: Vec<Ipv4Addr>,
-    port: u16,
+    pub(crate) identity: LanRemote,
+    pub pointer: bool,
+    pub(crate) addresses: Vec<Ipv4Addr>,
+    pub(crate) port: u16,
     #[serde(skip)]
     fullname: String,
 }
@@ -78,6 +79,7 @@ impl Discovery {
                                     transmitter_id: id.into(),
                                     transmitter_name: name.into(),
                                 },
+                                pointer: info.get_property_val_str("pointer") == Some("1") && id.len() == 32,
                                 addresses,
                                 port: info.get_port(),
                                 fullname: info.get_fullname().into(),

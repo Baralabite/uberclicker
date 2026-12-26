@@ -1,3 +1,4 @@
+import { mountPointer } from "./pointer";
 import { capabilities, pageFor, type Page } from "./capabilities";
 import { desktop } from "./native";
 import { mountDevices } from "./devices";
@@ -14,6 +15,7 @@ const appName = desktop ? "Clikka Desktop" : "Clikka";
 
 const screens: Record<Page, { label: string; className: string; mount: (root: HTMLDivElement) => void }> = {
   account: { label: "Cloud", className: "", mount: mountAccount },
+  pointer: { label: "Pointer", className: "", mount: mountPointer },
   lan: { label: "LAN", className: "", mount: mountLan },
   devices: { label: "Devices", className: "device-setup", mount: mountDevices },
   integrations: { label: "Integrations", className: "", mount: mountIntegrations },

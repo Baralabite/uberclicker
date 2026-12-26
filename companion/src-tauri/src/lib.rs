@@ -8,6 +8,7 @@ mod firmware;
 mod local;
 mod model;
 mod output;
+mod pointer;
 mod relay;
 mod serial;
 mod storage;
@@ -241,6 +242,7 @@ pub fn run() {
                 commands,
                 path,
             });
+            app.manage(pointer::Pointer::default());
             app.manage(serial::SerialState::default());
             local::install(app.handle(), config.join("local-control.sha256"));
             let name = &app.package_info().name;
@@ -277,6 +279,10 @@ pub fn run() {
                     }
                     "pause" => {
                         let _ = app.state::<channels::Channels>().pause_all();
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = pointer::pointer_stop(app.state()).await;
+                        });
                     }
                     "quit" => app.exit(0),
                     _ => {}
@@ -285,12 +291,19 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" { return; }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
             }
         })
         .invoke_handler(tauri::generate_handler![
+            pointer::pointer_start,
+            pointer::pointer_stop,
+            pointer::pointer_status,
+            pointer::pointer_displays,
+            pointer::pointer_preview,
+            pointer::video::pointer_decklinks,
             local::local_status,
             local::local_enable,
             local::local_disable,

@@ -42,3 +42,7 @@ and process plugins. Generated npm notices include their license texts. Android 
 Google Play In-App Updates; native dependency notices list its resolved components.
 Desktop USB access uses `serialport` 4.10.1 (MPL-2.0), with unmodified upstream
 source available from https://crates.io/crates/serialport/4.10.1.
+
+SuperPointer uses [grafton-ndi 3.1.0](https://crates.io/crates/grafton-ndi/3.1.0)
+(Apache-2.0 AND MIT). Users supply the NDI runtime separately. The optional
+DeckLink output invokes a separately installed FFmpeg executable.

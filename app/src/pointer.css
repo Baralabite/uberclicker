@@ -1,0 +1,31 @@
+.pointer-page { max-width: 800px; padding-top: 22px; }
+.pointer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.pointer-header h1, .pointer-page button { margin: 0; }
+.pointer-page p:empty { display: none; }
+.pointer-page .hint { max-width: none; margin: 8px 0; }
+.pointer-page fieldset { padding: 0; margin: 0; border: none; min-width: 0; }
+.pointer-page :is(button, select) { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+.pointer-page select { padding-left: 9px; }
+.pointer-source, #pointer-hardware { display: flex; align-items: end; gap: 12px; }
+.pointer-source label, #pointer-hardware label:first-child { flex: 1; }
+.pointer-design { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(170px, 1fr); align-items: center; gap: 24px; margin: 20px 0; }
+.pointer-slide { border-radius: 10px; overflow: hidden; position: relative; }
+.pointer-slide svg { display: block; width: 100%; }
+.pointer-slide canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pointer-slide .interactive { cursor: crosshair; touch-action: none; }
+.pointer-design fieldset { display: grid; gap: 12px; }
+.pointer-design input[type=range] { margin: 0; padding: 0; min-height: 22px; accent-color: var(--accent); }
+#pointer-colours, #pointer-colours label { display: flex; align-items: center; flex-direction: row; gap: 12px; }
+#pointer-colours { margin-left: 4px; }
+#pointer-colours button { width: 26px; min-height: 26px; border-radius: 50%; padding: 0; }
+#pointer-colours button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#pointer-colours input { width: 38px; padding: 2px; min-height: 32px; }
+.pointer-outputs legend { font-size: 19px; font-weight: 650; margin-bottom: 6px; padding: 0; }
+.pointer-outputs > label, #pointer-displays label { display: flex; flex-direction: row; align-items: center; min-height: 42px; gap: 12px; border-top: 1px solid var(--line); cursor: pointer; }
+.pointer-outputs input { width: 18px; min-height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.pointer-outputs small { color: #52617a; margin-left: auto; font-size: 13px; font-weight: 500; text-align: right; }
+#pointer-hardware { padding: 8px 0; }
+#pointer-hardware[hidden], #pointer-colours[hidden] { display: none; }
+#pointer-toggle { transition: none; }
+.pointer-page select { appearance: none; padding-right: 30px; background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2352617a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.pointer-design fieldset:disabled { opacity: .7; }

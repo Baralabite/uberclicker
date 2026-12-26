@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSMotionUsageDescription</key>
+	<string>Clikka uses phone tilt to aim the presentation pointer while you hold the pointer button.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Clikka lets Clikka Desktop find this remote and sends presentation cues directly to Clikka Desktop and OSC devices on your local network.</string>
 	<key>NSBonjourServices</key>

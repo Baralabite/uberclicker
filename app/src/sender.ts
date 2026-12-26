@@ -1,3 +1,4 @@
+import { mountPointerInput } from "./pointer-input";
 import { localControls } from "./local-control";
 import { readRemoteIdentity, saveRemoteIdentity } from "./remote-identity";
 import { capabilities } from "./capabilities";
@@ -22,7 +23,7 @@ export function mountSender(root: HTMLDivElement) {
   let registration: AbortController | undefined, pairing: AbortController | undefined;
   const direct = () => settings.mode !== "cloud";
   const lan = () => settings.mode === "lan";
-  let lanStatus = { ready: false, receivers: 0, error: "" };
+  let lanStatus = { ready: false, receivers: 0, pointers: 0, error: "" };
   let lanIdentity = "", lanOperation = Promise.resolve(), lanTimer: ReturnType<typeof setInterval> | undefined;
   let lanBoot = randomHex(4), lanSequence = 0;
   applyAppearance(settings);
@@ -49,6 +50,10 @@ export function mountSender(root: HTMLDivElement) {
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
         </svg><span id="cue-mode"></span>
+      </button>
+      <button type="button" id="cue-pointer" hidden disabled aria-pressed="false" aria-label="Hold to point">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+        Hold to point
       </button>
       <button type="button" id="cue-id-button" aria-haspopup="dialog">Device</button>
       <span id="osc-target" hidden></span>
@@ -88,6 +93,9 @@ export function mountSender(root: HTMLDivElement) {
   const oscTarget = root.querySelector<HTMLElement>("#osc-target")!;
   const oscFailure = root.querySelector<HTMLElement>("#osc-error")!;
   const lanLabel = root.querySelector<HTMLElement>("#lan-status")!;
+  const pointer = root.querySelector<HTMLButtonElement>("#cue-pointer")!;
+  const stopPointer = mountPointerInput(pointer, () => !!settings.tilt, sample => nativeCue.lanPointer(sample),
+    message => { oscError = message; update(); });
   function changeSettings(next: CueSettings) {
     const changed = next.mode !== settings.mode;
     settings = next;
@@ -109,8 +117,12 @@ export function mountSender(root: HTMLDivElement) {
     remotePairing.hidden = local;
     oscTarget.hidden = !osc;
     lanLabel.hidden = !localLan;
+    pointer.hidden = !mobile || !localLan;
+    pointer.disabled = pointer.hidden || !foreground() || !lanStatus.ready || !lanStatus.pointers;
+    if (pointer.disabled) stopPointer();
     const lanMessage = lanStatus.error || (lanStatus.ready
-      ? lanStatus.receivers ? `${lanStatus.receivers} LAN listener${lanStatus.receivers === 1 ? "" : "s"} connected` : "Discoverable on Wi-Fi · Add this remote in Clikka Desktop"
+      ? lanStatus.pointers ? (lanStatus.receivers ? "Pointer and cues connected" : "Pointer connected · No cue listeners")
+      : lanStatus.receivers ? `${lanStatus.receivers} LAN listener${lanStatus.receivers === 1 ? "" : "s"} connected` : "Discoverable on Wi-Fi · Open Pointer or LAN in Clikka Desktop"
       : "Starting LAN discovery…");
     if (lanLabel.textContent !== lanMessage) lanLabel.textContent = lanMessage;
     if (osc) {
@@ -310,7 +322,7 @@ export function mountSender(root: HTMLDivElement) {
     },
   });
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-click]")) button.onclick = () => {
-    if (button.disabled || !foreground()) return;
+    if (button.disabled || !foreground() || pointer.getAttribute("aria-pressed") === "true") return;
     void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
     const cue = button.dataset.click as Cue;
     void send(cue).catch(e => {
@@ -324,7 +336,7 @@ export function mountSender(root: HTMLDivElement) {
       if (desired !== lanIdentity) {
         if (lanIdentity) await nativeCue.lanStop();
         lanIdentity = "";
-        lanStatus = { ready: false, receivers: 0, error: "" };
+        lanStatus = { ready: false, receivers: 0, pointers: 0, error: "" };
         if (desired) {
           await nativeCue.lanStart(JSON.parse(desired));
           lanIdentity = desired;
@@ -336,7 +348,7 @@ export function mountSender(root: HTMLDivElement) {
         if (next.error) { await nativeCue.lanStop(); lanIdentity = ""; }
       }
       update();
-    }).catch(error => { lanStatus = { ready: false, receivers: 0, error: String(error) }; update(); });
+    }).catch(error => { lanStatus = { ready: false, receivers: 0, pointers: 0, error: String(error) }; update(); });
   }
   function lifecycle() {
     if (mobile) {

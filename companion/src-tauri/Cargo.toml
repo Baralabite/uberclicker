@@ -12,7 +12,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
@@ -34,6 +34,7 @@ serialport = { version = "4.10", default-features = false }
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2"
 mdns-sd = { version = "0.23.1", default-features = false }
+grafton-ndi = "3.1.0"
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
@@ -41,7 +42,7 @@ tauri = { version = "2", features = ["test"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = { version = "0.25", features = ["elcapitan"] }
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSRunningApplication", "libc"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSWindow", "NSRunningApplication", "libc"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray"] }
 keyring = { version = "3", features = ["apple-native"] }
 [target.'cfg(target_os = "windows")'.dependencies]

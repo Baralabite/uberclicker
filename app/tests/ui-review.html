@@ -64,7 +64,7 @@ if(surface==='receiver'||surface==='desktop'){
  const stageRemote = {transmitterId:"aabbccddeeff",transmitterName:"Stage clicker"};
  const nearby = [
    {...stageRemote,addresses:["192.0.2.10"],port:9000},
-   {transmitterId:"2".repeat(32),transmitterName:"Phone clicker",addresses:["192.0.2.11"],port:9000},
+   {transmitterId:"2".repeat(32),transmitterName:"Phone clicker",pointer:true,addresses:["192.0.2.11"],port:9000},
  ];
  const lanChannels = new Map();
  function createLanChannel(name,remotes=[]) {
@@ -76,7 +76,14 @@ if(surface==='receiver'||surface==='desktop'){
    return room;
  }
  if (!params.has("empty")) createLanChannel("Main stage",[stageRemote]);
+ let pointer=null;
  mockIPC(async(cmd,args)=>{switch(cmd){
+ case 'pointer_displays':return [{id:"1",name:"Built-in · 2560 × 1600"},{id:"2",name:"Projector · 1920 × 1080"}];
+ case 'pointer_status':return pointer?['Pointer connected',[]]:null;
+ case 'pointer_start':pointer=args.options;return;
+ case 'pointer_stop':pointer=null;return;
+ case 'pointer_preview':return (await import('@tauri-apps/api/event')).emit("clikka-pointer",{point:args.point,style:pointer.style});
+ case 'pointer_decklinks':return ["DeckLink 1"];
  case 'lan_discover':return structuredClone(nearby);
  case 'lan_channels':return structuredClone([...lanChannels.values()].map(channel=>{
    const {settings,status}=channelView(channel.room);

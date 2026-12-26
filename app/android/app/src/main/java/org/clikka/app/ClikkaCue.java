@@ -60,8 +60,23 @@ public class ClikkaCue extends Plugin {
             JSObject status = new JSObject();
             status.put("ready", lan != null && lan.ready());
             status.put("receivers", lan == null ? 0 : lan.receivers());
+            status.put("pointers", lan == null ? 0 : lan.pointers());
             if (lan != null && lan.error() != null) status.put("error", lan.error());
             call.resolve(status);
+        });
+    }
+
+    @PluginMethod
+    public void lanPointer(PluginCall call) {
+        double x = call.getDouble("x", -1.0), y = call.getDouble("y", -1.0);
+        boolean active = call.getBoolean("active", false);
+        if (active && !(x >= 0 && x <= 1 && y >= 0 && y <= 1)) {
+            call.reject("Invalid pointer position");
+            return;
+        }
+        lanExecutor.execute(() -> {
+            if (lan != null) lan.point(active, x, y);
+            call.resolve();
         });
     }
 

@@ -1,13 +1,13 @@
 # Clikka store review
 
-The native apps are free presentation remotes. A customer normally pairs the phone in Clikka Desktop and assigns it to an active Cloud Channel. For review, the hosted stage pairs a fresh phone, listens to the production relay and advances a three-slide presentation in the reviewer's browser.
+The native apps are free presentation remotes. [LAN](../../docs/lan.md) and direct OSC work locally without an account, subscription or internet connection. Cloud is optional and uses an active channel. To demonstrate Cloud for review, the hosted stage pairs a fresh phone, listens to the production relay and advances a three-slide presentation in the reviewer's browser.
 
 Use the [listing copy and assets](listing.md) for the two existing store records.
 
-## Review instructions
+## Review instructions for the Cloud demo
 
 1. Open the stage for the relevant store on a second device. Use the access code saved in that store’s private review notes.
-2. Keep the stage visible and launch Clikka on the phone. Enter the eight-character code from the phone and choose **Pair phone**. A phone paired on a previous run can send immediately.
+2. Keep the stage visible and launch Clikka on the phone. If needed, tap the current mode, select **Cloud** and save. Enter the eight-character code from the phone and choose **Pair phone**. A phone paired on a previous run can send immediately.
 3. Tap the large forward arrow twice. The presentation moves from the opening slide to **The live cue** and then **Closing slide**. Tap the small back arrow to return to **The live cue**.
 4. Reopen the app to verify that pairing persists. Closing the receiver pauses output. Reopening the stage makes it available again.
 

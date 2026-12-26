@@ -9,7 +9,8 @@ export const nativeCue = registerPlugin<{
   send(packet: OscPacket): Promise<void>;
   lanStart(identity: { transmitterId: string; transmitterName: string }): Promise<void>;
   lanStop(): Promise<void>;
-  lanStatus(): Promise<{ ready: boolean; receivers: number; error?: string }>;
+  lanStatus(): Promise<{ ready: boolean; receivers: number; pointers: number; error?: string }>;
+  lanPointer(sample: import("./pointer-input").Sample): Promise<void>;
   lanSend(cue: { button: "previous" | "next"; idempotencyKey: string }): Promise<{ receivers: number }>;
   checkPlayUpdate(): Promise<{ available: boolean; versionCode?: number }>;
   openAppStore(): Promise<void>;

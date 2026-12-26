@@ -12,7 +12,7 @@ LAN mode is independent of Cloud Channels and the USB configuration protocol. A 
 
 ## Cue stream
 
-A remote sends UTF-8 JSON objects, one per LF-terminated line, with no binary prefix. Each frame is limited to 512 bytes excluding the LF. The TCP stream is sender-to-receiver only.
+A remote sends UTF-8 JSON objects, one per LF-terminated line, with no binary prefix. Each frame is limited to 512 bytes excluding the LF. Cue connections are sender-to-receiver only. The optional pointer subscription below uses a separate connection.
 
 The first frame on every connection is a hello, repeated approximately every five seconds as a heartbeat.
 
@@ -31,3 +31,16 @@ The key is the stable ID followed by a colon, a nonzero eight-digit lowercase he
 Receivers must validate the protocol version, matched identity, button direction and press key, and require a hello on the connection before accepting cues. An invalid or oversized frame closes the connection. Receivers deduplicate recently seen press keys and disconnect/retry when the stream stops responding for 15 seconds. There are no stored offline cues or delivery acknowledgements. A remote may support up to eight simultaneous listener connections.
 
 LAN Channel mappings and assigned remote identities are stored on each receiver. The transport uses a trusted LAN and provides no cryptographic authentication or encryption. It does not access the cloud API or account billing.
+
+## Optional SuperPointer stream
+
+Pointer-capable phones include `pointer=1` in the same DNS-SD TXT record. A desktop that selects the phone for [SuperPointer](../docs/superpointer.md) opens a **separate** TCP connection to its advertised port and sends one ASCII `P` byte (0x50, no newline) immediately. This is the only permitted receiver input. Never send it on a cue connection or to a remote without this capability.
+
+The normal hello is still first and repeats as a heartbeat. The phone switches this connection to pointer frames only, excluding it from the cue listener count. A cue already in flight during subscription is ignored. Cue-only listeners never receive pointer frames.
+
+```json
+{"v":1,"type":"pointer","transmitterId":"0123456789abcdef0123456789abcdef","active":true,"x":0.5,"y":0.045}
+{"v":1,"type":"pointer","transmitterId":"0123456789abcdef0123456789abcdef","active":false}
+```
+
+Each frame is one JSON line with the existing 512-byte limit. Require the selected 32-character phone ID and a valid hello before accepting samples. Active coordinates are finite numbers in [0, 1], increasing rightwards and downwards. The phone sends up to 50 updates per second and refreshes a stationary hold about every 150 ms. Display only the newest position. Clear it on release, disconnect, or 600 ms without a position, even if hello frames continue. Never route these samples through cue mappings or the cue log.

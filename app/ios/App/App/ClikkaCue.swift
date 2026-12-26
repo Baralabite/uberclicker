@@ -19,6 +19,7 @@ class ClikkaCue: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "lanStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lanStop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lanStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lanPointer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lanSend", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openAppStore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getStorefront", returnType: CAPPluginReturnPromise)
@@ -57,8 +58,22 @@ class ClikkaCue: CAPPlugin, CAPBridgedPlugin {
     @objc func lanStatus(_ call: CAPPluginCall) {
         lanQueue.async {
             var status: [String: Any] = ["ready": self.lan?.ready ?? false, "receivers": self.lan?.receivers ?? 0]
+            status["pointers"] = self.lan?.pointers ?? 0
             if let error = self.lan?.error { status["error"] = error }
             call.resolve(status)
+        }
+    }
+
+    @objc func lanPointer(_ call: CAPPluginCall) {
+        let active = call.getBool("active") ?? false
+        let x = call.getDouble("x") ?? -1, y = call.getDouble("y") ?? -1
+        guard !active || ((0...1).contains(x) && (0...1).contains(y)) else {
+            call.reject("Invalid pointer position")
+            return
+        }
+        lanQueue.async {
+            self.lan?.point(active: active, x: x, y: y)
+            call.resolve()
         }
     }
 
@@ -135,6 +150,8 @@ private final class LanRemote {
         let connection: NWConnection
         var ready = false
         var sending = false
+        var pointer = false
+        var pending: Data?
         init(_ connection: NWConnection) { self.connection = connection }
     }
 
@@ -146,7 +163,8 @@ private final class LanRemote {
     private var peers: [ObjectIdentifier: Peer] = [:]
     private(set) var ready = false
     private(set) var error: String?
-    var receivers: Int { peers.values.filter { $0.ready }.count }
+    var receivers: Int { peers.values.filter { $0.ready && !$0.pointer }.count }
+    var pointers: Int { peers.values.filter { $0.ready && $0.pointer }.count }
 
     init(id: String, name: String, queue: DispatchQueue) throws {
         self.id = id
@@ -156,7 +174,7 @@ private final class LanRemote {
         if let tcp = parameters.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options { tcp.noDelay = true }
         listener = try NWListener(using: parameters)
         timer = DispatchSource.makeTimerSource(queue: queue)
-        let txt = NetService.data(fromTXTRecord: ["v": Data("1".utf8), "id": Data(id.utf8), "name": Data(name.utf8)])
+        let txt = NetService.data(fromTXTRecord: ["v": Data("1".utf8), "pointer": Data("1".utf8), "id": Data(id.utf8), "name": Data(name.utf8)])
         listener.service = NWListener.Service(name: "Clikka-" + id, type: "_clikka._tcp", txtRecord: txt)
         listener.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
@@ -202,9 +220,15 @@ private final class LanRemote {
             case .ready:
                 peer.ready = true
                 _ = self.send(self.frame(), to: peer)
-                // The stream is push-only. Reading detects disconnect or unexpected input.
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, _, _ in
-                    self?.remove(key)
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self, weak peer] data, _, done, error in
+                    guard !done, error == nil, data == Data("P".utf8), let peer else {
+                        self?.remove(key)
+                        return
+                    }
+                    peer.pointer = true
+                    peer.connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, _, _ in
+                        self?.remove(key)
+                    }
                 }
             case .cancelled, .failed: self.remove(key)
             default: break
@@ -223,20 +247,38 @@ private final class LanRemote {
     private func send(_ data: Data, to peer: Peer) -> Bool {
         let key = ObjectIdentifier(peer.connection)
         // No unbounded backlog when a listener stops reading.
-        if peer.sending { remove(key); return false }
+        if peer.sending {
+            if peer.pointer { peer.pending = data; return true }
+            remove(key)
+            return false
+        }
         peer.sending = true
         peer.connection.send(content: data, completion: .contentProcessed { [weak self, weak peer] error in
             if error != nil { self?.remove(key) }
-            else { peer?.sending = false }
+            else if let peer {
+                peer.sending = false
+                if let data = peer.pending {
+                    peer.pending = nil
+                    _ = self?.send(data, to: peer)
+                }
+            }
         })
         return true
+    }
+
+    func point(active: Bool, x: Double, y: Double) {
+        var message: [String: Any] = ["v": 1, "type": "pointer", "transmitterId": id, "active": active]
+        if active { message["x"] = x; message["y"] = y }
+        guard var data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        data.append(10)
+        for peer in peers.values where peer.ready && peer.pointer { _ = send(data, to: peer) }
     }
 
     @discardableResult
     func broadcast(button: String? = nil, key: String? = nil) -> Int {
         let data = frame(button: button, key: key)
         return Array(peers.values).filter { peer in
-            guard peer.ready, button != nil || !peer.sending else { return false }
+            guard peer.ready, button == nil ? !peer.sending : !peer.pointer else { return false }
             return send(data, to: peer)
         }.count
     }

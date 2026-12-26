@@ -19,6 +19,7 @@ See [dependency licenses](docs/dependencies.md).
 
 - [Website](https://clikka.org/), [get started with Clikka Desktop](https://clikka.org/#downloads) and [GitHub releases](https://github.com/Baralabite/uberclicker/releases)
 - [Direct configuration, multi-transmitter reception and outputs](docs/user-guide.md)
+- [SuperPointer](docs/superpointer.md) — phone-controlled dot, halo or spotlight on presentation displays, capture windows and video outputs
 - [LAN Channels](docs/lan.md) — free direct Wi-Fi discovery and cues for M5, mobile remote, Clikka Desktop and Bitfocus Companion
 - [Cloud relay and Clikka Desktop](docs/cloud.md) — TX over Wi-Fi to keyboard/OSC on a computer
 - [REST API and MCP](docs/integrations.md) — control Clikka Desktop locally or send cues to a Cloud Channel from scripts or assistants

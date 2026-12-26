@@ -12,6 +12,7 @@ import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.HashSet;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +23,7 @@ final class LanRemote implements AutoCloseable {
     private final ServerSocketChannel server;
     private final NsdManager nsd;
     private final ArrayList<SocketChannel> peers = new ArrayList<>();
+    private final HashSet<SocketChannel> pointers = new HashSet<>();
     private final ScheduledFuture<?> poll;
     private volatile boolean registered, closed;
     private volatile String error;
@@ -52,6 +54,7 @@ final class LanRemote implements AutoCloseable {
             info.setServiceType("_clikka._tcp.");
             info.setPort(server.socket().getLocalPort());
             info.setAttribute("v", "1");
+            info.setAttribute("pointer", "1");
             info.setAttribute("id", id);
             info.setAttribute("name", name);
             nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration);
@@ -66,7 +69,8 @@ final class LanRemote implements AutoCloseable {
 
     boolean ready() { return registered && !closed; }
     String error() { return error; }
-    int receivers() { return peers.size(); }
+    int receivers() { return peers.size() - pointers.size(); }
+    int pointers() { return pointers.size(); }
     boolean validKey(String key) {
         return key.matches(id + ":[a-f0-9]{8}:[a-f0-9]{8}") &&
                 !key.substring(id.length()).contains(":00000000");
@@ -95,11 +99,22 @@ final class LanRemote implements AutoCloseable {
     }
 
     int broadcast(String button, String key) {
-        byte[] data = frame(button, key);
+        return broadcast(frame(button, key), button == null, false);
+    }
+
+    void point(boolean active, double x, double y) {
+        String fields = active ? ",\"x\":" + x + ",\"y\":" + y : "";
+        String line = "{\"v\":1,\"type\":\"pointer\",\"transmitterId\":\"" + id +
+                "\",\"active\":" + active + fields + "}\n";
+        broadcast(line.getBytes(StandardCharsets.UTF_8), false, true);
+    }
+
+    private int broadcast(byte[] data, boolean heartbeat, boolean pointer) {
         int sent = 0;
         Iterator<SocketChannel> iterator = peers.iterator();
         while (iterator.hasNext()) {
             SocketChannel peer = iterator.next();
+            if (!heartbeat && pointers.contains(peer) != pointer) continue;
             if (send(peer, data)) sent++;
             else { closePeer(peer); iterator.remove(); }
         }
@@ -113,7 +128,11 @@ final class LanRemote implements AutoCloseable {
             while (iterator.hasNext()) {
                 SocketChannel peer = iterator.next();
                 try {
-                    if (peer.read(ByteBuffer.allocate(1)) == 0) continue;
+                    ByteBuffer request = ByteBuffer.allocate(1);
+                    int count = peer.read(request);
+                    if (count == 0) continue;
+                    // Only explicitly subscribed connections receive pointer frames.
+                    if (count == 1 && request.get(0) == 'P' && pointers.add(peer)) continue;
                 } catch (Exception ignored) {}
                 closePeer(peer);
                 iterator.remove();
@@ -142,7 +161,8 @@ final class LanRemote implements AutoCloseable {
         catch (Exception ignored) {}
     }
 
-    private static void closePeer(SocketChannel peer) {
+    private void closePeer(SocketChannel peer) {
+        pointers.remove(peer);
         try { peer.close(); } catch (Exception ignored) {}
     }
 

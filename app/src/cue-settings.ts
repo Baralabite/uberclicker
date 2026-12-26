@@ -8,10 +8,10 @@ const key = "clikka_cue_settings_v1";
 const canSendOsc = mobile || desktop;
 const defaults = { background: "#2c50c8", foreground: "#ffffff", opacity: 100 };
 type Appearance = typeof defaults;
-export type CueSettings = Appearance & { mode: "cloud" | "osc" | "lan"; endpoints: Endpoint[] };
+export type CueSettings = Appearance & { mode: "cloud" | "osc" | "lan"; endpoints: Endpoint[]; tilt?: boolean };
 
 export function checkedCueSettings(saved: CueSettings): CueSettings {
-  if (!saved || !["cloud", "osc", "lan"].includes(saved.mode) ||
+  if (!saved || (saved.tilt !== undefined && typeof saved.tilt !== "boolean") || !["cloud", "osc", "lan"].includes(saved.mode) ||
       ![saved.background, saved.foreground].every(color => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) ||
       !Number.isInteger(saved.opacity) || saved.opacity < 0 || saved.opacity > 100 ||
       !Array.isArray(saved.endpoints) || (saved.mode === "osc" && !saved.endpoints.length))
@@ -110,7 +110,8 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
         <label><input type="radio" name="mode" value="osc" ${canSendOsc ? "" : "disabled"}><span>OSC</span></label>
       </div>
       <p class="hint cloud-hint">${canSendOsc ? "Send cues through your paired Cloud Channels." : "For direct OSC, use the iOS or Android app or Clikka Desktop. Browsers can’t send UDP."}</p>
-      <p class="hint lan-hint" hidden>Connect to the same Wi-Fi as Clikka Desktop. Find this phone in its LAN channel and add it. LAN mode works free, without an account or internet.</p>
+      <p class="hint lan-hint" hidden>Connect to the same Wi-Fi as Clikka Desktop. Find this phone in its LAN channel and add it. For the laser pointer, select this phone under Pointer in Clikka Desktop.</p>
+      <label class="tilt-control" hidden><input type="checkbox" name="tilt">Tilt phone to aim instead of dragging</label>
       <div class="osc-options" hidden>
         <p class="hint">Send directly over UDP without pairing.</p>
         <div class="osc-endpoints"></div>
@@ -152,6 +153,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
     form.querySelector<HTMLElement>(".osc-options")!.hidden = !osc.checked;
     form.querySelector<HTMLElement>(".cloud-hint")!.hidden = osc.checked || !!lan?.checked;
     form.querySelector<HTMLElement>(".lan-hint")!.hidden = !lan?.checked;
+    form.querySelector<HTMLElement>(".tilt-control")!.hidden = !lan?.checked;
     colours(form, appearance());
     for (const name of ["background", "foreground", "opacity"]) {
       const field = input(name);
@@ -177,6 +179,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
   form.onsubmit = event => {
     event.preventDefault();
     const settings: CueSettings = { ...appearance(), mode: osc.checked ? "osc" : lan?.checked ? "lan" : "cloud", endpoints: getSettings().endpoints };
+    if (input("tilt").checked) settings.tilt = true;
     if (osc.checked) {
       settings.endpoints = [];
       for (const [i, group] of groups().entries()) {
@@ -199,6 +202,7 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
   function open() {
     const settings = getSettings();
     form.querySelector<HTMLInputElement>(`[value="${settings.mode}"]`)!.checked = true;
+    input("tilt").checked = !!settings.tilt;
     endpoints.replaceChildren(...(settings.endpoints.length ? settings.endpoints : [newEndpoint()]).map(endpointFields));
     numberEndpoints();
     setColours(settings);

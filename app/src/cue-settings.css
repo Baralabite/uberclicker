@@ -72,3 +72,5 @@
   .colour-controls label { gap: 4px; font-size: 13px; }
   #cue-settings .colour-controls .colour-value { font-size: 11px; }
 }
+#cue-settings .tilt-control { flex-direction: row; align-items: center; margin-top: 12px; min-height: 44px; }
+#cue-settings .tilt-control input { width: 20px; min-height: 20px; accent-color: var(--accent); }

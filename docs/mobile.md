@@ -1,6 +1,6 @@
 # Clikka mobile remote
 
-The Capacitor iOS and Android apps use the same `app/src` frontend as Clikka Desktop. In Cloud mode, phones send Previous and Next to a Cloud Channel and the receiving computer runs keyboard and OSC output. In OSC mode, phones send commands directly over UDP. USB configuration
+The Capacitor iOS and Android apps use the same `app/src` frontend as Clikka Desktop. For free local control, use **LAN** (1.0.3 or later) with Clikka Desktop or **OSC** (1.0.2 or later) with compatible receivers. Use a trusted private network. Neither mode requires a Clikka account or internet access. Optional **Cloud** mode sends cues over the internet and requires an active channel. Creating a channel requires a trial or paid Pro subscription. USB configuration
 requires Clikka Desktop.
 
 The iOS and Android apps open directly to **Cue**. The remote fills the screen
@@ -9,7 +9,7 @@ open Cue. Manage channels and clickers in the web portal or Clikka Desktop.
 
 ## Settings
 
-Tap the mode name in the top left of Cue to open **Settings**, even before pairing. Cloud is the default. The mode, endpoints and appearance are saved locally. Under **Appearance**, tap either colour to change the background or arrows, then adjust foreground opacity. **Reset colours** restores blue and white. Tap **Save** to apply changes.
+Tap the mode name in the top left of Cue to open **Settings**, even before pairing. If LAN is missing, check the store for version 1.0.3 or later. Version 1.0.2 supports direct OSC. Cloud is the default. The mode, endpoints and appearance are saved locally. Under **Appearance**, tap either colour to change the background or arrows, then adjust foreground opacity. **Reset colours** restores blue and white. Tap **Save** to apply changes.
 
 ## Direct OSC
 
@@ -96,3 +96,7 @@ workflow builds Android debug and iOS simulator artifacts without publishing.
 ## LAN remote mode
 
 Choose **LAN** in Cue settings to publish this phone on your local Wi-Fi. Add it to a LAN Channel in Clikka Desktop or a LAN connection in Bitfocus Companion. See [LAN Channels](lan.md).
+
+### SuperPointer
+
+In version 1.0.4 or later, choose **LAN** and keep the app open. In a compatible version of Clikka Desktop, choose **Pointer → Phone on LAN**, select your device and start output. Press **Hold to point**, drag to aim and release to hide the pointer. To aim by tilting your device, enable **Tilt phone to aim** in LAN settings. The pointer works independently of the slide controls. See [SuperPointer](superpointer.md) for setup and troubleshooting.
