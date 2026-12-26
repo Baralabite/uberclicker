@@ -1,8 +1,8 @@
-# Cloud Channels and Client Companions
+# Cloud Channels and listeners
 
-Clickers publish to a Cloud Channel; Client Companions subscribe to it. Desktop Companion can listen to multiple channels. Each channel can also receive [USB serial cues](redundant-clicks.md). Existing `room` fields, storage keys and API paths remain for compatibility.
+Clickers publish to a Cloud Channel; listeners subscribe to it. Clikka Desktop can listen to multiple channels. Each channel can also receive [USB serial cues](redundant-clicks.md). Existing `room` fields, storage keys and API paths remain for compatibility.
 
-The TX connects over Wi-Fi to `wss://api.clikka.org`. The Tauri companion
+The TX connects over Wi-Fi to `wss://api.clikka.org`. Clikka Desktop
 receives button events and submits keyboard presses and/or OSC messages on the
 computer. The relay is deployed in the info@qcecollective.com Cloudflare account.
 Firmware still requires a physical hardware test; compile/host checks do not
@@ -12,12 +12,12 @@ For scripts and AI clients, see [REST API and MCP setup, key management and logs
 
 ## Connect
 
-1. Open **Cloud** in [Clikka Companion](https://clikka.org/#downloads) and sign in with the emailed code.
+1. Open **Cloud** in [Clikka Desktop](https://clikka.org/#downloads) and sign in with the emailed code.
 2. Create a Cloud Channel using the free trial slot. New accounts receive one free channel for 30 days from account creation, with no payment method required. Buy channels at any time for AUD $25/year per slot.
 3. On an M5, select the clicker in **Devices** to save Wi-Fi and enable Cloud actions. The clicker connects and displays an eight-character code. To reopen the code or check Cloud status, press both TX buttons, select **Cloud pairing** with B1/B2, and retry with B1 if prompted. Open the iOS or Android app to see its pairing code.
 4. In **Cloud → Cue Remote → Add**, enter that code. Hardware codes expire after ten minutes and can be claimed once. The app’s pairing ID remains available after linking and additional accounts can use it to route cues to their channels. Tap **Roll pairing code** in the app to invalidate the old code for future pairing.
 5. Tap a clicker in the **Cue Remote** table, tick the channels it should send to, and **Save**. **Unlink** is in the same dialog. Use **Add Channel** above the channels table to create another channel; tap a channel to rename or revoke it.
-6. In each Client Companion's **Listen**, paste the channel's Client Companion code while output is paused. Save keyboard/OSC mappings, then choose **Enable output**. Up to eight Companions can listen to a channel. Each Companion listens to one channel at a time.
+6. In each listener’s **Listen**, paste the channel's listener code while output is paused. Save keyboard/OSC mappings, then choose **Enable output**. Up to eight listeners can connect to a channel.
 
 Manual publisher codes remain available for older clients. Account-linked clickers have their own stored credentials, independent of the account’s channel allowance. **Unlink** removes a reusable-code app clicker from the current account and stops cues to that account’s channels. For hardware that uses one-time pairing, unlinking revokes its account credentials. Reset the hardware’s account connection before linking it again.
 
@@ -29,12 +29,12 @@ The account plan sets how many channels can receive. The free trial ends when 30
 
 Accounts and sessions use Better Auth with Cloudflare D1. Cloudflare Email Service sends sign-in, verification and reset links. Passwords require at least 12 characters, email verification is required, and reset revokes existing sessions. Google sign-in is implemented but disabled until a Google OAuth client is configured; it is not advertised as available.
 
-The companion enables output automatically after connecting to its saved channel on
+Clikka Desktop enables output automatically after connecting to its saved channel on
 startup. In **Startup settings**, turn off **Enable output on startup** to start paused;
 the preference is saved, including across upgrades. New channels stay paused while
 you pair and configure them. A channel can keep running through a Cloud outage while its configured USB receiver is connected.
 
-**Start on boot** is off by default. Enable it under **Startup settings** to launch Companion
+**Start on boot** is off by default. Enable it under **Startup settings** to launch Clikka Desktop
 when you sign in on macOS, Windows, or Linux. This uses a macOS LaunchAgent,
 Windows user startup registration, or a Linux XDG desktop autostart entry through
 the [Tauri autostart plugin](https://v2.tauri.app/plugin/autostart/). It runs in your
@@ -88,7 +88,7 @@ There is no D1 migration for this feature.
 
 ## Idle behavior and cost
 
-Idle WebSockets stay connected using Durable Object hibernation. The companion
+Idle WebSockets stay connected using Durable Object hibernation. Clikka Desktop
 sends `ping`, answered by Cloudflare's built-in `setWebSocketAutoResponse`; the TX
 uses protocol Ping/Pong. Neither heartbeat wakes the object or incurs idle-duration
 charges. Clickers make no periodic cloud clock requests. Hardware sends its battery level on connection and when the once-per-minute reading changes, waking its own object briefly to save the reading.
@@ -119,13 +119,13 @@ There is no fixed latency guarantee; measure cold and warm p50/p95/p99 separatel
 
 ## Remote identity
 
-Hardware uses its existing 12-character hardware ID and configured name. Phone and computer remotes generate a 32-character ID stored with their editable name in local device preferences. Changing the name or rolling the pairing code does not change that ID. Cloud cues carry the public ID and name through to Companion's channel activity and Bitfocus module. Older account-linked publishers use their registered clicker ID and name until they advertise their device identity.
+Hardware uses its existing 12-character hardware ID and configured name. Phone and computer remotes generate a 32-character ID stored with their editable name in local device preferences. Changing the name or rolling the pairing code does not change that ID. Cloud cues carry the public ID and name through to Clikka Desktop's channel activity and Bitfocus module. Older account-linked publishers use their registered clicker ID and name until they advertise their device identity.
 
 ## Relay protocol 1
 
 `POST /v1/rooms` creates a random 128-bit room ID and independent random 256-bit
 publisher/receiver capabilities. Creation requires a verified account, is limited to five requests
-per minute per user, and requires an unused account slot. The service stores only SHA-256 token hashes; the companion
+per minute per user, and requires an unused account slot. The service stores only SHA-256 token hashes; Clikka Desktop
 stores its capabilities in Keychain / Credential Manager / Secret Service. Ordinary
 settings files contain mappings and the startup output preference. The TX stores its publisher capability in
 the existing NVS record; physical flash extraction is outside its confidentiality
@@ -141,7 +141,7 @@ An account-linked TX has one active session per clicker. After a power loss,
 the relay accepts a fresh connection with the saved credentials even if the
 old socket still appears open. It closes the old socket, drops its pending
 acknowledgements and issues a new session. The TX can restart its sequence at
-one. Channel assignments and armed Companion listeners stay in place.
+one. Channel assignments and armed Clikka Desktop listeners stay in place.
 
 An account clicker reconnecting with its valid but revoked token receives a
 WebSocket close with code `1008` and reason `Clicker unlinked`, matching live
@@ -166,7 +166,7 @@ respectively. Each value is nonzero. The first field must match the click's
 for Cloud-only clicks. Beacons share the packet counter, so gaps are expected.
 Both direct rooms and linked clickers forward the key unchanged when present.
 Older clients can omit it. The WebSocket sequence and acknowledgement ID remain
-independent. Software senders use the session and sequence as the key. The relay supplies that same fallback for legacy clients and integration cues. Companion checks the key on every delivery, including [USB to Companion](redundant-clicks.md), and logs duplicate arrivals without dispatching a second action.
+independent. Software senders use the session and sequence as the key. The relay supplies that same fallback for legacy clients and integration cues. Clikka Desktop checks the key on every delivery, including [USB to Desktop](redundant-clicks.md), and logs duplicate arrivals without dispatching a second action.
 
 Modern TXs include `transmitterId` and `transmitterName` with clock sync. The ID is a lowercase 12-digit hardware ID or 32-digit app-generated ID. The name is UTF-8, up to 80 bytes. The relay attaches the stored identity to each cue. Older account-linked publishers use the registered name and ID, including an existing hardware ID sent with a click. Legacy direct publishers may omit identity. All TXs with the room's publisher token are trusted to report their own public device identity.
 
@@ -176,7 +176,7 @@ receivers. `id` is `session:seq`. Receivers reject duplicates, stale events, and
 events invalidated by pause/reconnect/mapping changes, including before native
 output. Clicks are never retained for offline delivery or replayed on reconnect.
 
-The companion responds `{v:1,type:"ack",id,status}` with `submitted`, `rejected`,
+Clikka Desktop responds `{v:1,type:"ack",id,status}` with `submitted`, `rejected`,
 or `unknown`. The relay forwards each listener’s correlated `result` to the TX. Current clickers display the first listener response; it does not confirm that all listeners acted. Check each output when delivery is uncertain. Submitted means
 the local API accepted the output, not that PowerPoint/QLab/etc. acted. Lost ACKs
 remain uncertain; no automatic cue retry is safe. Both keyboard and OSC can be
@@ -208,22 +208,20 @@ The macOS build produces `.app` and `.dmg`; native Windows/Linux runners produce
 their installers. macOS signing/notarization and Windows signing require the
 release owner's certificates. No signing identity is configured here. The Cloudflare account uses Workers Paid for outbound login email.
 
-The **Cloud and desktop companion** GitHub Actions workflow tests and packages
+The **Cloud and Clikka Desktop** GitHub Actions workflow tests and packages
 the desktop app on pull requests and relevant pushes to `main`. After all cloud
-and desktop checks pass on `main`, it publishes a GitHub prerelease tagged
+and desktop checks pass on `main`, it creates a GitHub draft tagged
 `companion-build-<run ID>-<attempt>`. You can also publish by running the workflow
 manually on `main`; dispatches on other branches only build and test. Each release
 records its source commit and contains a universal macOS `.dmg` (Apple silicon
 and Intel), a Windows x64 `.exe`, and Linux x64 `.deb` and `.AppImage` installers.
 CI artifacts remain available for each platform. A draft becomes public only
-after all four installers have uploaded successfully.
+after all four installers have uploaded successfully and the Mac app, updater
+and disk image have been signed, notarized and verified.
 
 Download from the main page's **Downloads** section or
-[Clikka Companion releases](https://github.com/Baralabite/uberclicker/releases?q=companion-build).
-Expand **Assets** on the newest Clikka Companion preview. These builds are unsigned and
-macOS builds are not notarized, so the OS may block installation or show a publisher
-warning. Companion releases are separate from firmware prerelease tags and are
-not offered by the firmware installer or OTA feed.
+[the latest Clikka Desktop release](https://clikka.org/download/companion).
+Expand **Assets** to choose the installer for your operating system.
 
 Both targets use `app/src`: the shared shell, device editor, receiver UI and serial
 protocol. Tauri embeds `app/dist`; `companion` contains only the desktop build
@@ -232,22 +230,22 @@ Rust `serialport` with the same TypeScript framing, bounds and request correlati
 Switching sections preserves edits and receiver state. Cloud reception and native
 output continue in Rust independently of the displayed section or hidden window.
 
-`cloud/wrangler.jsonc` publishes the relay at `api.clikka.org` and the Companion account API at `app.clikka.org`. Browser pages, including `/setup/`, redirect to Companion downloads. WebSocket clickers use D1 on connection and account activity. REST API and MCP requests check the key and channel allowance in D1 on each call and record the outcome in a bounded account log. The billing Durable Object serializes checkout, revocation and webhook reconciliation per account. Webhooks verify Stripe signatures and reread current subscriptions, so delayed events cannot restore canceled access.
+`cloud/wrangler.jsonc` publishes the relay at `api.clikka.org` and the Clikka Desktop account API at `app.clikka.org`. Browser pages, including `/setup/`, redirect to Clikka Desktop downloads. WebSocket clickers use D1 on connection and account activity. REST API and MCP requests check the key and channel allowance in D1 on each call and record the outcome in a bounded account log. The billing Durable Object serializes checkout, revocation and webhook reconciliation per account. Webhooks verify Stripe signatures and reread current subscriptions, so delayed events cannot restore canceled access.
 
-For a fresh deployment, apply D1 migrations with `npx wrangler d1 migrations apply DB --remote`, then set encrypted secrets `BETTER_AUTH_SECRET`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` using `wrangler secret put`. Keep credentials out of source control. The annual Stripe price and fixed application origin are in `wrangler.jsonc`. Apply all migrations required by the Worker version before deploying it. Migrations through `0007_account_trial.sql` pool legacy channel entitlements by account and provide the signup-based trial slot while preserving previous subscription entitlements. The Companion clicker Pause and Resume controls require `0008_clicker_pauses.sql` and the matching Worker API. Checkout offers AUD $25/year per slot, with a quantity of 1–20. Enable subscription quantity updates for the annual price in the Stripe customer portal so subscribers can change their allowance. The archived monthly price remains configured solely for legacy subscription reconciliation; it cannot be selected for a new checkout. The live restricted key has customer, Checkout, subscription and billing portal write access and price read access.
+For a fresh deployment, apply D1 migrations with `npx wrangler d1 migrations apply DB --remote`, then set encrypted secrets `BETTER_AUTH_SECRET`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` using `wrangler secret put`. Keep credentials out of source control. The annual Stripe price and fixed application origin are in `wrangler.jsonc`. Apply all migrations required by the Worker version before deploying it. Migrations through `0007_account_trial.sql` pool legacy channel entitlements by account and provide the signup-based trial slot while preserving previous subscription entitlements. The Clikka Desktop clicker Pause and Resume controls require `0008_clicker_pauses.sql` and the matching Worker API. Checkout offers AUD $25/year per slot, with a quantity of 1–20. Enable subscription quantity updates for the annual price in the Stripe customer portal so subscribers can change their allowance. The archived monthly price remains configured solely for legacy subscription reconciliation; it cannot be selected for a new checkout. The live restricted key has customer, Checkout, subscription and billing portal write access and price read access.
 
 The Stripe webhook is `https://app.clikka.org/api/billing/webhook`, listening to Checkout completion, subscription created/updated/deleted/paused/resumed and invoice paid/payment_failed. Enable email sending for `clikka.org` in Cloudflare Email Service before setting `EMAIL_ENABLED=true`.
 
 Verified on 1 November 2026: local password/session and relay integration tests; destination isolation, revocation and billing reconciliation tests; user-confirmed live email sign-in and Stripe Checkout. A completed paid charge, renewal, physical hardware and live phone-to-native output have not been validated by this deployment task.
 
-### Flash hardware from Companion
+### Flash hardware from Clikka Desktop
 
 The **Flash** panel in **Devices** flashes ThinkNode M5 firmware through native USB on macOS,
 Windows and Linux. Select a port and published prerelease, verify the downloads,
 then explicitly start the write. Apply or cancel configuration edits before
 switching to Flash. Keep settings is the default; a full erase needs separate consent. See
-[desktop installation and recovery](flashing.md#desktop-companion-installation).
+[desktop installation and recovery](flashing.md#clikka-desktop-installation).
 
 ### Desktop account management
 
-Companion’s Cloud tab supports email-code sign-in, channel management and linked-clicker routing. Enter the emailed six-digit code in Companion; the session is stored in the operating system credential store, separately from receiver credentials. Checkout and billing open Stripe in the system browser, then show a reminder to return to Companion. Returning to the Cloud tab refreshes the account allowance. Deploy the updated cloud worker and capacity migration before distributing this Companion build.
+Clikka Desktop’s Cloud tab supports email-code sign-in, channel management and linked-clicker routing. Enter the emailed six-digit code in Clikka Desktop; the session is stored in the operating system credential store, separately from receiver credentials. Checkout and billing open Stripe in the system browser, then show a reminder to return to Clikka Desktop. Returning to the Cloud tab refreshes the account allowance. Deploy the updated cloud worker and capacity migration before distributing this Clikka Desktop build.

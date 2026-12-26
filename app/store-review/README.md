@@ -1,6 +1,6 @@
 # Clikka store review
 
-The native apps are free presentation remotes. A customer normally pairs the phone in Clikka Companion and assigns it to an active Cloud Channel. For review, the hosted stage pairs a fresh phone, listens to the production relay and advances a three-slide presentation in the reviewer's browser.
+The native apps are free presentation remotes. A customer normally pairs the phone in Clikka Desktop and assigns it to an active Cloud Channel. For review, the hosted stage pairs a fresh phone, listens to the production relay and advances a three-slide presentation in the reviewer's browser.
 
 Use the [listing copy and assets](listing.md) for the two existing store records.
 

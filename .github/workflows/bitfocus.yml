@@ -88,7 +88,7 @@ jobs:
 
           Download the `.tgz` module package under Assets. In Bitfocus Companion, open **Modules → Import module package**, select the archive, then add **Clikka → Cloud and network receiver** in Connections.
 
-          The module supports Clikka Cloud, identified OSC from Clikka remotes and Companion, conventional OSC, raw UDP and TCP.
+          The module supports Clikka Cloud, identified OSC from Clikka remotes and Clikka Desktop, conventional OSC, raw UDP and TCP.
 
           Setup and trigger instructions: https://clikka.org/bitfocus.html
           EOF

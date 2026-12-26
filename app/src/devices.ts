@@ -62,7 +62,7 @@ export function mountDevices(root: HTMLDivElement) {
     flashPanel.hidden = !selected || mode !== "flash";
     if (!selected && !preview) {
       configPanel.textContent = supported ? "Connect a clicker or receiver with a USB data cable, then select it from the list." :
-        "For USB access, open Devices in desktop Chrome over HTTPS or in Clikka Companion.";
+        "For USB access, open Devices in desktop Chrome over HTTPS or in Clikka Desktop.";
     } else if (!setup && (!selected || capabilities.canConfigureDevices)) {
       setup = mountSetup(configPanel, selected, controls, name => {
         if (!selected || !name || names.get(selected.id) === name) return;
@@ -99,7 +99,7 @@ export function mountDevices(root: HTMLDivElement) {
         else if (mode === "configure") void setup?.connect();
         else if (setup?.probing) await releasePort();
         if (mode === "flash" && selected.nativeUsb && !desktop) {
-          flashPanel.textContent = "Use Clikka Companion on desktop to flash a T-Beam Supreme receiver.";
+          flashPanel.textContent = "Use Clikka Desktop to flash a T-Beam Supreme receiver.";
         } else if (mode === "flash" && selected.nativeUsb && setup?.boardId !== "tbeam_supreme_sx1262") {
           flashPanel.textContent = "Could not identify a T-Beam Supreme. Reconnect the receiver and read its configuration before flashing.";
         } else if (mode === "flash") installer = mountInstall(flashPanel, selected, setup?.role, releasePort, locked => {

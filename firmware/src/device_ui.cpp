@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include "device_ui_font.inc"
 #ifndef CLIKKA_VERSION
-#define CLIKKA_VERSION "0.1.0-experimental"
+#define CLIKKA_VERSION "1.0.0"
 #endif
 
 namespace device_ui {
@@ -219,9 +219,9 @@ void title(Frame &f, const char *s) {
   text(f, s, 12, 46, 2);
 }
 void row(Frame &f, const char *s, unsigned rowNo, unsigned selected, bool compact = false) {
-  int y = compact ? 67 + rowNo * 16 : 77 + rowNo * 21;
+  int y = compact ? 65 + rowNo * 14 : 77 + rowNo * 21;
   if (rowNo == selected) {
-    rect(f, 12, y - 4, 176, compact ? 16 : 18);
+    rect(f, 12, y - 4, 176, compact ? 14 : 18);
   }
   text(f, s, 18, y, 1, 164, rowNo != selected);
 }
@@ -511,9 +511,14 @@ void Controller::render(Frame &f) const {
     const char *txMenu[] = {"LoRa pairing", "Bluetooth pairing", "Cloud pairing", "Factory reset",
                             "Radio status", "Check for updates"};
     const char *rxMenu[] = {"LoRa pairing", "Bluetooth pairing", "Factory reset", "Check for updates", "Back"};
-    for (unsigned i = 0; i < (snapshot_.role == Role::Tx ? 6u : 5u); ++i) {
+    const unsigned count = snapshot_.role == Role::Tx ? 6 : 5;
+    for (unsigned i = 0; i < count; ++i) {
       row(f, snapshot_.role == Role::Tx ? txMenu[i] : rxMenu[i], i, selection_, true);
     }
+    const char *light = snapshot_.backlightError ? "Backlight: failed"
+                        : snapshot_.backlight    ? "Backlight: on"
+                                                 : "Backlight: off";
+    row(f, light, count, selection_, true);
     footer(f, "B1 MOVE  B2 SELECT", "BOTH: HOME / CUES PAUSED");
     return;
   }

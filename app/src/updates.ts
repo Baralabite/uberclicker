@@ -66,7 +66,7 @@ export function mountAppUpdates() {
         if (update) { await update.close(); update = null; }
         update = await check({ timeout: 15000 });
         available = !!update;
-        result.textContent = update ? `Version ${update.version} is available. Companion will restart after installation.` : "You’re up to date.";
+        result.textContent = update ? `Version ${update.version} is available. Clikka Desktop will restart after installation.` : "You’re up to date.";
       } else {
         const { App } = await import("@capacitor/app");
         const info = await App.getInfo();

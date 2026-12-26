@@ -198,7 +198,7 @@ void display(const device_ui::Snapshot &snapshot, bool usbReady) {
               sizeof(detail));
       hint = "3s Pair / 6s Update";
     }
-    const char *ready = !strcmp(snapshot.output, "usb_companion") ? "USB to Companion" :
+    const char *ready = !strcmp(snapshot.output, "usb_companion") ? "USB to Desktop" :
                         !strcmp(snapshot.output, "ble_keyboard") ? "USB keyboard ready" : "USB connected";
     strlcpy(status, usbReady ? ready : "Connect USB host", sizeof(status));
     if (snapshot.batteryPercent >= 0) {

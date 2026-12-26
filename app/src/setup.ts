@@ -56,7 +56,7 @@ const commonKeys = new Map([
   [41, "Escape"], [42, "Backspace"], [19, "P (previous)"], [17, "N (next)"],
 ]);
 const actionLabels: Record<Action["type"], string> = {
-  lora: "LoRa", cloud: "Cloud", lan: "LAN channel", ble_keyboard: "Bluetooth keyboard", usb_companion: "USB to Companion",
+  lora: "LoRa", cloud: "Cloud", lan: "LAN channel", ble_keyboard: "Bluetooth keyboard", usb_companion: "USB to Desktop",
   ble_midi: "Bluetooth MIDI", osc_udp: "OSC", udp: "UDP", tcp: "TCP",
 };
 function actionLabel(type: Action["type"]) {
@@ -165,7 +165,7 @@ function actionForm(event: Event, a: Action, index: number, count: number, addin
     (preview || device?.status?.capabilities.outputs.includes("usb_companion"));
   const destination = canSwitch ? `<label>Send using<select id="${name}-route">
     <option value="ble_keyboard" ${output === "ble_keyboard" ? "selected" : ""}>${actionLabel("ble_keyboard")}</option>
-    <option value="usb_companion" ${output === "usb_companion" ? "selected" : ""}>USB to Companion</option>
+    <option value="usb_companion" ${output === "usb_companion" ? "selected" : ""}>USB to Desktop</option>
   </select></label>` : "";
   return `<form><h2 id="action-title">${event === "previous" ? "Previous" : "Next"} · ${actionName(a)}</h2>
     ${destination}<div class="fields">${fields}</div>
@@ -223,7 +223,7 @@ function render() {
   ${!s ? device ? "" : '<button id="serial">Read settings</button>' : `
     ${device?.removedLegacyActions ? '<p class="notice">Applying settings removes retired presentation control actions.</p>' : ""}
     ${s.recoveryRequired ? '<p class="notice error">Stored settings need physical recovery.</p>' : !c ? "" : editor(c)}
-    ${lanEnabled ? "<p>LAN channel enabled. Connect the remote to Wi-Fi, then find and add it in Clikka Companion or Bitfocus Companion.</p>" : ""}
+    ${lanEnabled ? "<p>LAN channel enabled. Connect the remote to Wi-Fi, then find and add it in Clikka Desktop or Bitfocus Companion.</p>" : ""}
     ${cloudEnabled && cloud?.wifiConnected !== undefined ? `<p>Wi-Fi ${cloud.wifiConnected ? "connected" : "disconnected"} · Cloud ${cloud.connected ? "connected" : "connecting"}${cloud.pairingCode && /^[A-Z0-9]{8}$/.test(cloud.pairingCode) ? ` · Pairing code <strong>${cloud.pairingCode}</strong>` : ""}</p>` : ""}
     ${preview ? "" : `<div class="footer-actions" ${draft ? "hidden" : ""}>
       ${!s.recoveryRequired && s.capabilities.ota_session && c ? '<button id="check-firmware" class="text-button">Check for firmware updates</button>' : ""}
@@ -244,6 +244,9 @@ function editor(c: Config) {
       ${c.profiles.length < 4 ? '<button type="button" id="addProfile" class="text-button">Add profile</button>' : ""}
       ${c.profiles.length > 1 ? '<button type="button" id="removeProfile" class="text-button">Remove profile</button>' : ""}
     </section>
+    ${device?.status?.capabilities.backlight ? `<section>
+      <label class="action-toggle"><input type="checkbox" id="backlight" ${c.backlight ? "checked" : ""}>Enable backlight</label>
+    </section>` : ""}
     <section>
       <div class="wifi-heading"><h2>Wi-Fi</h2><button type="button" id="addWifi" class="text-button">Add network</button></div>
       ${rows.map((w, i) => `<div class="wifi-row" data-original="${escape(w.original)}">
@@ -278,6 +281,8 @@ function capture() {
     radioEdit = { op, value: op === "replace" && element("radioKey") ? value("radioKey") : "" };
   }
   draft!.radio = value("radio") as Config["radio"];
+  const backlight = element("backlight") as HTMLInputElement | null;
+  if (backlight) draft!.backlight = backlight.checked;
   networks = Array.from(root.querySelectorAll<HTMLElement>(".wifi-row"), (row, i) => ({
     original: row.dataset.original,
     ssid: value(`ssid-${i}`),
@@ -566,6 +571,7 @@ if (preview) {
       [newAction("lora", event), { ...newAction("osc_udp", event), host: "192.168.1.10" }, { ...newAction("osc_udp", event), host: "192.168.1.20", port: 9000 }] : [newAction("ble_midi", event)];
   }
   device.status.capabilities.fixed_role = device.config.role;
+  device.status.capabilities.backlight = !device.status.capabilities.native_usb;
   device.status.capabilities.radio_hmac = true;
   device.status.capabilities.radio_pairing = true;
 }

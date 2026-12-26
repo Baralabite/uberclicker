@@ -38,6 +38,7 @@ int main(int argc,char **argv) {
   Candidate candidate;assert(parseManifest(manifest.as<JsonObjectConst>(),candidate,uc::kConfigSchemaVersion,uc::kConfigProtocolVersion));
   {JsonDocument legacy=manifest;legacy.remove("firmwareRole");assert(parseManifest(legacy.as<JsonObjectConst>(),candidate,uc::kConfigSchemaVersion,uc::kConfigProtocolVersion)==(strcmp(FirmwareRole,"configurable")==0));}
   {JsonDocument bad=manifest;bad["firmwareRole"]=1;assert(!parseManifest(bad.as<JsonObjectConst>(),candidate,uc::kConfigSchemaVersion,uc::kConfigProtocolVersion));}
+  assert(validVersion("1.0.0") && !validVersion("1.0.1"));
   assert(validVersion("0.2.0-test.1") && !validVersion("../../other") && !validVersion("0.2.0-"));
   for(auto value:{"../bad","0.2.0-","0.2.0-a/b","0.2.0-a?b","0.2.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})assert(!validVersion(value));
   for(auto key:{"board","chip","channel","firmwareRole"}){JsonDocument bad=manifest;bad[key]="other";assert(!parseManifest(bad.as<JsonObjectConst>(),candidate,uc::kConfigSchemaVersion,uc::kConfigProtocolVersion));}

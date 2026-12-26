@@ -6,6 +6,10 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Experimental firmware release version
+        type: string
 
 permissions:
   contents: read
@@ -44,12 +48,13 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           python - <<'PY'
-          import os, re
-          version = os.environ['REF_NAME'].removeprefix('v') if os.environ['REF_TYPE'] == 'tag' else '0.1.0-ci.' + os.environ['RUN_NUMBER'] + '.' + os.environ['RUN_ATTEMPT']
-          if len(version) > 31 or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*', version):
-              raise SystemExit('Only explicit prerelease tags accepted; stable requires hardware acceptance and a reviewed promotion change')
+          import os, runpy
+          version = os.environ['REF_NAME'].removeprefix('v') if os.environ['REF_TYPE'] == 'tag' else os.environ['REQUESTED_VERSION'] or '0.1.0-ci.' + os.environ['RUN_NUMBER'] + '.' + os.environ['RUN_ATTEMPT']
+          if len(version) > 31 or not runpy.run_path('scripts/package-release.py')['VERSION'].fullmatch(version):
+              raise SystemExit('Invalid experimental firmware version')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('version=' + version + '\n')
           PY
       - name: Build and package exact flash layout
@@ -111,7 +116,7 @@ jobs:
           cat > notes.md <<'EOF'
           Experimental ThinkNode M5 and T-Beam Supreme RX candidate. Device UI review and physical hardware acceptance remain required. No device flashing has been performed by CI. Not a stable or hardware-validated release.
 
-          Download Companion from https://clikka.org/#downloads, select your device, open Flash and choose TX or RX. USB programming uses CH340 serial; native USB keyboard/MIDI is unverified. Preserve mode requires an identical partition layout; full erase destroys settings and credentials.
+          Download Clikka Desktop from https://clikka.org/#downloads, select your device, open Flash and choose TX or RX. USB programming uses CH340 serial; native USB keyboard/MIDI is unverified. Preserve mode requires an identical partition layout; full erase destroys settings and credentials.
 
           For command-line recovery with a fixed role, download thinknode-m5-tx.zip, thinknode-m5-rx.zip, or tbeam-supreme-rx.zip. Each archive includes its own exact flash images, manifest, checksums, source and licenses. Do not mix images between packages. Top-level binary assets and manifest.json are the configurable build used for OTA and command-line recovery.
 
@@ -123,7 +128,7 @@ jobs:
           EOF
           args=()
           if [ "$REF_TYPE" = tag ]; then args+=(--verify-tag); fi
-          gh release create "$TAG" firmware/* "${args[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka $TAG (experimental)" --notes-file notes.md
+          gh release create "$TAG" firmware/* "${args[@]}" --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka firmware $TAG (experimental)" --notes-file notes.md
           gh release edit "$TAG" --draft=false
           if ! gh release view firmware-ota >/dev/null 2>&1; then
             gh release create firmware-ota --target "$COMMIT" --prerelease --latest=false --title "Firmware update feeds" --notes "Machine-readable firmware release manifests."

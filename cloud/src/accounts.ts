@@ -18,7 +18,7 @@ export async function accounts(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url), path = url.pathname;
   if (path === "/api/billing/webhook" && request.method === "POST") return webhook(request, env);
   if (path === "/api/config") return json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), email: env.EMAIL_ENABLED === "true", billing: !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.STRIPE_YEARLY_PRICE) });
-  if (url.origin !== env.APP_ORIGIN) return json({ error: "Manage your account in Clikka Companion" }, 403);
+  if (url.origin !== env.APP_ORIGIN) return json({ error: "Manage your account in Clikka Desktop" }, 403);
   if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") !== env.APP_ORIGIN) return json({ error: "Invalid origin" }, 403);
   if (Number(request.headers.get("Content-Length") ?? 0) > 16384) return json({ error: "Request too large" }, 413);
   if (request.method !== "GET" && !(await env.AUTH_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "local" })).success) return json({ error: "Too many requests. Try again in a minute." }, 429);

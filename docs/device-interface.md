@@ -79,6 +79,8 @@ The TX menu contains exactly:
 3. **Cloud pairing**
 4. **Factory reset**
 5. **Radio status**
+6. **Check for updates**
+7. **Backlight**
 
 B1 moves, B2 selects, Both returns home. Menus pause cues. Radio status explains
 the one-way broadcast and shows the preset to match on all devices.
@@ -90,7 +92,11 @@ Cloud connection when prompted, B2 returns to Menu, and Both returns home.
 
 RX buttons browse signal strength. Every paired TX on the same preset can
 trigger actions regardless of the highlight. The RX
-menu contains **LoRa pairing**, **Bluetooth pairing**, **Factory reset**, and **Back**.
+menu contains **LoRa pairing**, **Bluetooth pairing**, **Factory reset**, **Check for updates**, **Back** and **Backlight**.
+
+On either M5, select **Backlight** with B2 to toggle the light. The menu shows
+the current state. Both buttons return home. The device saves the setting across
+restarts and defaults to off after a factory reset.
 
 Open **LoRa pairing** on both devices. B2 confirms matching six-digit codes and B1
 cancels. After both screens show **Paired**, either button exits. T-Beam RX uses
@@ -114,7 +120,7 @@ this. The guarded reset preserves firmware while clearing local settings,
 credentials, profiles, controller keys and bonds. A local reset cannot delete an
 offline cloud record; no account service is required or implemented.
 
-Companion installs firmware over USB from **Devices → Flash**. The firmware also
+Clikka Desktop installs firmware over USB from **Devices → Flash**. The firmware also
 supports **Check for updates** in the M5 menu and a six-second BOOT hold on
 the T-Beam. A local serial request can open the same screen. Each device requires
 physical check and install confirmation. Busy updates suppress ordinary controls.
@@ -192,7 +198,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=undefined -Ifirmware/include \
 /tmp/clikka-ui-test
 ```
 
-The standard-library script compiles production UI assertions, generates 69 PBM/PNG
+The standard-library script compiles production UI assertions, generates 84 PBM/PNG
 frames and review sheets, embeds the exact pixels into `designs/device-interface.html`
 and synchronizes `device-preview.html`. It removes obsolete generated PNG/PBM files.
 Keep code, authored fragment and generated preview together. Alternative header

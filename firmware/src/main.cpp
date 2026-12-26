@@ -503,6 +503,14 @@ static void updateSnapshot() {
 #if defined(CLIKKA_TBEAM_SUPREME)
   tbeam_supreme::display(snapshot, outputs::usbKeyboardConnected());
 #else
+  const bool backlight = uc::configService.settings()["backlight"] | false;
+  if (snapshot.backlight != backlight) {
+    const uint8_t mask = pins::DisplayPowerMask | (backlight ? pins::BacklightMask : 0);
+    snapshot.backlightError = !writeExpanderRegister(1, mask);
+    if (!snapshot.backlightError) {
+      snapshot.backlight = backlight;
+    }
+  }
   ui.setSnapshot(snapshot);
   device_ui::Frame frame;
   ui.render(frame);
@@ -548,7 +556,7 @@ static bool initializeBoard() {
   pinMode(pins::PreviousButton, INPUT_PULLUP);
   pinMode(pins::NextButton, INPUT_PULLUP);
   Wire1.begin(pins::ExpanderSda, pins::ExpanderScl);
-  bool board = writeExpanderRegister(1, 1 << 4) && writeExpanderRegister(3, 0xc1);
+  bool board = writeExpanderRegister(1, pins::DisplayPowerMask) && writeExpanderRegister(3, 0xc1);
   pinMode(pins::RadioPower, OUTPUT);
   digitalWrite(pins::RadioPower, HIGH);
   // GPS remains powered down; no GPS UART, tracker, or upload code is linked.
@@ -688,6 +696,10 @@ static void pollButtons() {
     break;
   case device_ui::Action::CloseSetup:
     uc::configService.exitSetup();
+    break;
+  case device_ui::Action::ToggleBacklight:
+    snapshot.backlightError = !uc::configService.setBacklight(!snapshot.backlight);
+    updateSnapshot();
     break;
   case device_ui::Action::SelectPrevious:
   case device_ui::Action::SelectNext:

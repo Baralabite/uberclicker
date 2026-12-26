@@ -4,11 +4,13 @@
 
 Each TX and RX stores its own profiles, output destinations, mappings and Wi-Fi settings. Connect directly to the device you want to edit.
 
-Connect a USB data cable and select the device in [Clikka Companion](https://clikka.org/#downloads). Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Cues keep running while you edit and pause briefly when you apply changes. USB serial setup works while a Bluetooth keyboard/MIDI host is connected.
+Connect a USB data cable and select the device in [Clikka Desktop](https://clikka.org/#downloads). Serial is trusted automatically and needs no screen code or prior physical setup. Connecting USB or reading settings leaves the BLE keyboard connected and cues running. Cues keep running while you edit and pause briefly when you apply changes. USB serial setup works while a Bluetooth keyboard/MIDI host is connected.
 
 **Bluetooth configuration is disabled on both TX and RX.** To pair a computer for keyboard/MIDI output, press and release both buttons, select **Bluetooth pairing**, choose the device name shown on screen (for example **Clikka RX: John Board**) in the host OS, and enter the displayed passkey. Exit pairing before testing clicks. Opening serial configuration does not enable Bluetooth pairing.
 
 Edit the device name, Wi-Fi, button actions and LoRa settings directly in **Configuration**. **Apply changes** saves your edits to the device. **Cancel** discards them. If saving times out, use **Refresh** to check the device before trying again. Both buttons open the menu. B1 moves and B2 selects.
+
+On a ThinkNode M5, toggle **Enable backlight** in **Devices → Configuration** and select **Apply changes**. You can also open the device menu with both buttons, move to **Backlight** with B1 and toggle it with B2. The setting defaults to off and applies to every profile on that device.
 
 A new or factory-reset device uses the last four uppercase hex digits of its Bluetooth MAC as its default device name, such as **0A8F**. Saved device names are preserved. BLE advertises **Clikka TX: John Board** or **Clikka RX: John Board**, using the device name; the default therefore advertises **Clikka TX: 0A8F** or **Clikka RX: 0A8F**. Applying a device rename updates advertising without disconnecting the output host. Legacy scan responses allow 29 UTF-8 bytes of name, so longer names are shortened without splitting a character.
 
@@ -22,7 +24,7 @@ You can use configured direct outputs without pairing LoRa. When you need to sen
 
 ### Pair directly on the devices
 
-Both devices need firmware with **LoRa pairing**. Once installed, pairing works without Companion, USB, Bluetooth or Wi-Fi. Clicks pause while the pairing screen is open. Pair one TX and one RX at a time.
+Both devices need firmware with **LoRa pairing**. Once installed, pairing works without Clikka Desktop, USB, Bluetooth or Wi-Fi. Clicks pause while the pairing screen is open. Pair one TX and one RX at a time.
 
 1. On the M5 transmitter, press and release both buttons together, then press **B2** to select **LoRa pairing**.
 2. Repeat on the M5 receiver. On a T-Beam Supreme receiver, hold **BOOT** for three seconds and release instead.
@@ -42,7 +44,7 @@ The exchange expires after two minutes. **Check RX** means the TX did not receiv
 USB setup lets multiple transmitters intentionally share one group key. It also works with earlier authenticated firmware that lacks direct pairing. Unsigned v1 broadcasts remain incompatible.
 
 1. Connect the TX over trusted USB. In **Devices → Configuration → LoRa preset**, choose a preset and **Set group key**.
-2. Select **Generate key**, then **Copy key** before **Apply changes**. Keep a private copy in a password manager if you want to add receivers later. Companion cannot read a saved key back.
+2. Select **Generate key**, then **Copy key** before **Apply changes**. Keep a private copy in a password manager if you want to add receivers later. Clikka Desktop cannot read a saved key back.
 3. Connect each RX in turn. Choose the same preset and **Set group key**, paste the same key and apply. Repeat for any additional TXs in the group. Clear your clipboard when finished.
 4. Wait for the TX name on each RX before testing a click. All receivers listening to that TX can act on a single broadcast.
 
@@ -52,7 +54,7 @@ USB setup lets multiple transmitters intentionally share one group key. It also 
 
 **All paired transmitters on the receiver’s radio preset can trigger the same Previous and Next actions.** Leave the receiver on its home screen. It accepts clicks from any of them without switching. This also applies to transmitters that share a USB group key. When upgrading from single-TX selection, check that you trust every member of the group.
 
-Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Companion, open **Devices → Configuration → LoRa preset** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
+Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Clikka Desktop, open **Devices → Configuration → LoRa preset** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
 
 Discovery is automatic. Each TX announces its name and ID about every 10–12 seconds. Wait for each name and a fresh signal before testing. The first packet from each TX after discovery, a restart, a preset change or 45 seconds of silence establishes its baseline without emitting a cue. The other transmitters can keep sending clicks.
 
@@ -66,7 +68,7 @@ HMAC authenticates discovery and clicks. Names, IDs and clicks remain visible ov
 
 ## Outputs
 
-Each profile has **Previous button** and **Next button** action lists. Choose an output from **Add action** for the button you want to configure. Available outputs include LoRa TX, keyboard, [USB to Companion](redundant-clicks.md), BLE MIDI, OSC, Bitfocus Companion, UDP, TCP or Cloud TX. The Bitfocus Companion preset sends keyed OSC cues to the configured destination. Each click can run up to eight actions. The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. A busy output does not delay the others. For rapid LoRa clicks, use Balanced. Long Range can keep the radio busy for more than 200 ms. Duplicate an OSC action and change its host/port to send the same click to another destination. Use the checkbox to enable or disable an action. Select an action name to edit its settings. For Cloud TX, enable a Cloud action and Wi-Fi, then enter the code displayed on the clicker in Companion’s Cloud page. See [Cloud setup](cloud.md).
+Each profile has **Previous button** and **Next button** action lists. Choose an output from **Add action** for the button you want to configure. Available outputs include LoRa TX, keyboard, [USB to Desktop](redundant-clicks.md), BLE MIDI, OSC, Bitfocus Companion, UDP, TCP or Cloud TX. The Bitfocus Companion preset sends keyed OSC cues to the configured destination. Each click can run up to eight actions. The device tries LoRa first, then keyboard and MIDI, then Wi-Fi and Cloud. A busy output does not delay the others. For rapid LoRa clicks, use Balanced. Long Range can keep the radio busy for more than 200 ms. Duplicate an OSC action and change its host/port to send the same click to another destination. Use the checkbox to enable or disable an action. Select an action name to edit its settings. For Cloud TX, enable a Cloud action and Wi-Fi, then enter the code displayed on the clicker in Clikka Desktop’s Cloud page. See [Cloud setup](cloud.md).
 
 On TX, open the two-button menu and select **Cloud pairing** to show the current code, connection status or account-linked state. B1 retries the connection when prompted. B2 returns to the menu and both buttons return home.
 
@@ -81,7 +83,7 @@ network, and keeps trying until one connects. Removing all entries disables Wi-F
 joining. List size depends on the device's available settings storage. Update the
 app and firmware together; existing saved Wi-Fi credentials are preserved.
 
-OSC, raw UDP and TCP use the device's Wi-Fi connection. The existing MIDI output is BLE MIDI. USB serial supports configuration, programming and the USB to Companion action.
+OSC, raw UDP and TCP use the device's Wi-Fi connection. The existing MIDI output is BLE MIDI. USB serial supports configuration, programming and the USB to Desktop action.
 
 ## Standalone outputs and working examples
 
@@ -161,4 +163,4 @@ This implementation has host tests and builds; physical radio, serial, Bluetooth
 
 ## LAN Channels
 
-Add the **LAN channel** action to the M5 transmitter’s Previous and Next buttons and configure Wi-Fi. The M5 advertises itself for discovery by Clikka Companion or Bitfocus Companion. See [LAN Channels](lan.md) for receiver setup.
+Add the **LAN channel** action to the M5 transmitter’s Previous and Next buttons and configure Wi-Fi. The M5 advertises itself for discovery by Clikka Desktop or Bitfocus Companion. See [LAN Channels](lan.md) for receiver setup.

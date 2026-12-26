@@ -106,7 +106,7 @@ function render() {
   <section class="mapping-section">
     ${sectionToggle("bitfocus", "Bitfocus Companion", state.settings.bitfocus.enabled)}
     <fieldset class="mapping-body" id="bitfocus-fields"><legend class="sr-only">Bitfocus Companion mappings</legend>
-      <p class="small">Install the updated Clikka module in Bitfocus Companion, select Clikka remote / Companion (identified OSC), and match the UDP port below. Each forwarded cue includes its original press key.</p>
+      <p class="small">Install the updated Clikka module in Bitfocus Companion, select Clikka remote / Desktop (identified OSC), and match the UDP port below. Each forwarded cue includes its original press key.</p>
       <div class="destination"><label>Bitfocus host / IPv4<input id="bitfocus-host" value="${escape(state.settings.bitfocus.host)}" required maxlength="64" spellcheck="false"></label><label>UDP port<input id="bitfocus-port" type="number" min="1" max="65535" value="${state.settings.bitfocus.port}" required></label></div>
       <p class="small">Use the module’s Previous cue ID and Next cue ID variables to trigger actions.</p>
     </fieldset>
@@ -323,7 +323,7 @@ return {
 }
 
 export function openStartupSettings(dialog: HTMLDialogElement) {
-  dialog.innerHTML = `<div class="section-heading"><h2 id="settings-title">Settings</h2><button type="button" class="text" id="close-settings">Close</button></div><button class="secondary" type="button" id="open-cue-settings">Cue mode and colours</button><button class="secondary" type="button" data-app-updates>Check for updates</button><div class="cloud-receiver"><h3>Startup</h3><label class="toggle"><input type="checkbox" id="output-on-startup" disabled>Enable saved channels on startup</label><p class="small">Resume channels that were enabled when you last used Clikka Companion. Turn off to start with all output disabled.</p><label class="toggle"><input type="checkbox" id="start-on-boot" disabled>Start on boot</label><p class="small">Open Clikka Companion when you sign in. Changes save immediately.</p><p id="startup-message" role="status" aria-live="polite">Loading settings…</p></div>`;
+  dialog.innerHTML = `<div class="section-heading"><h2 id="settings-title">Settings</h2><button type="button" class="text" id="close-settings">Close</button></div><button class="secondary" type="button" id="open-cue-settings">Cue mode and colours</button><button class="secondary" type="button" data-app-updates>Check for updates</button><div class="cloud-receiver"><h3>Startup</h3><label class="toggle"><input type="checkbox" id="output-on-startup" disabled>Enable saved channels on startup</label><p class="small">Resume channels that were enabled when you last used Clikka Desktop. Turn off to start with all output disabled.</p><label class="toggle"><input type="checkbox" id="start-on-boot" disabled>Start on boot</label><p class="small">Open Clikka Desktop when you sign in. Changes save immediately.</p><p id="startup-message" role="status" aria-live="polite">Loading settings…</p></div>`;
   dialog.showModal();
   dialog.querySelector<HTMLButtonElement>("#close-settings")!.onclick = () => dialog.close();
   dialog.querySelector<HTMLButtonElement>("#open-cue-settings")!.onclick = () => {

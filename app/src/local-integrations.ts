@@ -6,20 +6,20 @@ const base = "http://127.0.0.1:49725";
 export const localExamples = {
   localStatus: `curl ${base}/v1/tools \\\n  -H "Authorization: Bearer $CLIKKA_LOCAL_KEY"`,
   localCall: `curl ${base}/v1/get_channel \\\n  -H "Authorization: Bearer $CLIKKA_LOCAL_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"room":"local"}'`,
-  localMcp: JSON.stringify({ mcpServers: { "clikka-companion": { url: base + "/mcp", headers: { Authorization: "Bearer YOUR_LOCAL_KEY" } } } }, null, 2),
+  localMcp: JSON.stringify({ mcpServers: { "clikka-desktop": { url: base + "/mcp", headers: { Authorization: "Bearer YOUR_LOCAL_KEY" } } } }, null, 2),
 };
 
 export interface LocalEntry { at: number; source: "API" | "MCP"; operation: string; status: number; outcome: string }
 type LocalStatus = { enabled: boolean; error?: string; log: LocalEntry[] };
 
 export function mountLocal(root: HTMLElement, snippet: (key: keyof typeof localExamples, label: string) => string, log: (items: LocalEntry[]) => void) {
-  root.innerHTML = `<p class="integration-intro">Control Clikka Companion on this computer. Standalone output works offline without a Cloud account.</p>
+  root.innerHTML = `<p class="integration-intro">Control Clikka Desktop on this computer. Standalone output works offline without a Cloud account.</p>
     <section aria-labelledby="local-title">
       <div class="integration-row"><h2 id="local-title">Local access</h2><span id="local-state"></span>
         <button class="secondary" id="local-mappings" hidden>Output settings</button>
         <button id="local-toggle" disabled>Enable server</button>
       </div>
-      <p class="hint">${desktop ? "Only give this key to trusted clients. They can send live cues, edit outputs and USB devices, and manage your signed-in Cloud Channels. Access resumes when Companion restarts." : 'Enable the server in <a href="https://clikka.org/#downloads" target="_blank" rel="noopener">Clikka Companion</a> on the same computer as your client.'}</p>
+      <p class="hint">${desktop ? "Only give this key to trusted clients. They can send live cues, edit outputs and USB devices, and manage your signed-in Cloud Channels. Access resumes when Clikka Desktop restarts." : 'Enable the server in <a href="https://clikka.org/#downloads" target="_blank" rel="noopener">Clikka Desktop</a> on the same computer as your client.'}</p>
       <div id="local-key" hidden>
         <label>Save your local key now. It is shown only once.<input readonly autocomplete="off" spellcheck="false"></label>
         <button data-copy="localSecret">Copy local key</button><button class="secondary" id="local-done">Done</button>
@@ -48,7 +48,7 @@ export function mountLocal(root: HTMLElement, snippet: (key: keyof typeof localE
     <section class="tool-guide">
       <details><summary>All ${tools.length} local operations</summary>
         <p>API operations and MCP tools take the same arguments. For standalone output, review <b>Output settings</b> before calling <code>set_output</code> with <code>{"room":"local","enabled":true}</code>. The default keys are Page Up and Page Down. Call <code>pause_all</code> to stop every output.</p>
-        <p>Cloud account actions require sign-in. USB edits require the connected device ID and current configuration revision. Sign-in, billing and firmware installation confirmations stay in Companion.</p>
+        <p>Cloud account actions require sign-in. USB edits require the connected device ID and current configuration revision. Sign-in, billing and firmware installation confirmations stay in Clikka Desktop.</p>
         <dl>${tools.map(t => `<dt><code>${t.name}</code></dt><dd>${t.description}<br><code>${Object.entries(t.args).map(([key,value]) => key + " (" + (Array.isArray(value) ? value.join(" | ") : value) + ")").join(", ") || "{}"}</code></dd>`).join("")}</dl>
       </details>
     </section>`;

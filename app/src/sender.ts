@@ -55,7 +55,7 @@ export function mountSender(root: HTMLDivElement) {
     </div>
     <div class="cue-notices">${mobile ? '<button class="cue-update-notice" type="button" data-app-updates data-update-notice hidden>Update available</button>' : ""}
     <p id="osc-error" role="alert" hidden></p><p id="lan-status" role="status" aria-live="polite" hidden></p></div>
-    <div id="link-code-panel">${capabilities.rememberRemoteDestinations ? `<p class="pairing-instruction">Enter this code in Clikka Companion to pair your phone.</p>` : ""}<output id="link-code" aria-label="Pairing code" aria-live="polite">…</output><p id="sender-error" role="alert" hidden></p><button id="sender-retry" type="button" hidden>Retry</button>${capabilities.rememberRemoteDestinations ? `<a class="cue-privacy" href="https://clikka.org/privacy.html" target="_blank" rel="noopener">Privacy policy</a>` : ""}</div>
+    <div id="link-code-panel">${capabilities.rememberRemoteDestinations ? `<p class="pairing-instruction">Enter this code in Clikka Desktop to pair your phone.</p>` : ""}<output id="link-code" aria-label="Pairing code" aria-live="polite">…</output><p id="sender-error" role="alert" hidden></p><button id="sender-retry" type="button" hidden>Retry</button>${capabilities.rememberRemoteDestinations ? `<a class="cue-privacy" href="https://clikka.org/privacy.html" target="_blank" rel="noopener">Privacy policy</a>` : ""}</div>
     <div class="cue-buttons" aria-label="Presentation controls" hidden>
       <button type="button" data-click="next" aria-label="Next" aria-describedby="send-message"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 8 52 32 12 56Z"/></svg></button>
       <button type="button" data-click="previous" aria-label="Previous" aria-describedby="send-message"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M52 8 12 32 52 56Z"/></svg></button>
@@ -64,7 +64,7 @@ export function mountSender(root: HTMLDivElement) {
       <div class="section-heading"><h2 id="cue-id-title">Remote device</h2><button type="button" class="text" id="close-cue-id">Close</button></div>
       <form id="remote-identity-form"><label>Device name<input id="remote-name" required maxlength="80"></label><label>Device ID<output id="remote-id"></output></label><button type="submit">Save name</button></form>
       <div id="remote-pairing"><h3>Pairing code</h3><output id="cue-pairing-id" aria-label="Pairing code"></output>
-      <p>Enter this code in Clikka Companion to add this clicker.</p>
+      <p>Enter this code in Clikka Desktop to add this clicker.</p>
       <p class="hint">Roll the pairing code for future pairing. Existing listeners stay linked.</p>
       <button type="button" id="roll-cue-id">Roll pairing code</button></div><p id="cue-id-message" role="status" aria-live="polite"></p>
     </dialog>
@@ -110,7 +110,7 @@ export function mountSender(root: HTMLDivElement) {
     oscTarget.hidden = !osc;
     lanLabel.hidden = !localLan;
     const lanMessage = lanStatus.error || (lanStatus.ready
-      ? lanStatus.receivers ? `${lanStatus.receivers} LAN listener${lanStatus.receivers === 1 ? "" : "s"} connected` : "Discoverable on Wi-Fi · Add this remote in Companion"
+      ? lanStatus.receivers ? `${lanStatus.receivers} LAN listener${lanStatus.receivers === 1 ? "" : "s"} connected` : "Discoverable on Wi-Fi · Add this remote in Clikka Desktop"
       : "Starting LAN discovery…");
     if (lanLabel.textContent !== lanMessage) lanLabel.textContent = lanMessage;
     if (osc) {

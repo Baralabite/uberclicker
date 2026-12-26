@@ -1,13 +1,13 @@
 # Clikka Cloud and network receiver
 
-Add one connection per Cloud channel or network input. Cloud and local hardware inputs can receive Next and Previous while Clikka Companion is closed.
+Add one connection per Cloud channel or network input. Cloud and local hardware inputs can receive Next and Previous while Clikka Desktop is closed.
 
 Download `clikka-cloud-*.tgz` from the [Bitfocus Companion module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) and import it under **Modules → Import module package**, then add **Clikka → Cloud and network receiver** in **Connections**. To build the package from source, run `npm ci` and `npm run package` in the repository's `bitfocus` directory with Node 22.22. See the [website setup guide](https://clikka.org/bitfocus.html) for installation and trigger instructions.
 
-## Forward from Clikka Companion
+## Forward from Clikka Desktop
 
-1. In the updated Bitfocus Companion module, open your Clikka connection and choose **Clikka remote / Companion (identified OSC)**. Set its UDP port (default 8000) and optionally the sender IPv4.
-2. In Clikka Companion, open the Cloud channel and enable **Bitfocus Companion** under **Cue mappings**. Enter the Bitfocus computer's IPv4 address (or `127.0.0.1` if both apps are on the same computer) and match the port.
+1. In the updated Bitfocus Companion module, open your Clikka connection and choose **Clikka remote / Desktop (identified OSC)**. Set its UDP port (default 8000) and optionally the sender IPv4.
+2. In Clikka Desktop, open the Cloud channel and enable **Bitfocus Companion** under **Cue mappings**. Enter the Bitfocus computer's IPv4 address (or `127.0.0.1` if both apps are on the same computer) and match the port.
 3. Enable the channel's output and configure the triggers below. Both directions use keyed OSC automatically, preserving the original press key and, when available, the remote's ID and name. Use a distinct port for each source connection, and use the forwarded mode on a trusted network.
 
 Disable the channel's Keyboard output if Bitfocus is your only destination.
@@ -33,9 +33,9 @@ Cloud connections fetch the last reported battery percentages of the clickers as
 
 ## Identified local remotes
 
-For a phone, computer or hardware clicker, choose **Clikka remote / Companion (identified OSC)**. In Cue's OSC settings, select **Use Bitfocus Companion** for an endpoint. In hardware setup, add a **Bitfocus Companion** action to each button. Enter the module's IP address and UDP port. The presets configure `/clikka/previous` and `/clikka/next` with value `1`, which automatically send keyed cues with the originating device's ID and name. The module triggers once per key and ignores duplicate or conflicting cues for 30 seconds.
+For a phone, computer or hardware clicker, choose **Clikka remote / Desktop (identified OSC)**. In Cue's OSC settings, select **Use Bitfocus Companion** for an endpoint. In hardware setup, add a **Bitfocus Companion** action to each button. Enter the module's IP address and UDP port. The presets configure `/clikka/previous` and `/clikka/next` with value `1`, which automatically send keyed cues with the originating device's ID and name. The module triggers once per key and ignores duplicate or conflicting cues for 30 seconds.
 
-Hardware, mobile and Clikka Companion all send `/clikka/previous/key` and `/clikka/next/key` with the key as the first argument, followed by the remote's ID and name when available. Configure the two `/key` addresses explicitly to send the key as the sole argument. The module also accepts legacy identified messages from older senders.
+Hardware, mobile and Clikka Desktop all send `/clikka/previous/key` and `/clikka/next/key` with the key as the first argument, followed by the remote's ID and name when available. Configure the two `/key` addresses explicitly to send the key as the sole argument. The module also accepts legacy identified messages from older senders.
 
 ## Local hardware
 

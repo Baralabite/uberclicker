@@ -30,6 +30,15 @@ test("shared readable fixture validates and contains no secrets", () => {
   (bad as any).password = "private";
   assert.equal(validate(bad), false);
 });
+test("Backlight is an optional device-wide boolean", async () => {
+  const { checkedConfig } = await import("../src/protocol");
+  for (const backlight of [true, false]) {
+    assert.equal(checkedConfig({ ...fixture, backlight }).backlight, backlight);
+  }
+  for (const backlight of [1, "true", null]) {
+    assert.throws(() => checkedConfig({ ...fixture, backlight }), /invalid settings/);
+  }
+});
 test("Cloud settings preserve the HTTPS root and reject other endpoints", async () => {
   const { newAction } = await import("../src/protocol");
   const config = structuredClone(fixture);
@@ -651,7 +660,7 @@ test("LoRa group keys stay in USB secret edits and require firmware support", as
   assert.equal(session.status?.radioKeyConfigured, true);
   assert.ok(!JSON.stringify(session.config).includes(key));
 });
-test("USB to Companion is exclusive with a keyboard on the same button", async () => {
+test("USB to Desktop is exclusive with a keyboard on the same button", async () => {
   const { newAction } = await import("../src/protocol");
   const config = structuredClone(fixture);
   const profile = config.profiles[0];

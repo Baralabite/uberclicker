@@ -457,7 +457,7 @@ test("an authenticated clicker reconnect replaces a stale socket and issues a ne
   await next.next("linked");
 });
 
-test("a linked TX can reboot while Companion stays armed and restart at sequence one", { timeout: 15000 }, async () => {
+test("a linked TX can reboot while Clikka Desktop stays armed and restart at sequence one", { timeout: 15000 }, async () => {
   const channel = await room();
   const device = await (await post("/v1/clickers", { name: "M5" }, "")).json();
   const first = await connect(device, "tx", device.token);
@@ -661,7 +661,7 @@ test("signed links reject expiration and revoked channels; channel renaming chec
 });
 
 
-test("retired browser pages lead to Companion and billing returns to the desktop app", async () => {
+test("retired browser pages lead to Clikka Desktop and billing returns to the desktop app", async () => {
   for (const path of ["/", "/setup", "/setup/", "/assets/old.js", "/manual/" + "a".repeat(32)]) {
     const page = await fetch(api + path, { redirect: "manual" });
     assert.equal(page.status, 302);
@@ -669,7 +669,7 @@ test("retired browser pages lead to Companion and billing returns to the desktop
   }
   const billing = await fetch(api + "/desktop-billing");
   assert.equal(billing.status, 200);
-  assert.match(await billing.text(), /Return to Clikka Companion/);
+  assert.match(await billing.text(), /Return to Clikka Desktop/);
 });
 
 test("public Manual views receive cues without login but cannot publish; entitlement and revocation apply", async () => {

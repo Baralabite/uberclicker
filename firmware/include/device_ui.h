@@ -69,7 +69,8 @@ enum class Action : uint8_t {
   CloseUpdates,
   CheckUpdate,
   InstallUpdate,
-  RetryCloud
+  RetryCloud,
+  ToggleBacklight
 };
 enum class View : uint8_t {
   Home,
@@ -89,6 +90,7 @@ struct Snapshot {
   Battery battery = Battery::Unknown;
   int8_t batteryPercent = -1;
   bool wifiConnected = false;
+  bool backlight = false, backlightError = false;
   bool cloudEnabled = false, cloudLinked = false;
   output_safety::BluetoothStatus bluetooth = output_safety::BluetoothStatus::Disabled;
   Outcome outcome = Outcome::None;

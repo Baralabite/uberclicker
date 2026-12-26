@@ -77,7 +77,7 @@ fn settings_update(settings: &Settings, patch: &Value) -> Result<Settings, Strin
         .any(|key| patch.get(key).is_some())
     {
         return Err(
-            "Use set_output or set_startup. USB receiver identity is managed by Companion.".into(),
+            "Use set_output or set_startup. USB receiver identity is managed by Clikka Desktop.".into(),
         );
     }
     let mut value = json!(settings);

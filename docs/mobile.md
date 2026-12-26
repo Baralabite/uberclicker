@@ -1,11 +1,11 @@
 # Clikka mobile remote
 
-The Capacitor iOS and Android apps use the same `app/src` frontend as the Tauri companion. In Cloud mode, phones send Previous and Next to a Cloud Channel and the receiving computer runs keyboard and OSC output. In OSC mode, phones send commands directly over UDP. USB configuration
-requires the desktop companion.
+The Capacitor iOS and Android apps use the same `app/src` frontend as Clikka Desktop. In Cloud mode, phones send Previous and Next to a Cloud Channel and the receiving computer runs keyboard and OSC output. In OSC mode, phones send commands directly over UDP. USB configuration
+requires Clikka Desktop.
 
 The iOS and Android apps open directly to **Cue**. The remote fills the screen
 without a header, account menu or navigation tabs. Old links to other screens
-open Cue. Manage channels and clickers in the web portal or desktop companion.
+open Cue. Manage channels and clickers in the web portal or Clikka Desktop.
 
 ## Settings
 
@@ -17,7 +17,7 @@ Tap the mode name in the top left of Cue to open **Settings**, even before pairi
 2. Select **Use Bitfocus Companion** for a Bitfocus destination. This configures both keyed and identified cue directions automatically. For other OSC destinations, set the Next and Previous addresses and optional values. The defaults send `/next` and `/previous` with integer `1`. Enter a decimal such as `1.0` for a float, other text for a string, or leave the value empty to send only the address.
 3. Use **Add endpoint** to control more receivers. Each tap sends one OSC message to every listed endpoint. Save and test the arrows before presenting. Allow local network access if prompted on iOS.
 
-OSC works without internet access, pairing or a Cloud subscription. UDP does not confirm delivery. Switching back to **Cloud** restores the pairing. Direct OSC is available in the mobile apps and Clikka Companion. The browser supports Cloud only.
+OSC works without internet access, pairing or a Cloud subscription. UDP does not confirm delivery. Switching back to **Cloud** restores the pairing. Direct OSC is available in the mobile apps and Clikka Desktop. The browser supports Cloud only.
 
 Use `/clikka/next/key` and `/clikka/previous/key` to send an automatically generated idempotency key as the sole OSC string argument. Each tap shares one key across every keyed endpoint; the configured values are ignored.
 
@@ -25,7 +25,7 @@ Use `/clikka/next/key` and `/clikka/previous/key` to send an automatically gener
 
 1. Choose the number of channel slots for your account and create a channel in the dashboard.
    Each slot can serve multiple phones and hardware clickers.
-2. Connect the desktop companion with the channel's Client Companion code, configure
+2. Connect Clikka Desktop with the channel's listener code, configure
    keyboard/OSC mappings, and enable output.
 3. Open the phone app. An unpaired phone displays a pairing code. Enter it in the portal's **Cue Remote → Add** form.
 4. Tap the clicker in the portal table, tick its Cloud Channels, and save.
@@ -95,4 +95,4 @@ workflow builds Android debug and iOS simulator artifacts without publishing.
 
 ## LAN remote mode
 
-Choose **LAN** in Cue settings to publish this phone on your local Wi-Fi. Add it to a LAN Channel in Clikka Companion or a LAN connection in Bitfocus Companion. See [LAN Channels](lan.md).
+Choose **LAN** in Cue settings to publish this phone on your local Wi-Fi. Add it to a LAN Channel in Clikka Desktop or a LAN connection in Bitfocus Companion. See [LAN Channels](lan.md).

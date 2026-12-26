@@ -179,7 +179,7 @@ test('unsupported browser executes safely with an empty published index', async 
   }
 });
 
-test('Companion uses native USB, unlocks after cleanup and keeps the flash result visible', async t => {
+test('Clikka Desktop uses native USB, unlocks after cleanup and keeps the flash result visible', async t => {
   const originals = new Map(['window', 'location', 'document', 'navigator', 'isSecureContext', 'Option', 'fetch', 'ResizeObserver'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
   const nodes = new Map();
   const get = id => {

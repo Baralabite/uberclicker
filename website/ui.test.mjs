@@ -122,8 +122,8 @@ test('home describes the implemented connection routes, software compatibility a
   assert.doesNotMatch(html, /app\.clikka\.org|>Launch<|>Web clickers<|>Browser displays</);
   assert.match(html, /Slide Control<br>Done Right/);
   assert.match(html, /Robust\. Flexible\.<br>Open Source\./);
-  assert.match(html, /Cloud to Clikka Companion and the Bitfocus module/);
-  assert.match(html, /aria-label="Download Clikka Companion for macOS, Windows, and Linux"/);
+  assert.match(html, /Cloud to Clikka Desktop and the Bitfocus module/);
+  assert.match(html, /aria-label="Download Clikka Desktop for macOS, Windows, and Linux"/);
   const diagram = html.match(/<div id="simple-diagram"[\s\S]*?<div id="advanced-diagram"/)?.[0];
   assert.equal([...diagram.matchAll(/class="route-stop options-method"/g)].length, 4);
   for (const method of ['LoRa receiver', 'Bluetooth', 'Local network', 'Cloud']) {
@@ -243,7 +243,7 @@ test('promo playback supports browser probes and seeks when the asset binding re
   assert.equal((await get('12-')).status, 416);
 });
 
-test('legacy installer entry points redirect to Companion downloads', async () => {
+test('legacy installer entry points redirect to Clikka Desktop downloads', async () => {
   for (const path of ['/flash', '/flash/', '/flash/index.html']) {
     const response = await worker.fetch(new Request(`https://clikka.org${path}`), {});
     assert.equal(response.status, 302);
@@ -264,9 +264,9 @@ test('old website links move to Clikka and installed firmware keeps its OTA feed
 });
 
 
-test('Companion download redirects to the newest complete published desktop build', async t => {
+test('Clikka Desktop download redirects to the newest complete published desktop build', async t => {
   const assets = ['.dmg', '.exe', '.deb', '.AppImage'].map(extension => ({
-    name: 'Clikka Companion' + extension, size: 10, state: 'uploaded',
+    name: 'Clikka Desktop' + extension, size: 10, state: 'uploaded',
   }));
   const release = (tag_name, more = {}) => ({ tag_name, draft: false, assets, ...more });
   t.mock.method(globalThis, 'fetch', async () => Response.json([
@@ -283,7 +283,7 @@ test('Companion download redirects to the newest complete published desktop buil
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });
 
-test('Companion download falls back to the release list during a GitHub outage', async t => {
+test('Clikka Desktop download falls back to the release list during a GitHub outage', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
   const response = await worker.fetch(new Request('https://clikka.org/download/companion', { method: 'HEAD' }), {});
   assert.equal(response.status, 302);

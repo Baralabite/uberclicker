@@ -20,7 +20,7 @@
 
 Clikka turns your iPhone or iPad into a two-button remote for live presentations. Use the large forward arrow to advance a slide and the smaller back arrow to return to the previous slide.
 
-Pair your device with Clikka Companion and assign it to an active Clikka Cloud Channel. Your phone sends cues over the internet to the computer running your presentation. Keep the remote open while presenting. Dimmed arrows show that the receiver is unavailable.
+Pair your device with Clikka Desktop and assign it to an active Clikka Cloud Channel. Your phone sends cues over the internet to the computer running your presentation. Keep the remote open while presenting. Dimmed arrows show that the receiver is unavailable.
 
 The mobile app is free to download and has no ads or in-app purchases. Normal use requires an active Cloud Channel and a receiving computer.
 
@@ -45,7 +45,7 @@ The mobile app is free to download and has no ads or in-app purchases. Normal us
 
 Use your Android phone as a two-button remote for live presentations. Tap the large forward arrow to move to the next slide, or the smaller back arrow to revisit the previous slide.
 
-Pair your phone with Clikka Companion and assign it to an active Clikka Cloud Channel. Your cues travel over the internet to the computer running your slides. Keep Clikka on screen during your presentation. When the arrows are dimmed, the remote is waiting for an available receiver.
+Pair your phone with Clikka Desktop and assign it to an active Clikka Cloud Channel. Your cues travel over the internet to the computer running your slides. Keep Clikka on screen during your presentation. When the arrows are dimmed, the remote is waiting for an available receiver.
 
 The mobile app is free to download and has no ads or in-app purchases. Normal use requires an active Cloud Channel and a receiving computer.
 

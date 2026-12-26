@@ -1,24 +1,24 @@
 # Clikka API and MCP
 
-Choose a target in **Clikka Companion → Integrations**. Each target has its own key, HTTP API, Streamable HTTP MCP endpoint and activity log.
+Choose a target in **Clikka Desktop → Integrations**. Each target has its own key, HTTP API, Streamable HTTP MCP endpoint and activity log.
 
 | Target | API base | MCP URL | Access |
 | --- | --- | --- | --- |
-| Local Companion | `http://127.0.0.1:49725/v1` | `http://127.0.0.1:49725/mcp` | Control this copy of Companion, including outputs, USB devices and signed-in account actions. |
+| Local Clikka Desktop | `http://127.0.0.1:49725/v1` | `http://127.0.0.1:49725/mcp` | Control this copy of Clikka Desktop, including outputs, USB devices and signed-in account actions. |
 | [Cloud](#cloud) | `https://api.clikka.org/v1` | `https://api.clikka.org/mcp` | Check one channel and send cues to its armed listeners. |
 
 Use different server names in your client if you connect both. Both targets offer a tool named `send_cue`. Check the target before approving a live cue. Keep keys out of URLs, prompts, source control and shared configuration.
 
-## Local Companion
+## Local Clikka Desktop
 
-1. Open **Integrations → Local Companion → Enable server** on the computer running your client. Copy the local key before leaving the tab. Store it privately as `CLIKKA_LOCAL_KEY` for the shell examples.
+1. Open **Integrations → Local Clikka Desktop → Enable server** on the computer running your client. Copy the local key before leaving the tab. Store it privately as `CLIKKA_LOCAL_KEY` for the shell examples.
 2. Review **Output settings**. The standalone output uses Page Up and Page Down by default. It works offline without signing in. Grant OS accessibility permission if prompted for keyboard control.
-3. Keep Companion running. It can stay hidden in the tray. Connect an MCP client or run the read-only HTTP requests below.
-4. Check **Local API / MCP log**. Use **All**, **API** or **MCP** to filter by source. The latest 100 requests stay in memory until Companion quits. The view refreshes every five seconds and shows time, operation, HTTP status and outcome. Request bodies and keys are excluded.
+3. Keep Clikka Desktop running. It can stay hidden in the tray. Connect an MCP client or run the read-only HTTP requests below.
+4. Check **Local API / MCP log**. Use **All**, **API** or **MCP** to filter by source. The latest 100 requests stay in memory until Clikka Desktop quits. The view refreshes every five seconds and shows time, operation, HTTP status and outcome. Request bodies and keys are excluded.
 
-**Only give local access to trusted clients.** A local key permits changes to settings, devices and the signed-in account, including channel revocation. Require approval in your client for changes and live cues. Sign-in, billing, key management and firmware installation confirmation stay in Companion.
+**Only give local access to trusted clients.** A local key permits changes to settings, devices and the signed-in account, including channel revocation. Require approval in your client for changes and live cues. Sign-in, billing, key management and firmware installation confirmation stay in Clikka Desktop.
 
-The server is off by default. Enabling it saves a digest of the key so the listener can resume on launch. Standalone output starts paused each time. **Disable → Disable and revoke** stops the server, removes that key and pauses standalone output. Enable again to replace the key. Use the tray’s **Pause output** action or `pause_all` to stop other Companion outputs too. Signing out of Cloud leaves the local listener available.
+The server is off by default. Enabling it saves a digest of the key so the listener can resume on launch. Standalone output starts paused each time. **Disable → Disable and revoke** stops the server, removes that key and pauses standalone output. Enable again to replace the key. Use the tray’s **Pause output** action or `pause_all` to stop other Clikka Desktop outputs too. Signing out of Cloud leaves the local listener available.
 
 ### Local MCP setup
 
@@ -27,7 +27,7 @@ Use a Streamable HTTP client running on this computer. Replace the placeholder i
 ```json
 {
   "mcpServers": {
-    "clikka-companion": {
+    "clikka-desktop": {
       "url": "http://127.0.0.1:49725/mcp",
       "headers": { "Authorization": "Bearer YOUR_LOCAL_KEY" }
     }
@@ -67,7 +67,7 @@ Use `"room":"local"` for standalone output. To control the listener for a Cloud 
 
 Settings edits merge nested fields and replace arrays in full. Read the current settings before changing them. USB receiver assignments belong to Cloud Channels.
 
-Local `send_cue` has a 750 ms dispatch deadline. A submitted cue means Companion dispatched the mapping. A rejected cue may indicate a paused output, expired request or failed mapping. An unknown result means dispatch could not be confirmed. **Never retry automatically.** Check slide movement first.
+Local `send_cue` has a 750 ms dispatch deadline. A submitted cue means Clikka Desktop dispatched the mapping. A rejected cue may indicate a paused output, expired request or failed mapping. An unknown result means dispatch could not be confirmed. **Never retry automatically.** Check slide movement first.
 
 ### Local operations
 
@@ -92,12 +92,12 @@ Use a script or an MCP client to check one Cloud Channel and send Previous or Ne
 
 ### Connect a channel
 
-1. Sign in to **Cloud** in Clikka Companion and create or choose an active channel. Configure its output mappings.
+1. Sign in to **Cloud** in Clikka Desktop and create or choose an active channel. Configure its output mappings.
 2. Open **Integrations → Cloud**, select that channel and choose **Create key**. Copy the secret before leaving the tab. Store it in your client's secret manager or a private environment variable such as `CLIKKA_KEY`.
 3. Enable output when ready to receive cues. Check the listener count before sending. Zero means no listener is armed.
 4. Review the result in **Integrations → Cloud → Cloud API / MCP log**.
 
-One key can be active per channel. Anyone with the key can trigger live cues. Keep it out of URLs, chat prompts, source control and shared settings. Clikka stores a digest and shows the secret once. To replace a lost or exposed key, revoke it, create a new one and update each client. Signing out of Companion leaves the key active. A suspended channel stops accepting requests until its allowance returns. Revoking the channel invalidates access.
+One key can be active per channel. Anyone with the key can trigger live cues. Keep it out of URLs, chat prompts, source control and shared settings. Clikka stores a digest and shows the secret once. To replace a lost or exposed key, revoke it, create a new one and update each client. Signing out of Clikka Desktop leaves the key active. A suspended channel stops accepting requests until its allowance returns. Revoking the channel invalidates access.
 
 ### REST API
 
@@ -161,7 +161,7 @@ The log retains the last 100 authenticated requests per account across all chann
 
 ## Release and local checks
 
-Apply D1 migrations through `0010_integrations.sql` before deploying the Worker with the `INTEGRATION_LIMIT` binding. Build Companion with the matching account request allowlist and UI. The public browser build shows setup guidance and directs key management to Companion. Native phone remotes keep their Cue-only layout.
+Apply D1 migrations through `0010_integrations.sql` before deploying the Worker with the `INTEGRATION_LIMIT` binding. Build Clikka Desktop with the matching account request allowlist and UI. The public browser build shows setup guidance and directs key management to Clikka Desktop. Native phone remotes keep their Cue-only layout.
 
 From `cloud/`, run `npm ci`, `npm run check` and `npm test`. The relay suite starts a local Worker with a temporary database, connects the MCP SDK client and checks dispatch through WebSocket listeners without driving a presentation.
 

@@ -8,7 +8,7 @@ use std::{
 const RELEASES: &str = "https://api.github.com/repos/Baralabite/uberclicker/releases";
 
 fn release_url(path: &str) -> Result<String, String> {
-    let asset = regex::Regex::new(r"^releases/([0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)/(manifest\.json|thinknode-m5-(?:tx|rx)\.zip|tbeam-supreme-rx\.zip|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.bin)$").unwrap();
+    let asset = regex::Regex::new(r"^releases/(1\.0\.0|[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)/(manifest\.json|thinknode-m5-(?:tx|rx)\.zip|tbeam-supreme-rx\.zip|[A-Za-z0-9_-][A-Za-z0-9_.-]*\.bin)$").unwrap();
     let captures = asset
         .captures(path)
         .filter(|c| c[1].len() <= 31 && path.len() <= 180)
@@ -144,7 +144,7 @@ pub async fn firmware_download(
             .ok_or_else(|| format!("Missing bundled firmware file: {file}"));
     }
     let client = reqwest::Client::builder()
-        .user_agent("Clikka-Companion")
+        .user_agent("Clikka-Desktop")
         .timeout(Duration::from_secs(90))
         .https_only(true)
         .redirect(reqwest::redirect::Policy::limited(5))
@@ -192,6 +192,7 @@ mod tests {
     #[test]
     fn downloads_only_published_firmware_paths() {
         for path in [
+            "releases/1.0.0/manifest.json",
             "releases/0.1.0-ci.42.1/manifest.json",
             "releases/0.1.0-ci.42.1/boot_app0.bin",
             "releases/0.1.0-ci.42.1/thinknode-m5-tx.zip",
@@ -227,7 +228,7 @@ mod tests {
             ("draft", json!(true)),
             ("prerelease", json!(false)),
             ("tag_name", json!("companion-build-42")),
-            ("tag_name", json!("v1.0.0")),
+            ("tag_name", json!("v1.0.1")),
             ("assets", json!([])),
             (
                 "assets",

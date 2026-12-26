@@ -1,6 +1,6 @@
 # Clikka website preview
 
-The marketing site directs users to the Companion installers under **Get Started**. Build the public site before previewing or deploying. The firmware release mirror stays available at `/flash/releases/` for device updates.
+The marketing site directs users to the Clikka Desktop installers under **Get Started**. Build the public site before previewing or deploying. The firmware release mirror stays available at `/flash/releases/` for device updates.
 
 From the repository root:
 
@@ -119,11 +119,11 @@ The dark accent footer links to GitHub Issues, the MIT license and `privacy.html
 The privacy contact uses the existing project account address documented in
 `docs/cloud.md`: `info@qcecollective.com`.
 
-## Companion installation
+## Clikka Desktop installation
 
-Desktop Companion embeds the USB installer prepared by `app/scripts/installer.mjs`. The public build in `website/site/` includes firmware release files and omits the shared app and browser installer.
+Clikka Desktop embeds the USB installer prepared by `app/scripts/installer.mjs`. The public build in `website/site/` includes firmware release files and omits the shared app and browser installer.
 
-The Companion download CTA uses Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
+The Clikka Desktop download CTA uses Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
 
 ThinkNode M5 product photo: [ameriDroid product listing](https://ameridroid.com/products/thinknode-m5-meshtastic-radio-1), image MSD2573.jpg (retrieved 2026-11-02).
 

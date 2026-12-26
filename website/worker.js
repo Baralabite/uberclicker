@@ -1,10 +1,12 @@
+import { VERSION } from "./dist/flash/validate.mjs";
+
 const firmwareOrigin = "https://github.com/Baralabite/uberclicker/releases/download/";
 
 async function firmwareFile(pathname, request, env) {
   const feed = /^\/flash\/releases\/(ota(?:-tx|-rx|-tbeam)?\.json)$/.exec(pathname);
-  const image = /^\/flash\/releases\/([0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)(?:\/(tx|rx|tbeam))?\/firmware\.bin$/.exec(pathname);
+  const image = /^\/flash\/releases\/([^/]+)(?:\/(tx|rx|tbeam))?\/firmware\.bin$/.exec(pathname);
   if (!feed && !image) return null;
-  if (image && image[1].length > 31) return new Response(null, { status: 404 });
+  if (image && (!VERSION.test(image[1]) || image[1].length > 31)) return new Response(null, { status: 404 });
   const variants = { tx: "thinknode-m5-tx.bin", rx: "thinknode-m5-rx.bin", tbeam: "tbeam-supreme-rx.bin" };
   const remote = feed ? "firmware-ota/" + feed[1] : "v" + image[1] + "/" + (variants[image[2]] || "firmware.bin");
   try {
@@ -26,6 +28,19 @@ async function firmwareFile(pathname, request, env) {
 }
 
 const companionReleases = "https://github.com/Baralabite/uberclicker/releases";
+async function latestFirmwareRelease() {
+  let location = companionReleases + "?q=v";
+  try {
+    const feed = await fetch(firmwareOrigin + "firmware-ota/ota.json", { signal: AbortSignal.timeout(5000) });
+    if (feed.ok) {
+      const { version } = await feed.json();
+      if (typeof version === "string" && version.length <= 31 && VERSION.test(version)) {
+        location = companionReleases + "/tag/v" + version;
+      }
+    }
+  } catch { /* Fall back to the GitHub release list. */ }
+  return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } });
+}
 const companionReleaseTag = /^companion-build-(\d+)-(\d+)$/;
 const companionInstallers = [".dmg", ".exe", ".deb", ".AppImage"];
 
@@ -48,7 +63,7 @@ async function latestCompanionRelease() {
         }
       }
     }
-  } catch { /* Fall back to the Companion release list if GitHub is unavailable. */ }
+  } catch { /* Fall back to the Clikka Desktop release list if GitHub is unavailable. */ }
   return new Response(null, { status: 302, headers: {
     Location: latest ? companionReleases + "/tag/" + latest.tag : companionReleases + "?q=companion-build",
     "Cache-Control": "no-store",
@@ -120,6 +135,7 @@ export default {
       return Response.redirect(url, 308);
     }
     if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/companion") return latestCompanionRelease();
+    if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/firmware") return latestFirmwareRelease();
     if (["GET", "HEAD"].includes(request.method) && /^\/assets\/promo\/clikka-(720|1080)\.mp4$/.test(url.pathname)) {
       return promoVideo(request, env);
     }

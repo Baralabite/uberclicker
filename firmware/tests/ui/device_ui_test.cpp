@@ -118,7 +118,27 @@ int main(int argc,char **argv){
   chord.radioStatus();
   assert(chord.tap(0)==Action::None);assert(chord.tap(1)==Action::None&&chord.ui.view()==View::Menu);
   chord.tap(0);assert(chord.tap(1)==Action::OpenSetup&&chord.ui.view()==View::Setup);
-  Harness menu;menu.both();for(unsigned i=0;i<6;++i)menu.tap(0);assert(menu.ui.selection()==0);menu.both();assert(menu.ui.view()==View::Home);
+  for (auto role : {Role::Tx, Role::Rx}) {
+    Harness menu;
+    Snapshot device;
+    device.role = role;
+    menu.ui.setSnapshot(device);
+    menu.both();
+    const unsigned lightRow = role == Role::Tx ? 6 : 5;
+    for (unsigned i = 0; i < lightRow; ++i) menu.tap(0);
+    assert(menu.tap(1) == Action::ToggleBacklight && menu.ui.selection() == lightRow);
+    Frame off, on;
+    menu.ui.render(off);
+    device.backlight = true;
+    menu.ui.setSnapshot(device);
+    menu.ui.render(on);
+    assert(memcmp(off.pixels, on.pixels, Frame::Bytes) != 0);
+    assert(menu.tap(1) == Action::ToggleBacklight);
+    menu.tap(0);
+    assert(menu.ui.selection() == 0);
+    menu.both();
+    assert(menu.ui.view() == View::Home);
+  }
   Snapshot rx;rx.role=Role::Rx;Harness receiver;receiver.ui.setSnapshot(rx);assert(receiver.tap(0)==Action::None&&receiver.tap(1)==Action::None);
   Snapshot heard=roster(2);heard.role=Role::Rx;receiver.ui.setSnapshot(heard);assert(receiver.tap(0)==Action::SelectPrevious&&receiver.tap(1)==Action::SelectNext);
   receiver.both();assert(receiver.tap(1)==Action::OpenRadioPairing);
@@ -257,10 +277,23 @@ int main(int argc,char **argv){
     radio.radioPairing=radio_pairing::State::Compare;picture(dir,"radio-compare",radio);
     radio.radioPairing=radio_pairing::State::Waiting;picture(dir,"radio-waiting",radio);
     radio.radioPairing=radio_pairing::State::Saved;picture(dir,"radio-saved",radio);
-    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<6;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
+    Harness menus;menus.ui.setSnapshot(roster());menus.both();for(unsigned i=0;i<7;++i){char name[32];snprintf(name,sizeof(name),"menu-%u",i);save(dir,name,menus.ui);menus.tap(0);}menus.tap(0);menus.tap(0);menus.tap(0);menus.tap(1);save(dir,"reset-cancel",menus.ui);menus.tap(0);save(dir,"reset-erase",menus.ui);menus.tap(1);save(dir,"reset-armed",menus.ui);
     Harness pages;pages.ui.setSnapshot(eight);pages.radioStatus();for(unsigned i=0;i<3;++i){char name[32];snprintf(name,sizeof(name),"receivers-%u",i);save(dir,name,pages.ui);pages.tap(0);}
     Harness mixed;Snapshot mixture=roster();mixture.receivers[1].state=ReceiverState::Offline;mixture.receivers[2].state=ReceiverState::Unknown;mixture.receivers[2].fresh=false;mixed.ui.setSnapshot(mixture);mixed.radioStatus();save(dir,"receivers-mixed",mixed.ui);
-    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<5;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
+    Harness rxMenus;rxMenus.ui.setSnapshot(rx);rxMenus.both();for(unsigned i=0;i<6;++i){char name[32];snprintf(name,sizeof(name),"rx-menu-%u",i);save(dir,name,rxMenus.ui);rxMenus.tap(0);}
+    for (auto role : {Role::Tx, Role::Rx}) {
+      Harness light;
+      Snapshot device = role == Role::Tx ? roster() : rx;
+      device.backlight = true;
+      light.ui.setSnapshot(device);
+      light.both();
+      for (unsigned i = 0; i < (role == Role::Tx ? 7u : 6u); ++i) {
+        char name[32];
+        snprintf(name, sizeof(name), "%smenu-on-%u", role == Role::Tx ? "" : "rx-", i);
+        save(dir, name, light.ui);
+        light.tap(0);
+      }
+    }
     Harness unavailable;unavailable.radioStatus();save(dir,"receivers-unknown",unavailable.ui);
     Harness empty;empty.ui.setSnapshot(roster(0));empty.radioStatus();save(dir,"receivers-none",empty.ui);
     s=Snapshot{};s.role=Role::Rx;picture(dir,"rx-home",s);s.outcome=Outcome::Submitted;strcpy(s.lastAction,"Next");picture(dir,"rx-submitted",s);

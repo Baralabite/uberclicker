@@ -260,8 +260,10 @@ bool validConfig(JsonVariantConst config, const String &id, bool legacy = false,
       legacy ? hasOnlyKeys(config, {"schemaVersion", "revision", "role", "route", "activeProfile",
                                     "profiles", "wifi", "radio", "peers", "activePeer"})
              : hasOnlyKeys(config, {"schemaVersion", "revision", "role", "activeProfile",
-                                    "profiles", "wifi", "radio", "peers", "activePeer"});
-  if (!validFields || config.as<JsonObjectConst>().size() != (legacy ? 10 : 9) ||
+                                    "profiles", "wifi", "radio", "peers", "activePeer", "backlight"});
+  const bool hasBacklight = config["backlight"].is<JsonVariantConst>();
+  if (!validFields || (hasBacklight && !config["backlight"].is<bool>()) ||
+      config.as<JsonObjectConst>().size() != (legacy ? 10 : 9 + unsigned(hasBacklight)) ||
       !config["schemaVersion"].is<int>() || config["schemaVersion"] != (legacy ? 3 : 4) ||
       !config["revision"].is<uint32_t>() || config["revision"].as<uint32_t>() == UINT32_MAX) {
     return false;
@@ -768,6 +770,7 @@ struct ConfigService::Impl {
 #else
     c["native_usb"] = false;
     c["physical_recovery"] = true;
+    c["backlight"] = true;
 #endif
     c["maxProfiles"] = 4;
     c["maxActionsPerEvent"] = 8;
@@ -998,6 +1001,12 @@ struct ConfigService::Impl {
 
   void validateEdit(uint32_t id, JsonDocument &request) {
     JsonDocument replyBody;
+#if defined(CLIKKA_TBEAM_SUPREME)
+    if (request["config"]["backlight"].is<JsonVariantConst>()) {
+      fail(id, "INVALID");
+      return;
+    }
+#endif
     if ((kFirmwareRole && request["config"]["role"] != kFirmwareRole) ||
         !validConfig(request["config"], device) ||
         request["config"]["revision"] != committed["revision"] ||
@@ -1008,6 +1017,7 @@ struct ConfigService::Impl {
       return;
     }
     if (remoteContext && (request["config"]["role"] != committed["role"] ||
+                          request["config"]["backlight"] != committed["backlight"] ||
                           request["config"]["radio"] != committed["radio"] ||
                           request["config"]["peers"].as<JsonVariantConst>() !=
                               committed["peers"].as<JsonVariantConst>() ||
@@ -1323,6 +1333,33 @@ String ConfigService::radioKeyHex() const {
 }
 const radio_broadcast::Keyring &ConfigService::radioKeys() const {
   return impl_->radioKeys;
+}
+bool ConfigService::setBacklight(bool enabled) {
+#if defined(CLIKKA_TBEAM_SUPREME)
+  return false;
+#else
+  if (!impl_ || outputPaused()) {
+    return false;
+  }
+  auto &i = *impl_;
+  if ((i.committed["backlight"] | false) == enabled) {
+    return true;
+  }
+  uint32_t revision = i.committed["revision"];
+  if (revision >= UINT32_MAX - 1) {
+    return false;
+  }
+  JsonDocument next;
+  next.set(i.committed);
+  next["backlight"] = enabled;
+  next["revision"] = revision + 1;
+  if (next.overflowed() || !i.save(next, i.owner, i.wifi, i.pairs)) {
+    return false;
+  }
+  i.committed.set(next);
+  i.dirtyStatus = true;
+  return true;
+#endif
 }
 bool ConfigService::saveRadioGroup(const String &key, bool longRange, uint64_t transmitter) {
   if (!impl_ || outputPaused() || !validRadioKey(key) ||

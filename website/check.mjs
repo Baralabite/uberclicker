@@ -12,7 +12,7 @@ assert(downloads, 'The main page must offer desktop downloads');
 for (const platform of ['macOS', 'Windows', 'Linux']) {
   assert(downloads.includes(platform), `Missing ${platform} download`);
 }
-assert.equal([...downloads.matchAll(/href="https:\/\/clikka\.org\/download\/companion"/g)].length, 1, 'The desktop download CTA must open the latest Companion release');
+assert.equal([...downloads.matchAll(/href="https:\/\/clikka\.org\/download\/companion"/g)].length, 1, 'The desktop download CTA must open the latest Clikka Desktop release');
 assert.match(html, /id="annual-price">\$25<\/strong>/);
 assert.match(html, /id="price-code">AUD<\/span> \/ year/);
 assert.match(html, /One channel free for 30 days from signup\./);
@@ -76,7 +76,7 @@ for (const region of ['buy-nz', 'buy-us', 'buy-eu', 'buy-au']) {
   node('#buy-country').value = region;
   node('#buy-country').events.change();
   assert.deepEqual(buyLists.filter(list => !list.hidden).map(list => list.id), [region], 'Only the selected region is shown');
-  assert(!node('#downloads-list').hidden, 'Hardware region selection must not hide Companion downloads');
+  assert(!node('#downloads-list').hidden, 'Hardware region selection must not hide Clikka Desktop downloads');
   assert(!tbeamList.hidden, 'M5 region selection must not hide T-Beam retailers');
 }
 console.log('Pass: local assets, anchors, unique ids, setup links, print files, M5 buying regions and T-Beam retailers.');

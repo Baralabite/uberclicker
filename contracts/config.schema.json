@@ -35,6 +35,10 @@
       "minimum": 0,
       "maximum": 3
     },
+    "backlight": {
+      "type": "boolean",
+      "default": false
+    },
     "profiles": {
       "type": "array",
       "minItems": 1,

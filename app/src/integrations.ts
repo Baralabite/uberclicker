@@ -22,7 +22,7 @@ export function mountIntegrations(root: HTMLDivElement) {
     <div class="integration-row integration-heading"><h1>Integrations</h1>
       <div class="log-filters" role="group" aria-label="Integration target">
         <button data-target="cloud" aria-pressed="true">Cloud</button>
-        <button data-target="local" aria-pressed="false">Local Companion</button>
+        <button data-target="local" aria-pressed="false">Local Clikka Desktop</button>
       </div>
     </div>
     <div class="integration-panel" id="cloud-panel">
@@ -83,7 +83,7 @@ export function mountIntegrations(root: HTMLDivElement) {
       </div>
       <p class="hint" id="log-info"></p>
       <div class="log-scroll"><table hidden><thead><tr><th>Time</th><th>Source</th><th id="log-channel">Channel</th><th>Action</th><th>HTTP</th><th>Result</th></tr></thead><tbody></tbody></table></div>
-      <details><summary>How to read cue results</summary><p id="local-results" hidden>For standalone output, submitted means Companion dispatched the mapping. Rejected means the output was paused, the cue expired or the mapping failed. An unknown result means Companion could not confirm dispatch. Check the presentation before sending again.</p><p id="cloud-results">Each cue expires after 750 ms. The first listener reply determines the result. <b>Submitted</b> (API 200) means a listener accepted it. <b>Rejected</b> (409) means it expired, no listener was armed or one refused it. <b>Unknown</b> (202) means no reply arrived in time. Check the presentation before sending again.</p><p>MCP reports tool failures in its JSON response, even with HTTP 200.</p></details>
+      <details><summary>How to read cue results</summary><p id="local-results" hidden>For standalone output, submitted means Clikka Desktop dispatched the mapping. Rejected means the output was paused, the cue expired or the mapping failed. An unknown result means Clikka Desktop could not confirm dispatch. Check the presentation before sending again.</p><p id="cloud-results">Each cue expires after 750 ms. The first listener reply determines the result. <b>Submitted</b> (API 200) means a listener accepted it. <b>Rejected</b> (409) means it expired, no listener was armed or one refused it. <b>Unknown</b> (202) means no reply arrived in time. Check the presentation before sending again.</p><p>MCP reports tool failures in its JSON response, even with HTTP 200.</p></details>
     </section>
   </main>`;
 
@@ -124,9 +124,9 @@ export function mountIntegrations(root: HTMLDivElement) {
     element("#log-title").textContent = local ? "Local API / MCP log" : "Cloud API / MCP log";
     element(".log-scroll").classList.toggle("local-log", local);
     refresh.disabled = local ? !desktop : !signedIn || pending;
-    element("#log-info").textContent = local ? (!desktop ? "Open Companion to view local activity." :
+    element("#log-info").textContent = local ? (!desktop ? "Open Clikka Desktop to view local activity." :
       items.length ? "Latest 100 requests this session · Local time · Refreshes every 5 seconds" : "No matching local requests this session.") :
-      externalAccount ? "Activity is available in Clikka Companion." :
+      externalAccount ? "Activity is available in Clikka Desktop." :
       !signedIn ? "Sign in to view channel activity." : loadFailed ? "Could not refresh activity. Try Refresh again." :
       !view ? "Loading activity…" :
       items.length ? "Latest 100 requests across all channels · Local time · Refreshes every 15 seconds" : `No ${filter === "All" ? "" : filter + " "}requests yet.`;
@@ -204,7 +204,7 @@ export function mountIntegrations(root: HTMLDivElement) {
     select.replaceChildren();
     controls.hidden = true;
     prompt.hidden = false;
-    prompt.innerHTML = externalAccount ? 'Manage keys and view activity in <a href="https://clikka.org/#downloads" target="_blank" rel="noopener">Clikka Companion</a>.'
+    prompt.innerHTML = externalAccount ? 'Manage keys and view activity in <a href="https://clikka.org/#downloads" target="_blank" rel="noopener">Clikka Desktop</a>.'
       : signedIn ? "Loading channels…" : '<a href="#account">Sign in to Cloud</a> to create a channel key and view activity.';
     displayLog();
     if (root.hidden || !local) companion.hide();

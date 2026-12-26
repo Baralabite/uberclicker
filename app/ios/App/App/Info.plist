@@ -25,7 +25,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Clikka lets Companion find this remote and sends presentation cues directly to Companion and OSC devices on your local network.</string>
+	<string>Clikka lets Clikka Desktop find this remote and sends presentation cues directly to Clikka Desktop and OSC devices on your local network.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_clikka._tcp</string>

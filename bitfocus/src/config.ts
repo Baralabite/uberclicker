@@ -27,7 +27,7 @@ export function fields(channels: Channel[], lanRemotes: { id: string; label: str
       choices: [
         { id: "cloud", label: "Clikka Cloud" },
         { id: "lan", label: "Clikka LAN channel (free)" },
-        { id: "companion", label: "Clikka remote / Companion (identified OSC)" },
+        { id: "companion", label: "Clikka remote / Desktop (identified OSC)" },
         { id: "osc", label: "OSC over UDP" },
         { id: "udp", label: "Raw UDP" },
         { id: "tcp", label: "TCP" },

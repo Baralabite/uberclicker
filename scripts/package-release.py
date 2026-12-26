@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*")
+VERSION = re.compile(r"1\.0\.0|[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*")
 
 def protocol_metadata(header, settings_schema, radio_source):
     values = {}
@@ -68,7 +68,7 @@ def package(layout, output, version, commit, source_dirty=False, role='configura
     if role not in ('configurable', 'tx', 'rx'):
         raise ValueError('Unsupported firmware role')
     if len(version) > 31 or not VERSION.fullmatch(version) or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise ValueError("Use a semantic prerelease version and a full source commit")
+        raise ValueError("Use an experimental release version and a full source commit")
     if board not in ('thinknode_m5', 'tbeam_supreme_sx1262') or (board != 'thinknode_m5' and role != 'rx'):
         raise ValueError('Unsupported board or role')
     tbeam = board == 'tbeam_supreme_sx1262'
@@ -145,7 +145,7 @@ def main():
     args = parser.parse_args()
     args.role = args.role or ('rx' if args.board == 'tbeam_supreme_sx1262' else 'configurable')
     if len(args.version) > 31 or not VERSION.fullmatch(args.version):
-        parser.error("Use an explicit prerelease version of at most 31 characters until hardware acceptance")
+        parser.error("Use 1.0.0 or an explicit prerelease version of at most 31 characters")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
     if dirty and not args.allow_dirty:

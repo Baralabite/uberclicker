@@ -52,6 +52,9 @@ inline bool validVersion(const char *s) {
   if (!s || strlen(s) >= sizeof(Candidate::version)) {
     return false;
   }
+  if (strcmp(s, "1.0.0") == 0) {
+    return true;
+  }
   for (unsigned part = 0; part < 3; ++part) {
     const char *start = s;
     while (*s >= '0' && *s <= '9') {

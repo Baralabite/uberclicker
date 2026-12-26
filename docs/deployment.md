@@ -26,16 +26,15 @@ Deploy the website Worker using the usual website deployment command once the
 new firmware proxy route is merged. Subsequent firmware releases are served
 through that route without another website deployment.
 
-Companion's main-branch workflow assigns a unique increasing version from the
-workflow run and attempt, signs the updater artifacts using the repository's
+Clikka Desktop's main-branch workflow uses the requested version on manual runs
+and a run-number patch version on pushes. It signs the updater artifacts using the repository's
 `TAURI_SIGNING_PRIVATE_KEY` Actions secret (and optional
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and publishes a version-specific release.
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and creates a version-specific draft.
 The `companion-updates` release provides the stable `latest.json` URL.
 The embedded public key and version-bound Tauri signatures verify downloads.
 Keep the signing key securely backed up; changing it requires distributing a
-new Companion build containing the replacement public key.
-Include `[local mac signing]` in the main push commit message to leave the
-Companion release in draft and the live feed unchanged. Sign and notarize the
+new Clikka Desktop build containing the replacement public key.
+The live feed stays unchanged until the draft is published. Sign and notarize the
 universal app and DMG, rebuild the app archive, sign it with the updater key
 for the same version, and regenerate `latest.json` with
 `scripts/companion-update-manifest.mjs`. Replace those draft assets and update
@@ -51,19 +50,19 @@ offered to phones. Publish an updated mobile build through the stores as usual.
 ## Clikka domain cutover
 
 - Marketing and privacy: [clikka.org](https://clikka.org) and [www.clikka.org](https://www.clikka.org).
-- Companion accounts and billing: `app.clikka.org` with D1, Durable Objects and Cloudflare Email Service.
+- Clikka Desktop accounts and billing: `app.clikka.org` with D1, Durable Objects and Cloudflare Email Service.
 - Relay: `wss://api.clikka.org`; active Pro entitlement required per destination.
 - Store reviewer stage: `review.clikka.org`. See the [store review package](../app/store-review/README.md).
 - Pricing: AUD $25/year per channel with one calendar month free. Stripe Checkout, signed webhooks and customer portal are configured. The user confirmed live magic-link sign-in and Checkout.
-- **Get Started** opens the Companion download section. The retired app, setup and flash pages direct visitors there. The Stripe return page prompts users to reopen Companion.
+- **Get Started** opens the Clikka Desktop download section. The retired app, setup and flash pages direct visitors there. The Stripe return page prompts users to reopen Clikka Desktop.
 
 On 16 December 2026 (AEST), Cloudflare activated the Clikka zone and the three Workers were deployed. The account and relay version is `c7151448-e394-482e-98ed-4ecd3fdcf8e5`, the website version is `6e3f2843-4875-4e20-96c7-520e58ce2f78`, and the reviewer stage version is `185bf733-b384-4600-ade6-4c91c9f6227b`. D1 applied migration `0005_channel_capacity.sql`, and Cloudflare enabled outbound sending for `clikka.org`.
 
 HTTPS passed on the site, account, relay and reviewer hosts. Both reviewer stages paired a new sender, moved through slides 1 → 2 → 3 → 2, and recognized the pairing after reconnect. The Google stage test ran the Clikka Android app in an emulator. The Apple stage test ran the shared app sender client against the live stage.
 
-On 2 November 2026, website Worker version `6604d144-3472-4fd8-9942-64b670e667ab` and cloud Worker version `bf795706-dab8-431d-b660-bc0716a0d146` retired the hosted UI. [Companion installers](https://github.com/Baralabite/uberclicker/releases/tag/companion-build-41439987992-1) with native account sign-in were published for macOS, Windows and Linux before cutover. The account API, desktop billing return page, relay health and OTA feed were checked in production. The retirement deployment used the released database schema.
+On 2 November 2026, website Worker version `6604d144-3472-4fd8-9942-64b670e667ab` and cloud Worker version `bf795706-dab8-431d-b660-bc0716a0d146` retired the hosted UI. [Clikka Desktop installers](https://github.com/Baralabite/uberclicker/releases/tag/companion-build-41439987992-1) with native account sign-in were published for macOS, Windows and Linux before cutover. The account API, desktop billing return page, relay health and OTA feed were checked in production. The retirement deployment used the released database schema.
 
-Cloud Worker version `c5167e74-2566-4167-b651-43f09e023ff5` added the authenticated channel listener endpoint and relay support for Companion’s **Enable output** button on 2 November 2026. It uses the existing production schema and checks channel ownership and Pro access before issuing a receive-only credential.
+Cloud Worker version `c5167e74-2566-4167-b651-43f09e023ff5` added the authenticated channel listener endpoint and relay support for Clikka Desktop’s **Enable output** button on 2 November 2026. It uses the existing production schema and checks channel ownership and Pro access before issuing a receive-only credential.
 
 Activate the Clikka zone in the existing Cloudflare account and verify DNS and TLS on all five hosts before shipping clients. The website uses Worker routes on proxied DNS records. The API and reviewer stage use Worker custom domains. All three use the existing Workers so their Durable Objects, D1 data and reviewer secrets remain available. The original API and OTA paths support installed clients and published firmware. Old website pages redirect to Clikka. Verify the Clikka login sender, move the Stripe webhook to the new account host, and update any old name in Stripe Checkout, product and portal branding. If Google OAuth is enabled, register the new callback before testing sign-in.
 
@@ -98,7 +97,7 @@ The simplification update was deployed on 1 November 2026 from commit `dbc7962`:
 - App, apex/www website, application bundle, installer validator and release index returned HTTP 200 and matched local bytes. Native registration preflight returned HTTP 204 with the required CORS headers.
 - Live clicker registration, browser-authenticated pairing and offline-revocation recovery passed. The temporary unclaimed smoke-test record was removed.
 
-Validation: 48 shared-app tests, 17 cloud tests, 21 desktop tests, 13 installer/mirror tests and 13 release-packaging tests passed. Firmware host/configuration/UI/OTA checks passed, and all three firmware build variants succeeded. Android debug, unsigned iOS simulator and macOS Companion packages built locally; both phone builds also passed GitHub Actions. One local OS-login-registration test remained intentionally ignored. Physical hardware, signed iPhone/store distribution, live Stripe renewal charging and signed webhook delivery after a completed subscription remain untested; Checkout itself was user-verified.
+Validation: 48 shared-app tests, 17 cloud tests, 21 desktop tests, 13 installer/mirror tests and 13 release-packaging tests passed. Firmware host/configuration/UI/OTA checks passed, and all three firmware build variants succeeded. Android debug, unsigned iOS simulator and macOS Clikka Desktop packages built locally; both phone builds also passed GitHub Actions. One local OS-login-registration test remained intentionally ignored. Physical hardware, signed iPhone/store distribution, live Stripe renewal charging and signed webhook delivery after a completed subscription remain untested; Checkout itself was user-verified.
 
 ## Historical GitHub Pages deployment (superseded)
 

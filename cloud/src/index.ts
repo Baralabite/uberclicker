@@ -72,7 +72,7 @@ export default {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
       return env.ACTIVITY.getByName("world").fetch("https://activity.internal/", { headers: { Upgrade: "websocket" } });
     }
-    // The previous Companion release uses the original account host and its cookies.
+    // The previous Clikka Desktop release uses the original account host and its cookies.
     if (url.origin === "https://app.uberclicker.com") env = { ...env, APP_ORIGIN: url.origin };
     if (["/v1/channel", "/v1/cues", "/mcp"].includes(url.pathname)) {
       try { return await integrationRequest(request, env, ctx); }
@@ -104,7 +104,7 @@ export default {
     }
     if (["GET", "HEAD"].includes(request.method)) {
       if (url.origin === env.APP_ORIGIN && url.pathname === "/desktop-billing") {
-        return new Response(request.method === "HEAD" ? null : "Return to Clikka Companion to refresh your account. You can close this tab.", {
+        return new Response(request.method === "HEAD" ? null : "Return to Clikka Desktop to refresh your account. You can close this tab.", {
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
       }

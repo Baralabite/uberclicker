@@ -18,7 +18,7 @@ export async function listenForControl() {
     const { id, tool, args, expires } = payload;
     try {
       const handler = handlers.get(tool);
-      if (!handler) throw Error("Command unavailable in this version of Companion.");
+      if (!handler) throw Error("Command unavailable in this version of Clikka Desktop.");
       if (!(await nativeInvoke<boolean>("local_pending", { id })) || Date.now() >= expires) throw Error("Command expired.");
       const result = await handler(args);
       await nativeInvoke("local_reply", { id, result: result ?? { ok: true }, error: null });

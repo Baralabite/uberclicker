@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
 
-test("Companion feed maps each installer and refuses missing or mismatched signatures", async () => {
+test("Clikka Desktop feed maps each installer and refuses missing or mismatched signatures", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "clikka-updater-"));
   try {
     const version = "0.42.1", tag = "companion-build-123-1";
@@ -15,7 +15,7 @@ test("Companion feed maps each installer and refuses missing or mismatched signa
     const run = (candidate = version) => execFileSync(process.execPath, [script, directory, candidate, tag, output], { stdio: "pipe" });
     const signature = Buffer.from("untrusted comment: test fixture\nfixture\ntrusted comment: timestamp:1\tversion:" + version + "\nfixture\n").toString("base64");
     for (const extension of ["app.tar.gz", "exe", "deb", "AppImage"]) {
-      const file = path.join(directory, "Clikka.Companion." + extension);
+      const file = path.join(directory, "Clikka.Desktop." + extension);
       await writeFile(file, "package");
       await writeFile(file + ".sig", signature);
     }
@@ -27,7 +27,7 @@ test("Companion feed maps each installer and refuses missing or mismatched signa
     assert.ok(manifest.platforms["linux-x86_64-deb"].url.endsWith(".deb"));
     assert.ok(manifest.platforms["linux-x86_64-appimage"].url.endsWith(".AppImage"));
     assert.throws(() => run("0.42.2"), /expected signed version/);
-    await writeFile(path.join(directory, "Clikka.Companion.exe.sig"), "");
+    await writeFile(path.join(directory, "Clikka.Desktop.exe.sig"), "");
     assert.throws(run, /Missing updater artifact or signature/);
   } finally {
     await rm(directory, { recursive: true, force: true });

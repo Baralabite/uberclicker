@@ -59,6 +59,33 @@ static void commit(Harness &h, JsonDocument &draft) {
   apply["expectedRevision"] = h.service.settings()["revision"];
   assert(h.call("apply", apply)["ok"] == true);
 }
+static void backlight() {
+  testNvs.clear(); testBlobKeys.clear();
+  Harness h;
+  assert(h.call("status")["result"]["capabilities"]["backlight"] == true);
+  assert(!(h.service.settings()["backlight"] | false));
+  auto draft = edit(h);
+  assert(!h.service.setBacklight(true));
+  draft["config"]["backlight"] = 1;
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  draft["config"]["backlight"] = true;
+  commit(h, draft);
+  Harness reboot;
+  assert(reboot.call("read")["result"]["config"]["backlight"] == true);
+  const auto revision = reboot.service.status().revision;
+  testWriteFailure = true;
+  assert(!reboot.service.setBacklight(false));
+  testWriteFailure = false;
+  assert(reboot.service.settings()["backlight"] == true);
+  assert(reboot.service.status().revision == revision);
+  assert(reboot.service.setBacklight(false));
+  Harness saved;
+  assert(saved.service.settings()["backlight"] == false);
+  assert(saved.service.status().revision == revision + 1);
+  assert(saved.service.setBacklight(true));
+  assert(saved.service.factoryReset());
+  assert(!(saved.service.settings()["backlight"] | false));
+}
 static void wifiNetworks() {
   testNvs.clear(); testBlobKeys.clear();
   Harness h;
@@ -519,6 +546,7 @@ int main() {
   assert(!reboot.service.outputPaused() && !paused); // Reads keep the keyboard active.
   assert(reboot.service.factoryReset());
   assert(reboot.service.settings()["profiles"][0]["name"] == "0A8F");
+  backlight();
   wifiNetworks();
   actionsAndMigration();
   cloudCredentials();

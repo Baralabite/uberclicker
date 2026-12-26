@@ -1,6 +1,11 @@
-name: Cloud and desktop companion
+name: Cloud and Clikka Desktop
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Desktop release version
+        required: true
+        type: string
   pull_request:
     paths: ['companion/**', 'cloud/**', 'app/**', 'contracts/**', 'website/dist/flash/**', '.github/workflows/companion.yml', 'scripts/companion-update-manifest.mjs', 'scripts/tests/companion-update-manifest.test.mjs']
   push:
@@ -61,13 +66,17 @@ jobs:
       - name: Build versioned desktop installers and signed updater artifacts
         shell: bash
         env:
-          VERSION: 0.${{ github.run_number }}.${{ github.run_attempt }}
+          VERSION: ${{ inputs.version || format('1.0.{0}', github.run_number) }}
           PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid desktop release version" >&2
+            exit 1
+          fi
           if [ "$PUBLISH" = true ] && [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            echo "Missing Companion updater signing key" >&2
+            echo "Missing Clikka Desktop updater signing key" >&2
             exit 1
           fi
           config="$(node -e 'process.stdout.write(JSON.stringify({version: process.env.VERSION, bundle: {createUpdaterArtifacts: process.env.PUBLISH === "true"}}))')"
@@ -82,7 +91,7 @@ jobs:
         working-directory: companion
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: clikka-companion-${{ matrix.os }}
+          name: clikka-desktop-${{ matrix.os }}
           path: |
             companion/src-tauri/target/**/bundle/dmg/*.dmg
             companion/src-tauri/target/**/bundle/nsis/*.exe
@@ -108,7 +117,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: clikka-companion-*
+          pattern: clikka-desktop-*
           path: packages
       - name: Publish desktop installers
         env:
@@ -116,8 +125,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: companion-build-${{ github.run_id }}-${{ github.run_attempt }}
           COMMIT: ${{ github.sha }}
-          LOCAL_MAC_SIGNING: ${{ contains(github.event.head_commit.message, '[local mac signing]') }}
-          VERSION: 0.${{ github.run_number }}.${{ github.run_attempt }}
+          VERSION: ${{ inputs.version || format('1.0.{0}', github.run_number) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -138,34 +146,17 @@ jobs:
             assets+=("release-assets/$name")
           done
           cat > notes.md <<'EOF'
-          Clikka Companion preview build. Download an installer from Assets:
+          Clikka Desktop. Download an installer from Assets:
 
           - macOS (Apple silicon and Intel): `.dmg`
           - Windows (x64): `.exe`
           - Linux (x64): `.deb` or `.AppImage`
 
-          Updater packages carry Clikka version-bound signatures. OS publisher signing and macOS notarization are separate and are not configured. Your operating system may block installation or show an unverified publisher warning. On macOS, keyboard output also needs Accessibility permission. Linux needs a running Secret Service credential store.
+          Updater packages carry Clikka version-bound signatures. On macOS, keyboard output needs Accessibility permission. Linux needs a running Secret Service credential store.
 
           Setup: https://github.com/Baralabite/uberclicker/blob/main/docs/cloud.md
           EOF
           printf '\nSource commit: %s\n' "$COMMIT" >> notes.md
           node scripts/companion-update-manifest.mjs release-assets "$VERSION" "$TAG" latest.json
-          gh release create "$TAG" "${assets[@]}" latest.json --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka Companion $VERSION (preview)" --notes-file notes.md
-          if [ "$LOCAL_MAC_SIGNING" = true ]; then
-            echo "Leaving $TAG in draft until the signed Mac installer, updater and regenerated feed are ready."
-            exit 0
-          fi
-          gh release edit "$TAG" --draft=false
-          if ! gh release view companion-updates >/dev/null 2>&1; then
-            gh release create companion-updates --target "$COMMIT" --prerelease --latest=false --title "Companion update feed" --notes "Machine-readable signed Companion update manifest."
-          fi
-          mkdir -p previous
-          previous_assets="$(gh release view companion-updates --json assets --jq '.assets[].name')"
-          if [[ "$previous_assets" == *latest.json* ]]; then
-            gh release download companion-updates --pattern latest.json --dir previous
-            if ! node -e 'const old = require("./previous/latest.json").version.split(".").map(Number), next = process.env.VERSION.split(".").map(Number); process.exit(next[1] > old[1] || (next[1] === old[1] && next[2] > old[2]) ? 0 : 1)'; then
-              echo "A newer update feed already exists."
-              exit 0
-            fi
-          fi
-          gh release upload companion-updates latest.json --clobber
+          gh release create "$TAG" "${assets[@]}" latest.json --target "$COMMIT" --draft --prerelease --latest=false --title "Clikka Desktop $VERSION" --notes-file notes.md
+          echo "Draft $TAG awaits Developer ID signing, notarization and verification of the Mac installer and updater."

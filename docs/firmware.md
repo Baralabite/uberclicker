@@ -154,7 +154,7 @@ No tracker, GPS parser/UART or upload endpoint is present.
 | Function | Pins / initialization |
 | --- | --- |
 | Previous / Next | GPIO21 / GPIO14, active low, internal pullups |
-| PCA9557 | Wire1 SDA48 SCL47, address 0x18; output register 1 = 0x10, direction register 3 = 0xc1 |
+| PCA9557 | Wire1 SDA48 SCL47, address 0x18; output register 1 keeps panel power on (bit 4) and switches the backlight (bit 5). Direction register 3 = 0xc1 |
 | SX1262 | CS17, DIO1=4, reset=6, busy=5; SPI SCK16 MISO7 MOSI15; power GPIO46 high |
 | Radio frontend | DIO2 RF switch, 3.3 V TCXO, CRC2, boosted RX, current limit 140 mA |
 | E-paper | Independent HSPI SCK38 MOSI45 CS39 DC40 reset=41 busy=42; UI worker owns this |

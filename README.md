@@ -17,11 +17,11 @@ Clikka's authored source is [MIT licensed](LICENSE). Local tools and LAN Channel
 GPLv3 GxEPD2 and ships under GPLv3 terms with source and dependency notices.
 See [dependency licenses](docs/dependencies.md).
 
-- [Website](https://clikka.org/), [get started with Clikka Companion](https://clikka.org/#downloads) and [GitHub releases](https://github.com/Baralabite/uberclicker/releases)
+- [Website](https://clikka.org/), [get started with Clikka Desktop](https://clikka.org/#downloads) and [GitHub releases](https://github.com/Baralabite/uberclicker/releases)
 - [Direct configuration, multi-transmitter reception and outputs](docs/user-guide.md)
-- [LAN Channels](docs/lan.md) — free direct Wi-Fi discovery and cues for M5, mobile remote, Clikka Companion and Bitfocus Companion
-- [Cloud relay and desktop companion](docs/cloud.md) — TX over Wi-Fi to keyboard/OSC on a computer
-- [REST API and MCP](docs/integrations.md) — control Clikka Companion locally or send cues to a Cloud Channel from scripts or assistants
+- [LAN Channels](docs/lan.md) — free direct Wi-Fi discovery and cues for M5, mobile remote, Clikka Desktop and Bitfocus Companion
+- [Cloud relay and Clikka Desktop](docs/cloud.md) — TX over Wi-Fi to keyboard/OSC on a computer
+- [REST API and MCP](docs/integrations.md) — control Clikka Desktop locally or send cues to a Cloud Channel from scripts or assistants
 - [Bitfocus Companion module setup](https://clikka.org/bitfocus.html) and [module releases](https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build) — receive Clikka Cloud, OSC, UDP or TCP cues directly
 - [Phone remote for iOS and Android](docs/mobile.md) — shared UI with Previous/Next cloud controls
 - [Installation, opt-in Wi-Fi OTA and recovery](docs/flashing.md), [app builds and transport limits](docs/app.md)
@@ -33,15 +33,15 @@ See [dependency licenses](docs/dependencies.md).
 - [Combined build/test evidence](docs/integration-checks.md)
 - [Regional hardware buying links](docs/buying-links.md)
 
-The website, Companion account API and relay are deployed on Cloudflare.
+The website, Clikka Desktop account API and relay are deployed on Cloudflare.
 Localhost is available for development. See [deployment evidence](docs/deployment.md).
 
 | Area | Current status |
 | --- | --- |
 | Firmware | One-way broadcasts, passive RX discovery and selection; no GPS/tracker |
 | Configuration | USB serial only on TX and RX; automatically trusted, independent device settings |
-| Apps | Clikka Companion for USB setup and background cloud keyboard/OSC receiving; earlier native mobile builds do not configure current firmware |
-| Releases/installer | CI builds configurable/TX/RX M5 and T-Beam RX firmware with opt-in OTA feeds; Companion M5 USB flashing, signed desktop updates and mobile store checks; physical flash/recovery untested |
+| Apps | Clikka Desktop for USB setup and background cloud keyboard/OSC receiving; earlier native mobile builds do not configure current firmware |
+| Releases/installer | CI builds configurable/TX/RX M5 and T-Beam RX firmware with opt-in OTA feeds; Clikka Desktop M5 USB flashing, signed desktop updates and mobile store checks; physical flash/recovery untested |
 | Device UI | TX broadcast status; RX listens to all paired TXs on one preset with single-press signal browsing; physical panel review pending |
 | Dock | Editable one/two-bay prototypes, rounded walls, 25% wider base, opposing cable tabs and fit coupon; printing/fit/charging pending |
 
@@ -49,14 +49,14 @@ RX sends radio replies only during direct pairing. TX cannot know which receiver
 
 Known limits: one BLE keyboard/MIDI host connection at a time; no BLE configuration. Protected
 LAN configuration and setup hotspot are not implemented. LAN Channels use mDNS to discover remotes. A manual
-HTTPS client does not make the device serve HTTPS. Companion manages Pro Cloud Channels and Stripe billing. Cloud TX uses the authenticated relay and Clikka Companion; local outputs remain free.
+HTTPS client does not make the device serve HTTPS. Clikka Desktop manages Pro Cloud Channels and Stripe billing. Cloud TX uses the authenticated relay and Clikka Desktop; local outputs remain free.
 Radio presets use **917 MHz** without regional selection.
 Native USB HID/MIDI is unavailable; CH340 serial programming does not establish
 native USB wiring. Profiles are selected in the app. Signed iPhone distribution
 and app-store publication require signing/account work and are not included.
 
-Install published firmware in Clikka Companion under **Install**, then choose the
-role in **Configure**. Companion retrieves verified releases directly from GitHub.
+Install published firmware in Clikka Desktop under **Install**, then choose the
+role in **Configure**. Clikka Desktop retrieves verified releases directly from GitHub.
 
 Flash a connected device as a transmitter with `./flash.sh tx`, or as a receiver
 with `./flash.sh rx`. These preserve compatible settings and select the role in

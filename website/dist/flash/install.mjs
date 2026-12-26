@@ -36,7 +36,7 @@ function versions(previous = '') {
   $('release').replaceChildren(...options);
   if (options.some(option => option.value === previous)) $('release').value = previous;
   if (!options.length) $('release').add(new Option('No firmware available', ''));
-  if (!busy) status(!supported ? 'USB flashing requires desktop Chrome, Edge or Companion.' :
+  if (!busy) status(!supported ? 'USB flashing requires desktop Chrome, Edge or Clikka Desktop.' :
     options.length ? '' : `No published ${role().toUpperCase()} firmware is available.`);
   controls();
 }

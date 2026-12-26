@@ -46,6 +46,7 @@ public:
   String cloudToken() const;
   String radioKeyHex() const;
   const radio_broadcast::Keyring &radioKeys() const;
+  bool setBacklight(bool enabled);
   bool saveRadioGroup(const String &key, bool longRange, uint64_t transmitter = 0);
   String pairKeyHex(const String &deviceId = "") const;
   // Legacy radio bridge API; remote configuration is unsupported.

@@ -109,8 +109,8 @@ export function mountCueSettings(root: HTMLElement, getSettings: () => CueSettin
         ${mobile ? '<label><input type="radio" name="mode" value="lan"><span>LAN</span></label>' : ""}
         <label><input type="radio" name="mode" value="osc" ${canSendOsc ? "" : "disabled"}><span>OSC</span></label>
       </div>
-      <p class="hint cloud-hint">${canSendOsc ? "Send cues through your paired Cloud Channels." : "For direct OSC, use the iOS or Android app or Clikka Companion. Browsers can’t send UDP."}</p>
-      <p class="hint lan-hint" hidden>Connect to the same Wi-Fi as Companion. Find this phone in its LAN channel and add it. LAN mode works free, without an account or internet.</p>
+      <p class="hint cloud-hint">${canSendOsc ? "Send cues through your paired Cloud Channels." : "For direct OSC, use the iOS or Android app or Clikka Desktop. Browsers can’t send UDP."}</p>
+      <p class="hint lan-hint" hidden>Connect to the same Wi-Fi as Clikka Desktop. Find this phone in its LAN channel and add it. LAN mode works free, without an account or internet.</p>
       <div class="osc-options" hidden>
         <p class="hint">Send directly over UDP without pairing.</p>
         <div class="osc-endpoints"></div>

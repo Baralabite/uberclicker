@@ -122,7 +122,7 @@ async fn request<R: Runtime>(
         || !bool::from(Sha256::digest(auth.as_bytes()).as_slice().ct_eq(&digest))
     {
         state.record(source, "Authorization", 401, "denied");
-        let mut response = error(401, "Local Companion key required");
+        let mut response = error(401, "Local Clikka Desktop key required");
         response
             .headers_mut()
             .insert("www-authenticate", "Bearer".parse().unwrap());
@@ -243,7 +243,7 @@ async fn dispatch<R: Runtime>(
                 };
                 return rpc_result(
                     id,
-                    json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"clikka-companion","version":env!("CARGO_PKG_VERSION")}}),
+                    json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"clikka-desktop","version":env!("CARGO_PKG_VERSION")}}),
                 );
             }
             "ping" => {

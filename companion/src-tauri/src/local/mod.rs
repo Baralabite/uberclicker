@@ -1,4 +1,4 @@
-// Only the Companion UI can grant or revoke local access. Persist the verifier,
+// Only the Clikka Desktop UI can grant or revoke local access. Persist the verifier,
 // never the bearer key. No listener exists until the user opts in.
 mod control;
 mod http;
@@ -135,7 +135,7 @@ pub fn local_disable(state: State<Local>, channels: State<Channels>) -> Result<(
         .err()
         .filter(|e| e.kind() != std::io::ErrorKind::NotFound)
         .map(|_| {
-            "Stopped, but could not remove saved access. Retry before restarting Companion."
+            "Stopped, but could not remove saved access. Retry before restarting Clikka Desktop."
                 .to_string()
         });
     server.error.clone().map_or(Ok(()), Err)
@@ -162,7 +162,7 @@ async fn renderer<R: Runtime>(
             .as_ref()
             .is_some_and(|(_, sender)| !sender.is_closed())
         {
-            return Err("Another Companion UI command is in progress".into());
+            return Err("Another Clikka Desktop UI command is in progress".into());
         }
         *pending = Some((id.clone(), tx));
     }
@@ -176,10 +176,10 @@ async fn renderer<R: Runtime>(
         "clikka-control",
         json!({ "id":id, "tool":tool, "args":args, "expires":expires }),
     )
-    .map_err(|_| "Could not reach the Companion window")?;
+    .map_err(|_| "Could not reach the Clikka Desktop window")?;
     tokio::time::timeout(Duration::from_secs(40), rx)
         .await
-        .map_err(|_| "Companion timed out. Check the result before retrying.")?
+        .map_err(|_| "Clikka Desktop timed out. Check the result before retrying.")?
         .map_err(|_| "Command cancelled")?
 }
 
@@ -319,7 +319,7 @@ mod tests {
         assert_eq!(list["result"], tools);
         assert!(tools["tools"].as_array().unwrap().len() >= 30);
         let init=post("mcp",json!({"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2025-11-25"}})).send().await.unwrap().json::<Value>().await.unwrap();
-        assert_eq!(init["result"]["serverInfo"]["name"], "clikka-companion");
+        assert_eq!(init["result"]["serverInfo"]["name"], "clikka-desktop");
         assert_eq!(
             post(
                 "mcp",

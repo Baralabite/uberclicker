@@ -1,6 +1,6 @@
 # Clikka configuration app
 
-Download [Clikka Companion](https://clikka.org/#downloads) for USB setup, firmware installation, cloud accounts and cue outputs. Its TypeScript frontend is packaged with the native Tauri bridge. A localhost preview is available for development.
+Download [Clikka Desktop](https://clikka.org/#downloads) for USB setup, firmware installation, cloud accounts and cue outputs. Its TypeScript frontend is packaged with the native Tauri bridge. A localhost preview is available for development.
 
 Bluetooth is reserved for keyboard/MIDI output. Earlier experimental native mobile
 builds and BLE configuration instructions do not apply to this firmware. See the
@@ -34,12 +34,12 @@ and build, so both targets run static validation under Tauri's existing CSP.
 
 ## Connect and edit
 
-Connect a USB data cable to the TX or RX, then open **Devices**. Companion scans
+Connect a USB data cable to the TX or RX, then open **Devices**. Clikka Desktop scans
 for compatible CH340 ports. Select a device in the list to read its configuration, or
 choose **Flash** to install firmware on that same port. To use Cloud output, enable
 Cloud actions and Wi-Fi on the clicker, then enter its displayed pairing code in
 **Cloud → Cue Remote → Add** and choose its channels. Open a channel's modal in
-Companion to configure and enable its output.
+Clikka Desktop to configure and enable its output.
 Serial configuration is trusted at the physical connection: no Bluetooth chooser,
 screen code, claim, app credentials or physical setup window is required. Connecting
 and reading settings leaves cues running and the Bluetooth output host connected.
@@ -64,6 +64,7 @@ also requires a reread. Reset is not required for ordinary reconnects.
 
 ## Settings
 
+- **Backlight:** On a ThinkNode M5, select **Enable backlight** and **Apply changes** to save the setting across profiles and restarts.
 - **Role:** TX/RX firmware builds fix the device role. TX runs actions on button clicks.
   RX runs its own event actions for fresh cues from every paired TX on the same preset.
 - **Radio preset:** balanced or long range. TX and RX must use the same preset.
@@ -79,7 +80,7 @@ also requires a reread. Reset is not required for ordinary reconnects.
   without splitting a character. Applying a rename preserves the output connection.
 - **Actions:** each profile has separate Previous and Next event lists, with up to
   eight actions each. Add LoRa TX, BLE keyboard, BLE MIDI, OSC, UDP, TCP or Cloud TX
-  for a paired companion room. Enable, duplicate or remove actions. Add multiple
+  for a paired channel. Enable, duplicate or remove actions. Add multiple
   OSC actions to send to different destinations. Keyboard uses HID usage codes and modifier bits;
   named key dropdowns include arrows, Page Up/Page Down, Space, Enter, Escape,
   Backspace and P/N. The action dialog also accepts custom HID usages and modifier bits. MIDI offers note, CC and program messages, channels 1–16,
@@ -113,12 +114,12 @@ See [installation and recovery](flashing.md).
   Google Play reports update availability and the newer version code for
   the installed package. A new version triggers a dismissible recommendation;
   the user opens the relevant store to complete installation.
-- In Companion, use **Account menu → Check for updates** or the corresponding
+- In Clikka Desktop, use **Account menu → Check for updates** or the corresponding
   Settings option. A newer release displays its version and a download/restart
   action. The Tauri updater verifies the artifact against Clikka's public key
   and requires its signature to identify the announced version. Windows NSIS,
   universal macOS, Linux AppImage and Debian packages have separate feed targets.
-  Initial installation of an updater-enabled Companion build is required.
+  Initial installation of an updater-enabled Clikka Desktop build is required.
 
 
 ## Checks and UI review
@@ -143,12 +144,12 @@ The project MIT license is in `app/LICENSE`. Dependency notices ship in
 
 The current app requires schema-4 firmware; update both together. Firmware preserves existing schema-1/2 saved Wi-Fi credentials during migration.
 
-## Channel output in Companion
+## Channel output in Clikka Desktop
 
 Open **Cloud**, select a channel, and configure **Output on this computer**.
 Enable the desired Keyboard, OSC or Bitfocus Companion
 sections under **Cue mappings** and configure their settings. Changes save as
-you leave a field. Choose **Enable output**. Companion connects
+you leave a field. Choose **Enable output**. Clikka Desktop connects
 that channel automatically; there is no separate Listen tab or listener code to
 paste. Multiple channels can be enabled, with independent mappings saved locally.
 Disabling a channel disconnects its listener. Closing the modal or window keeps
@@ -159,23 +160,23 @@ that used them start paused so you can review the remaining mappings before
 enabling output again. Both applications can receive general keyboard cues.
 
 Keyboard destinations can be **System — focused application** or, on macOS and
-Windows, a running application chosen from the list. Companion saves the macOS
+Windows, a running application chosen from the list. Clikka Desktop saves the macOS
 bundle ID or Windows executable path and resolves it again for each click.
-On Windows, Companion selects an eligible window belonging to the chosen application
+On Windows, Clikka Desktop selects an eligible window belonging to the chosen application
 from the current window order. If a click arrives while the selected app is closed, the channel
 shows **Waiting for app**. Output resumes automatically when you reopen the app.
 Missed keystrokes are never replayed. Choose **Disable output** or use the tray's
 **Pause output** to cancel automatic resumption.
 
-Companion leaves the foreground app unchanged when sending targeted keystrokes.
-“Submitted” means Companion posted the event. Some applications ignore background
+Clikka Desktop leaves the foreground app unchanged when sending targeted keystrokes.
+“Submitted” means Clikka Desktop posted the event. Some applications ignore background
 keys or require real keyboard modifier state, and Windows can block messages to
 applications running with higher privileges. Test the selected application and
 keyboard mapping before a presentation. Linux supports System keyboard output.
 OSC and Bitfocus Companion outputs can be configured independently per channel.
 
 For **Bitfocus Companion**, use the updated [Clikka module](../bitfocus/companion/HELP.md)
-in **Clikka remote / Companion (identified OSC)** mode. Match the module's UDP listening
+in **Clikka remote / Desktop (identified OSC)** mode. Match the module's UDP listening
 port and enter its host in the channel's Bitfocus Companion section. Both directions
 automatically carry their idempotency keys and the original remote identity when available.
 The module publishes Previous/Next cue ID variables for use in triggers and suppresses
@@ -183,5 +184,5 @@ repeated keys for 30 seconds.
 
 Open the account menu → **Settings** for **Enable saved channels on startup** and
 **Start on boot**. These controls are displayed directly in the modal. Existing
-Companion mappings are migrated to the previously connected channel. Signing out
+Clikka Desktop mappings are migrated to the previously connected channel. Signing out
 or pausing from the tray disables all saved channel listeners.

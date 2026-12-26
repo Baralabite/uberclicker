@@ -25,5 +25,5 @@ for (const height of [720, 1080]) {
 const downloads = 'https://clikka.org/#downloads';
 for (const entry of ['app', 'flash']) {
   await mkdir(path.join(site, entry), { recursive: true });
-  await writeFile(path.join(site, entry, 'index.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${downloads}"><title>Get Started</title><a href="${downloads}">Download Clikka Companion</a>`);
+  await writeFile(path.join(site, entry, 'index.html'), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${downloads}"><title>Get Started</title><a href="${downloads}">Download Clikka Desktop</a>`);
 }

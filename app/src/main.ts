@@ -10,7 +10,7 @@ import { openStartupSettings } from "./receiver";
 import { mountAppUpdates } from "./updates";
 import "./style.css";
 
-const appName = desktop ? "Clikka Companion" : "Clikka";
+const appName = desktop ? "Clikka Desktop" : "Clikka";
 
 const screens: Record<Page, { label: string; className: string; mount: (root: HTMLDivElement) => void }> = {
   account: { label: "Cloud", className: "", mount: mountAccount },
@@ -60,7 +60,7 @@ function mountApp() {
         else location.hash = String(page);
       },
     });
-    void listenForControl().catch(() => console.error("Companion UI control unavailable"));
+    void listenForControl().catch(() => console.error("Clikka Desktop UI control unavailable"));
   }
   window.addEventListener("hashchange", navigate);
   navigate();

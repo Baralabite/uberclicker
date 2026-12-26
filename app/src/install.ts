@@ -4,14 +4,14 @@ import type { UsbDevice } from "./usb";
 import { firmwareBytes } from "./native-flash";
 
 export const companionDownloads = desktop ? "" : `<section aria-labelledby="companion-downloads-title">
-      <h2 id="companion-downloads-title">Clikka Companion</h2>
+      <h2 id="companion-downloads-title">Clikka Desktop</h2>
       <p>Receive Cloud Channel cues for keyboard, OSC and Bitfocus Companion output.</p>
       <ul class="companion-downloads">
-        <li><a href="https://github.com/Baralabite/uberclicker/releases?q=companion-build"><strong>Download for macOS</strong><span>Apple silicon &amp; Intel · .dmg</span></a></li>
-        <li><a href="https://github.com/Baralabite/uberclicker/releases?q=companion-build"><strong>Download for Windows</strong><span>x64 · .exe installer</span></a></li>
-        <li><a href="https://github.com/Baralabite/uberclicker/releases?q=companion-build"><strong>Download for Linux</strong><span>x64 · .deb or .AppImage</span></a></li>
+        <li><a href="https://clikka.org/download/companion"><strong>Download for macOS</strong><span>Apple silicon &amp; Intel · .dmg</span></a></li>
+        <li><a href="https://clikka.org/download/companion"><strong>Download for Windows</strong><span>x64 · .exe installer</span></a></li>
+        <li><a href="https://clikka.org/download/companion"><strong>Download for Linux</strong><span>x64 · .deb or .AppImage</span></a></li>
       </ul>
-      <p class="hint">Links open GitHub Releases. Choose the latest Clikka Companion preview and expand Assets for your installer. Preview builds are unsigned; your operating system may show a security warning or block installation.</p>
+      <p class="hint">Expand Assets on GitHub to download the installer for your operating system.</p>
     </section>`;
 
 export function mountInstall(root: HTMLDivElement, usb: UsbDevice, role: "tx" | "rx" | undefined, releasePort: () => Promise<void>, onLock: (locked: boolean) => void) {

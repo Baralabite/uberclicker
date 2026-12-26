@@ -4,12 +4,12 @@ LAN Channels receive Next and Previous cues directly on your local network. They
 
 ## Enable a remote
 
-- **ThinkNode M5:** Install firmware that supports LAN. In Clikka Companion, connect the M5 over USB, open its transmitter profile, configure your Wi-Fi network, and add the **LAN channel** action to Previous and Next. Apply the settings. You can also use LoRa, Cloud or other actions in the same profile.
-- **Mobile Remote (iOS and Android):** Open Cue settings and select **LAN**. Allow local network access if prompted. The remote displays when Companion listeners are connected. Keep the app open in the foreground while presenting.
+- **ThinkNode M5:** Install firmware that supports LAN. In Clikka Desktop, connect the M5 over USB, open its transmitter profile, configure your Wi-Fi network, and add the **LAN channel** action to Previous and Next. Apply the settings. You can also use LoRa, Cloud or other actions in the same profile.
+- **Mobile Remote (iOS and Android):** Open Cue settings and select **LAN**. Allow local network access if prompted. The remote displays when Clikka Desktop listeners are connected. Keep the app open in the foreground while presenting.
 
 Use the same local Wi-Fi or wired/Wi-Fi network on the receivers and remotes. The network must allow Bonjour/mDNS (UDP 5353) and direct device-to-device TCP. Guest networks that isolate clients may block discovery or cues.
 
-## Clikka Companion
+## Clikka Desktop
 
 1. Open **LAN**, then **Add Channel**, and name the channel.
 2. Open the channel. Under **Discovered remotes**, find the M5 or phone by its name and device ID and choose **Add**. Add more as needed.

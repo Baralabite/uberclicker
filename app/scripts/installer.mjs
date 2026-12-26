@@ -14,7 +14,7 @@ for (const file of ['barlow-regular.ttf', 'barlow-semibold.ttf', 'barlow-condens
   await copyFile(path.join(source, 'assets', file), path.join(target, 'assets', file));
 await copyFile(path.join(source, 'style.css'), path.join(target, 'website.css'));
 let html = await readFile(path.join(target, 'index.html'), 'utf8');
-// Local Companion builds can carry their matching TX firmware for offline use.
+// Local Clikka Desktop builds can carry their matching TX firmware for offline use.
 const localTx = process.env.CLIKKA_LOCAL_TX_DIR;
 if (localTx) {
   const names = ['manifest.json', 'bootloader.bin', 'partitions.bin', 'boot_app0.bin', 'firmware.bin'];
@@ -33,4 +33,4 @@ html = html.replace(/<header[\s\S]*?<\/header>/, '').replace('<h1>Flash firmware
   .replace('</head>', '<link rel="stylesheet" href="embed.css"></head>');
 await writeFile(path.join(target, 'index.html'), html);
 await writeFile(path.join(target, 'embed.css'), 'body{font-family:"Avenir Next",Avenir,"Segoe UI",sans-serif;font-size:16px}.installer{max-width:none;width:100%;padding:0 4px 24px}');
-console.log('Prepared the existing verified USB installer for the web app and Companion.');
+console.log('Prepared the existing verified USB installer for the web app and Clikka Desktop.');

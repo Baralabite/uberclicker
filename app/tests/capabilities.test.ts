@@ -68,7 +68,7 @@ test("signed clicker links land on the remote on every platform", () => {
   for (const runtime of ["ios", "android", "browser", "desktop"] as const) assert.equal(pageFor("#send?invite=example", capabilitiesFor(runtime, true)), "send");
 });
 
-test("Devices is available in Companion and the web app, including mobile download access", () => {
+test("Devices is available in Clikka Desktop and the web app, including mobile download access", () => {
   for (const runtime of ["browser", "desktop", "ios", "android"] as const) {
     const caps = capabilitiesFor(runtime, false);
     assert.equal(caps.pages.includes("devices"), runtime === "browser" || runtime === "desktop");

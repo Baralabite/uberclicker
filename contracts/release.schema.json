@@ -44,7 +44,7 @@
     },
     "version": {
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$",
+      "pattern": "^(?:1\\.0\\.0|\\d+\\.\\d+\\.\\d+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)$",
       "maxLength": 31
     },
     "sourceCommit": {

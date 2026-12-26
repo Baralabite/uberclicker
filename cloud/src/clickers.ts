@@ -85,7 +85,7 @@ export async function registerClicker(request: Request, env: Env): Promise<Respo
 export async function clickerAccount(request: Request, env: Env, user: string): Promise<Response | undefined> {
   const path = new URL(request.url).pathname;
   const invitation = /^\/api\/rooms\/([a-f0-9]{32})\/clicker-link$/.exec(path);
-  if (invitation && request.method === "POST") return json({ error: "Browser clicker links have been retired. Use a pairing code in Companion." }, 410);
+  if (invitation && request.method === "POST") return json({ error: "Browser clicker links have been retired. Use a pairing code in Clikka Desktop." }, 410);
   if (path === "/api/clickers/link" && request.method === "POST") {
     const { code } = await request.json<{ code: unknown }>();
     if (typeof code !== "string" || !/^[A-Z2-9]{8}$/.test(code.replace(/[\s-]/g, "").toUpperCase())) return json({ error: "Enter the eight-character code shown on your clicker." }, 400);

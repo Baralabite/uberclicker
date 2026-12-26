@@ -82,7 +82,7 @@ fn stream(
     while !commands.has_changed().unwrap_or(true) {
         let bytes = crate::serial::read_chunk(port).map_err(|_| "USB receiver disconnected")?;
         if last_ready.elapsed() > Duration::from_secs(4) {
-            return Err("Waiting for USB to Companion on this port".into());
+            return Err("Waiting for USB to Desktop on this port".into());
         }
         if commands.has_changed().unwrap_or(true) {
             break;

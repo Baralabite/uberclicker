@@ -35,6 +35,7 @@ export interface Config {
   revision: number;
   role: "tx" | "rx";
   activeProfile: number;
+  backlight?: boolean;
   profiles: Profile[];
   wifi: { ssid: string; configured: boolean }[];
   radio: "balanced" | "long_range";
@@ -57,7 +58,7 @@ export function checkedConfig(value: unknown): Config {
     for (const actions of [p.previous, p.next]) {
       const usb = actions.filter(a => a.enabled && a.type === "usb_companion");
       if (usb.length && (usb.length > 1 || actions.some(a => a.enabled && a.type === "ble_keyboard")))
-        throw Error("Choose either Keyboard or USB to Companion for each button");
+        throw Error("Choose either Keyboard or USB to Desktop for each button");
     }
     for (const a of [...p.previous, ...p.next]) {
       if (["osc_udp", "udp", "tcp"].includes(a.type) && !a.host)
@@ -120,6 +121,7 @@ export interface Status {
     ble_config: boolean;
     serial_config?: boolean;
     native_usb?: boolean;
+    backlight?: boolean;
     cloud_output?: boolean;
     fixed_role?: "tx" | "rx";
     lan_config: boolean;
@@ -138,7 +140,7 @@ export interface Status {
 }
 export function parseCloudPairing(code: string): { room: string; token: string } {
   let data: any;
-  try { data = JSON.parse(code); } catch { throw Error("Paste the TX pairing code from Clikka Companion"); }
+  try { data = JSON.parse(code); } catch { throw Error("Paste the TX pairing code from Clikka Desktop"); }
   if (!data || data.v !== 1 || Object.keys(data).sort().join(",") !== "room,token,v" ||
       typeof data.room !== "string" || !/^[a-f0-9]{32}$/.test(data.room) ||
       typeof data.token !== "string" || !/^[a-f0-9]{64}$/.test(data.token))

@@ -1,6 +1,6 @@
 export const BOARD = 'thinknode_m5';
 export const TBEAM = 'tbeam_supreme_sx1262';
-export const VERSION = /^\d+\.\d+\.\d+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$/;
+export const VERSION = /^(?:1\.0\.0|\d+\.\d+\.\d+-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)$/;
 const fail = message => { throw new Error(message); };
 export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n => n.toString(16).padStart(2, '0')).join('');

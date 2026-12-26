@@ -3,7 +3,7 @@
 Implemented in the experimental M5 firmware, compile/host checked. BLE HID/MIDI
 and Wi-Fi device behavior require physical acceptance before stable release.
 Configure each profile’s **Previous button click** and **Next button click** action
-lists. Each event can contain up to eight actions: LoRa TX, keyboard, USB to Companion, BLE MIDI,
+lists. Each event can contain up to eight actions: LoRa TX, keyboard, USB to Desktop, BLE MIDI,
 OSC, UDP, TCP, LAN channel or Cloud TX. Add the same network type multiple
 times for independent destinations. Enable, duplicate or remove actions
 in the app. RX runs these lists for all paired transmitters on its radio preset. Its buttons browse signal strength.
@@ -34,15 +34,15 @@ at most 63 ASCII letters/digits/dots/hyphens, and port 1..65535. IPv6 literals a
 URL schemes are not accepted. The config service validates complete settings;
 codecs enforce wire payload bounds again at submission.
 
-## USB to Companion
+## USB to Desktop
 
-Choose **Send using → USB to Companion** on a supported keyboard action. This sends one serial cue carrying the original TX identity and press key. Enabling it disables direct keyboard output for that button. T-Beam Supreme uses USB HID for direct keyboard actions. The M5 uses BLE for direct keyboard actions and its CH340 for serial.
+Choose **Send using → USB to Desktop** on a supported keyboard action. This sends one serial cue carrying the original TX identity and press key. Enabling it disables direct keyboard output for that button. T-Beam Supreme uses USB HID for direct keyboard actions. The M5 uses BLE for direct keyboard actions and its CH340 for serial.
 
 See [channel input, deduplication and log exports](redundant-clicks.md) for setup.
 
 ## LAN channel
 
-Add **LAN channel** to the M5 transmitter’s Previous and Next actions and configure Wi-Fi. The device advertises its name and stable ID over Bonjour/mDNS and sends cues to connected local Companion listeners. This action uses the LAN protocol without a manually configured destination or cloud credentials. See [LAN Channels](lan.md).
+Add **LAN channel** to the M5 transmitter’s Previous and Next actions and configure Wi-Fi. The device advertises its name and stable ID over Bonjour/mDNS and sends cues to connected local Clikka Desktop listeners. This action uses the LAN protocol without a manually configured destination or cloud credentials. See [LAN Channels](lan.md).
 
 ## Cloud TX
 
@@ -51,16 +51,16 @@ Add **Cloud TX** to an event to save the fixed root URL
 `api.clikka.org` and port `443`; HTTPS is implicit for this output.
 Cloud TX uses a persistent certificate-verified WebSocket to a private relay room.
 Add Cloud TX actions and save Wi-Fi, then enter the clicker's displayed pairing
-code in **Cloud → Cue Remote → Add** and select its channels. In Companion, open
+code in **Cloud → Cue Remote → Add** and select its channels. In Clikka Desktop, open
 a channel's modal, configure its mappings and enable output. Older transmitters
 can use the manual clicker code shown when creating a channel.
 The sender token is write-only over USB, persists with the atomic configuration
 record, and is cleared by removing the connection or factory reset. It is never
-returned in status or readable settings. The companion maps Previous/Next to
+returned in status or readable settings. Clikka Desktop maps Previous/Next to
 configured cue outputs; the TX sends button events through the cloud.
 
 Cloud work runs in its own task. Offline, stale and busy cues are rejected; a cue
-is never resent after reconnect. A companion acknowledgement reports Submitted
+is never resent after reconnect. A Clikka Desktop acknowledgement reports Submitted
 when the local OS/network API accepted the output, not that the target application
 acted. A lost acknowledgement is Unknown and must not trigger a retry. TX needs
 NTP once for TLS certificate validation. See [Cloud setup and protocol](cloud.md).

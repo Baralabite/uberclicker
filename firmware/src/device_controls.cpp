@@ -154,9 +154,13 @@ Action Controller::gesture(Button button) {
                : Action::None;
   }
   if (view_ == View::Menu || view_ == View::Device) {
+    const unsigned backlight = snapshot_.role == Role::Tx ? 6 : 5;
     if (button == Button::First) {
-      selection_ = (selection_ + 1) % (snapshot_.role == Role::Tx ? 6 : 5);
+      selection_ = (selection_ + 1) % (backlight + 1);
       return Action::None;
+    }
+    if (selection_ == backlight) {
+      return Action::ToggleBacklight;
     }
     unsigned chosen = selection_;
     selection_ = 0;

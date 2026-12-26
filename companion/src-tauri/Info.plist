@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Clikka Companion discovers presentation remotes and receives their cues on your local network.</string>
+    <string>Clikka Desktop discovers presentation remotes and receives their cues on your local network.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_clikka._tcp</string>

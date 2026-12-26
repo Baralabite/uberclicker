@@ -82,7 +82,7 @@ export class SenderClient {
             if (this.socket !== socket) return;
             clearTimeout(this.connectionTimeout);
             this.state.connecting = false; this.state.connected = true;
-            this.update(this.state.pairingCode ? "Enter this code in Cloud Channels to link this clicker." : this.state.receivers ? "Ready to send." : "Choose a channel in your account and enable output in Clikka Companion.");
+            this.update(this.state.pairingCode ? "Enter this code in Cloud Channels to link this clicker." : this.state.receivers ? "Ready to send." : "Choose a channel in your account and enable output in Clikka Desktop.");
           }).catch(() => { if (this.socket === socket) this.disconnect("Clock synchronization failed. Reconnect before sending."); });
           this.heartbeat = setInterval(() => {
             if (this.now() - this.lastMessage > 60_000) { this.disconnect("Connection stopped responding. Reconnect before sending."); return; }
@@ -104,7 +104,7 @@ export class SenderClient {
           sync.resolve();
         } else if (data.type === "presence" && Number.isInteger(data.receivers) && data.receivers >= 0 && data.receivers <= 160) {
           this.state.receivers = data.receivers;
-          this.update(data.receivers ? "Ready to send." : "Enable output in Clikka Companion.");
+          this.update(data.receivers ? "Ready to send." : "Enable output in Clikka Desktop.");
         } else if (data.type === "result" && data.id === this.pending?.id && ["submitted", "rejected", "unknown"].includes(data.status)) {
           this.finish(data.status);
         }
@@ -129,7 +129,7 @@ export class SenderClient {
   async click(button: "previous" | "next"): Promise<Outcome> {
     if (!this.state.connected || !this.socket || this.socket.readyState !== 1) throw Error("Reconnect before sending");
     if (this.state.busy) throw Error("Wait for the previous click result");
-    if (!this.state.receivers) throw Error("Enable output in Clikka Companion first");
+    if (!this.state.receivers) throw Error("Enable output in Clikka Desktop first");
     const pressed = this.now(), generation = this.generation;
     this.state.busy = true; this.update("Sending…");
     try {

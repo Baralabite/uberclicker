@@ -124,7 +124,7 @@ export function openChannelDialog(dialog: HTMLDialogElement, row: HTMLTableRowEl
     <div class="channel-dialog-content">
       <p class="account-message" role="status" aria-live="polite"></p>
       ${lanControls}
-      ${desktop ? `<div id="${lan ? "lan-output" : "channel-output"}" class="cloud-receiver"></div>` : '<p class="hint">Open this channel in Clikka Companion to configure cue outputs on your computer.</p>'}
+      ${desktop ? `<div id="${lan ? "lan-output" : "channel-output"}" class="cloud-receiver"></div>` : '<p class="hint">Open this channel in Clikka Desktop to configure cue outputs on your computer.</p>'}
       <div class="channel-settings clicker-dialog-actions"><button type="button" class="text" id="${lan ? "lan-delete" : "revoke-channel"}">${lan ? "Remove LAN channel" : "Revoke"}</button></div>
     </div>`;
   const saveName = bindChannelTitle(row, rename, dialog);

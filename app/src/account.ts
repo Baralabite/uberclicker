@@ -77,7 +77,7 @@ export function mountAccount(root: HTMLDivElement) {
     renderAccountMenu();
     window.dispatchEvent(new CustomEvent("clikka:account", { detail: !!current }));
     if (external) {
-      root.innerHTML = `<main class="account-page"><h1>Account</h1><p>Manage Cloud Channels and billing in Clikka Companion.</p><a class="account-link" href="https://clikka.org/#downloads" target="_blank" rel="noopener">Get Clikka Companion</a><p>USB configuration is free and works without an account.</p></main>`; return;
+      root.innerHTML = `<main class="account-page"><h1>Account</h1><p>Manage Cloud Channels and billing in Clikka Desktop.</p><a class="account-link" href="https://clikka.org/#downloads" target="_blank" rel="noopener">Get Clikka Desktop</a><p>USB configuration is free and works without an account.</p></main>`; return;
     }
     root.innerHTML = `<main class="account-page${current ? "" : " account-signin"}"><p role="status" aria-live="polite" class="account-message"></p>${current ? dashboard(current) : login()}</main>`;
     if (current) {
@@ -245,7 +245,7 @@ export function mountAccount(root: HTMLDivElement) {
     const avatar = document.querySelector<HTMLButtonElement>("#account-avatar")!;
     const menu = document.querySelector<HTMLElement>("#account-menu")!;
     avatar.textContent = Array.from(current?.user.name.trim() ?? "")[0]?.toLocaleUpperCase() || "U";
-    menu.innerHTML = current ? `<p class="account-menu-name">${escape(current.user.name)}</p><button type="button" id="edit-display-name">Edit display name</button><button type="button" id="open-billing" ${current.billing.hasCustomer && config.billing ? "" : "disabled"}>Billing</button><button type="button" id="account-signout">Sign out</button><p role="status" aria-live="polite" class="hint"></p>` : `<a href="${external ? "https://clikka.org/#downloads" : "#account"}" ${external ? 'target="_blank" rel="noopener"' : ""}>${external ? "Get Clikka Companion" : "Sign in"}</a>`;
+    menu.innerHTML = current ? `<p class="account-menu-name">${escape(current.user.name)}</p><button type="button" id="edit-display-name">Edit display name</button><button type="button" id="open-billing" ${current.billing.hasCustomer && config.billing ? "" : "disabled"}>Billing</button><button type="button" id="account-signout">Sign out</button><p role="status" aria-live="polite" class="hint"></p>` : `<a href="${external ? "https://clikka.org/#downloads" : "#account"}" ${external ? 'target="_blank" rel="noopener"' : ""}>${external ? "Get Clikka Desktop" : "Sign in"}</a>`;
     menu.onbeforetoggle = () => { const bounds = avatar.getBoundingClientRect(); menu.style.top = `${bounds.bottom + 8}px`; menu.style.right = `${Math.max(16, innerWidth - bounds.right)}px`; };
     menu.querySelector("a")?.addEventListener("click", () => menu.hidePopover());
     if (desktop) {
@@ -341,7 +341,7 @@ export function mountAccount(root: HTMLDivElement) {
     <p class="hint">Paid channels cost $25 AUD per channel per year and renew automatically.${trialActive ? " Purchasing replaces your trial with your chosen channel quantity." : ""}</p>
     <button type="button" class="secondary" id="account-plan" ${config.billing ? "" : "disabled"}>Manage Channel Qty</button></dialog>
     <dialog id="channel-dialog" class="account-dialog channel-dialog" aria-labelledby="channel-dialog-title"></dialog>
-    <div id="room-codes" class="room-codes" ${channelCodes ? "" : "hidden"}><h3>Channel created</h3><p>Open the channel in Clikka Companion to configure and enable output.</p><details><summary>Manual clicker connection</summary><p>For clickers that cannot display a pairing code. Save this private code now; it is shown only once.</p><label>Clicker code<textarea id="tx-code" readonly rows="2" spellcheck="false">${escape(channelCodes?.tx ?? "")}</textarea></label><button type="button" data-copy="tx-code" class="secondary">Copy clicker code</button></details><button id="hide-codes" class="text">Done</button></div>
+    <div id="room-codes" class="room-codes" ${channelCodes ? "" : "hidden"}><h3>Channel created</h3><p>Open the channel in Clikka Desktop to configure and enable output.</p><details><summary>Manual clicker connection</summary><p>For clickers that cannot display a pairing code. Save this private code now; it is shown only once.</p><label>Clicker code<textarea id="tx-code" readonly rows="2" spellcheck="false">${escape(channelCodes?.tx ?? "")}</textarea></label><button type="button" data-copy="tx-code" class="secondary">Copy clicker code</button></details><button id="hide-codes" class="text">Done</button></div>
     </section>`;
   }
 

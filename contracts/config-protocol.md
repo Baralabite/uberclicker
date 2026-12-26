@@ -63,6 +63,11 @@ button events through the cloud relay. LoRa sends only from TX. There is no glob
 
 Firmware advertises supported actions in `capabilities.outputs`.
 
+ThinkNode M5 firmware advertises `capabilities.backlight:true`. The optional
+schema-v4 `backlight` boolean controls the display light for the whole device.
+Omission means off. A change from the physical menu advances the same revision
+as a USB edit. Clients should send this field only when the capability is present.
+
 Cloud-capable firmware reports `capabilities.cloud_output:true` and a separate
 status field `cloud:{room,configured}`. A trusted local serial request
 `{v:2,id,op:"cloud",room,token}` provisions a TX with a 32-lowercase-hex room and

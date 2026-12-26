@@ -53,7 +53,7 @@ impl Shared {
             enigo::Enigo::new(&enigo::Settings::default()).map_err(|error| {
                 #[cfg(target_os = "macos")]
                 if matches!(error, enigo::NewConError::NoPermission) {
-                    return "Allow this copy of Clikka Companion in System Settings → Privacy & Security → Accessibility, then enable output again.".to_string();
+                    return "Allow this copy of Clikka Desktop in System Settings → Privacy & Security → Accessibility, then enable output again.".to_string();
                 }
                 format!("Keyboard output is unavailable. {error}")
             })?;
@@ -202,7 +202,7 @@ pub fn run() {
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             if let Err(error) = storage::migrate(&config) {
-                eprintln!("Could not migrate Companion storage: {error}");
+                eprintln!("Could not migrate Clikka Desktop storage: {error}");
             }
             let path = config.join("settings.json");
             let (settings, legacy_requires_enable) = fs::read(&path)
@@ -325,5 +325,5 @@ pub fn run() {
             serial::serial_close
         ])
         .run(tauri::generate_context!())
-        .expect("Could not start Clikka Companion");
+        .expect("Could not start Clikka Desktop");
 }

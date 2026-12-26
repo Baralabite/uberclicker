@@ -91,6 +91,12 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(ValueError): release.protocol_metadata(header, 3, 'constexpr uint8_t ProtocolVersion = 1;')
     def test_descriptor_version_limit(self):
         with self.assertRaises(ValueError): release.package(self.layout, self.root / 'out', '0.1.0-' + 'a' * 26, 'a' * 40)
+    def test_versioned_experimental_release(self):
+        self.binary[48:80] = b"1.0.0".ljust(32, b"\0")
+        (self.root / "firmware.bin").write_bytes(self.binary)
+        manifest = release.package(self.layout, self.root / "out", "1.0.0", "a" * 40)
+        self.assertEqual(manifest["channel"], "prerelease")
+        self.assertFalse(manifest["hardwareValidated"])
     def test_no_stable_publication(self):
         with self.assertRaises(ValueError): release.package(self.layout, self.root / 'out', '0.1.0', 'a' * 40)
 
