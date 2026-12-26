@@ -15,33 +15,47 @@
     <a class="wordmark" href="./" translate="no"><img src="favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="./#quick-starts"><span aria-hidden="true">←</span> Quick starts</a>
   </header>
-  <main id="main" class="quick-guide wrap">
-    <div>
-      <h1>Hardware Quick Start</h1>
-      <p>Open <a href="https://clikka.org/download/companion">Clikka Desktop</a>. Plug in your <a href="./#m5">ThinkNode M5</a> with a USB data cable.</p>
-      <ol>
-        <li>
-          <h2>Install Clikka</h2>
-          <p>Under <strong>Devices</strong>, select your M5, then <strong>Flash → TX</strong>. For a first install, tick <strong>Erase</strong>. This deletes settings and pairings.</p>
-          <p>Click <strong>Flash</strong> and stay connected until verified.</p>
-        </li>
-        <li>
-          <h2>Enable both buttons</h2>
-          <p>In <strong>Configuration</strong>, tick <strong>Bluetooth keyboard</strong> for Previous and Next. Select <strong>Apply changes</strong>.</p>
-        </li>
-        <li>
-          <h2>Pair and present</h2>
-          <p>Press both buttons together, then <strong>B1</strong> to highlight <strong>Bluetooth pairing</strong> and <strong>B2</strong> to select it.</p>
-          <p>In your computer’s Bluetooth settings, select Clikka and enter the M5’s code. Press either button to exit pairing.</p>
-        </li>
-      </ol>
-      <p class="quick-test">Start your slideshow. <strong>B2</strong> goes forward. <strong>B1</strong> goes back.</p>
-      <p class="guide-note">M5 firmware is experimental. <a href="https://github.com/Baralabite/uberclicker/blob/main/docs/flashing.md">Installation help</a></p>
+  <main id="main" class="wrap">
+    <div class="quick-guide">
+      <div>
+        <h1>Hardware Quick Start</h1>
+        <p>Open <a href="./#downloads">Clikka Desktop</a>. Plug in your <a href="./#m5">ThinkNode M5</a> with a USB data cable.</p>
+        <ol>
+          <li>
+            <h2>Install Clikka</h2>
+            <p>Under <strong>Devices</strong>, select your M5, then <strong>Flash → TX</strong>. For a first install, tick <strong>Erase</strong>. This deletes settings and pairings.</p>
+            <p>Click <strong>Flash</strong> and stay connected until verified.</p>
+          </li>
+          <li>
+            <h2>Enable both buttons</h2>
+            <p>In <strong>Configuration</strong>, tick <strong>Bluetooth keyboard</strong> for Previous and Next. Select <strong>Apply changes</strong>.</p>
+          </li>
+          <li>
+            <h2>Pair and present</h2>
+            <p>Press both buttons together, then <strong>B1</strong> to highlight <strong>Bluetooth pairing</strong> and <strong>B2</strong> to select it.</p>
+            <p>In your computer’s Bluetooth settings, select Clikka and enter the M5’s code. Press either button to exit pairing.</p>
+          </li>
+        </ol>
+        <p class="quick-test">Start your slideshow. <strong>B2</strong> goes forward. <strong>B1</strong> goes back.</p>
+      </div>
+      <figure class="quick-visual quick-hardware">
+        <img src="assets/quick-start-m5.webp" width="720" height="1200" alt="ThinkNode M5 with Bluetooth pairing highlighted. The two round buttons on the right open the menu together.">
+        <span class="both-label" aria-hidden="true">Press both</span>
+      </figure>
     </div>
-    <figure class="quick-visual quick-hardware">
-      <img src="assets/quick-start-m5.webp" width="720" height="1200" alt="ThinkNode M5 with Bluetooth pairing highlighted. The two round buttons on the right open the menu together.">
-      <span class="both-label" aria-hidden="true">Press both</span>
-    </figure>
+    <section class="quick-posts" aria-labelledby="more-setups">
+      <h2 id="more-setups">More M5 setups</h2>
+      <p>Adding a receiver? <a class="text-link" href="blog/lora-bands.html">Flash both devices and match the LoRa band</a> before pairing.</p>
+      <ul class="blog-index">
+        <li><a href="blog/powerpoint.html"><span><strong>One M5 over Bluetooth</strong>Advance slides and animations in PowerPoint.</span></a></li>
+        <li><a href="blog/propresenter.html?rx=m5"><span><strong>Two M5s over LoRa</strong>Pair the receiving M5 with your ProPresenter computer.</span></a></li>
+        <li><a href="blog/easyworship.html?rx=tbeam"><span><strong>LoRa with a T-Beam Supreme</strong>Plug the receiver into your EasyWorship computer via USB.</span></a></li>
+        <li><a href="blog/freeshow.html?desktop=yes"><span><strong>Wi-Fi with Clikka Desktop</strong>Control FreeShow over your local network.</span></a></li>
+        <li><a href="blog/openlp.html?rx=m5&amp;desktop=yes"><span><strong>M5 receiver over USB</strong>Send LoRa clicks to OpenLP through Clikka Desktop.</span></a></li>
+        <li><a href="blog/bitfocus-companion.html"><span><strong>Direct OSC control</strong>Trigger Bitfocus Companion buttons from your M5.</span></a></li>
+      </ul>
+      <a class="text-link" href="blog.html">Browse all blog posts <span aria-hidden="true">→</span></a>
+    </section>
   </main>
 </body>
 </html>

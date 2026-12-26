@@ -1,6 +1,6 @@
 # Clikka website preview
 
-The marketing site directs users to the Clikka Desktop installers under **Get Started**. Build the public site before previewing or deploying. The firmware release mirror stays available at `/flash/releases/` for device updates.
+The homepage **Software** section includes Clikka Desktop, mobile store links and the Bitfocus Companion module. Build the public site before previewing or deploying. The firmware release mirror stays available at `/flash/releases/` for device updates.
 
 From the repository root:
 
@@ -11,6 +11,21 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory website/site
 
 Open <http://127.0.0.1:4173>. Stop the server with Ctrl+C.
 
+The build adds the homepage header and footer and the article menu from
+`website/blog-nav.html` to the blog index and every article in `website/dist/blog/`.
+When adding a post, link it from the menu and `website/dist/blog.html`. Preview
+`website/site/` to see the shared navigation.
+
+The Software cards link to the [App Quick Start](dist/blog/app-quick-start.html),
+[Desktop guide](dist/blog/desktop-guide.html) and [Bitfocus Companion guide](dist/blog/bitfocus-companion.html).
+The Worker redirects old `/app-quick-start` and `/bitfocus` bookmarks, including
+their `.html` variants. Keep the two redirect pages in `dist/` for static mirrors.
+
+The [LoRa band guide](dist/blog/lora-bands.html) covers the M5 TX, M5 RX and
+recognised T-Beam Supreme RX. Desktop reads published prereleases directly from
+GitHub. Confirm that its installer recognises the version and all three role
+archives before advertising a new build. Keep the setup and Desktop guides in sync.
+
 Run the small behavior/integrity check with:
 
 ```sh
@@ -18,11 +33,26 @@ node website/check.mjs
 node --test website/ui.test.mjs website/flash.test.mjs
 ```
 
-The connection diagram has Simple and Advanced views. Pro pricing converts the
-AUD $25 annual charge using [Frankfurter reference rates](https://frankfurter.dev/).
-The Worker supplies a visitor country without caching it; static previews fall
-back to the browser region. Visitors can also choose a currency. Unsupported
-regions or failed rate requests retain the AUD price. Checkout remains in AUD.
+The interactive connection diagram at `#system` groups seven examples under
+Simple and Advanced. **Try Next** cycles a local three-slide illustration.
+The backup example can simulate an internet outage. The SuperPointer preview
+mirrors a halo on two charts. Drag on either chart or choose Tuesday or Friday.
+The Background example advances slides behind a notes window. These demos
+run locally. Without JavaScript all seven diagrams remain visible.
+
+The country selector
+in the shared header sets the Pro and comparison currencies and hardware retailer
+region. The Worker supplies a country without caching it. Static previews use the
+browser region, with Australia as the fallback. Manual country choices persist
+in local storage until the visitor chooses **Detect automatically**.
+Australia, New Zealand, the US and Europe have dedicated retailer lists. Other
+countries see international links. Changing just the display currency applies
+to the current page.
+
+Prices use [Frankfurter reference rates](https://frankfurter.dev/) against AUD.
+The comparison retains published USD and GBP plan amounts when displaying
+those currencies. Failed conversions leave all prices labelled in AUD.
+Checkout remains in AUD.
 
 Source: <https://github.com/Baralabite/uberclicker>. Local functionality and source remain free under MIT; Cloud Channels are an optional paid Pro feature.
 
@@ -59,7 +89,7 @@ See the [relay notes](../docs/cloud.md#public-globe) for the data sent and retai
 - esptool-js 0.7.0 (Apache-2.0) and pako 2.1.0 (MIT/Zlib): `dist/flash/vendor/`.
 - App dependency notices and the project license are copied with the app bundle.
 
-### 3D printed hardware
+### Accessories
 
 The homepage `#prints` section links directly to STL and 3MF files on GitHub's
 `main` branch. The 1280 × 800 WebP images in `dist/assets/hardware/` are Blender
@@ -68,7 +98,7 @@ assembly view), [T-Beam case](../cad/tbeam-supreme.scad) and
 [1U rack](../cad/rack-1u/rack.scad) (with `pull_out=2`). Refresh the renders
 when the assemblies change. The website build only needs the finished images.
 Wrangler runs `node website/check-prints.mjs --site` from the repository root before uploading the built
-site. A build missing the hardware section, renders or print downloads fails
+site. A build missing the Accessories section, renders or print downloads fails
 this check. Rebuild from the latest shared sources before deploying.
 
 ### Presentation software marquee
@@ -97,13 +127,11 @@ compiles the real firmware renderer and updates `assets/m5-tx-screen.png` and it
 embedded fallback with example name Joe Presenter. The iPhone Cue illustration
 shows paired Cloud mode with an example code. When updating
 `assets/iphone-cue-screen.svg`, refresh the embedded copy in
-`assets/iphone-fallback.svg` for the connection diagram and WebGL fallback.
+`assets/iphone-fallback.svg` for the WebGL fallback.
 Both models respect reduced-motion preferences.
 
-The **Watch Clikka in action** link opens a native video dialog. The poster
-and video load on demand. Screens up to 900 CSS pixels wide and visitors
-requesting reduced data get 720p. Other visitors get 1080p. The link opens
-the 720p MP4 directly if JavaScript or modal dialogs are unavailable.
+The standalone promo files remain available by direct URL under
+`/assets/promo/`. The homepage does not link to or load them.
 
 To refresh the promo from the master, run these commands in the repository
 root before building the site. The build copies only the web files.
@@ -127,10 +155,20 @@ The privacy contact uses the existing project account address documented in
 
 Clikka Desktop embeds the USB installer prepared by `app/scripts/installer.mjs`. The public build in `website/site/` includes firmware release files and omits the shared app and browser installer.
 
-The Clikka Desktop download CTA uses Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
+The homepage highlights the matching desktop installer or mobile store when it recognises the platform. The Worker streams
+the latest complete Desktop build’s EXE, universal DMG and AppImage as attachments
+through `/download/companion?os=windows`, `?os=mac` and `?os=linux`. If the release
+or file is unavailable, these routes return HTTP 503. Only **Other** uses
+`/download/companion` to open the GitHub release, including the Linux DEB package,
+or the Desktop release list if the lookup fails.
+
+The download buttons use Apple and Linux icons from Simple Icons v13 (CC0), with a Windows pane icon drawn as SVG.
 
 ThinkNode M5 product photo: [ameriDroid product listing](https://ameridroid.com/products/thinknode-m5-meshtastic-radio-1), image MSD2573.jpg (retrieved 2026-11-02).
 
 ## Bitfocus Companion module
 
-The [Bitfocus Companion setup page](dist/bitfocus.html) is included in the public site build. It links to the independent GitHub module prereleases produced by `.github/workflows/bitfocus.yml` and explains Cloud, local network and trigger setup. The release link stays current as the module is rebuilt.
+The homepage and [Bitfocus Companion setup page](dist/blog/bitfocus-companion.html) use
+`/download/bitfocus`. The Worker redirects to the newest published
+`clikka-cloud-*.tgz` from `.github/workflows/bitfocus.yml` or to the module
+release list when no package is available.

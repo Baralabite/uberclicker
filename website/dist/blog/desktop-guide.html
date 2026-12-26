@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Clikka Desktop guide — Clikka blog</title>
+  <meta name="description" content="Connect your phone or M5 to Clikka Desktop, map Previous and Next to keyboard shortcuts or network actions, and test your presentation.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
+    <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
+  </header>
+  <main id="main" class="bitfocus-guide blog-post wrap">
+    <article>
+      <a class="text-link" href="../blog.html">← Clikka blog</a>
+      <h1>Clikka Desktop guide</h1>
+      <p>Clikka Desktop turns a press on your phone or clicker into a keystroke or a network message. A channel connects your remote to the action you want this computer to take.</p>
+      <nav class="guide-nav" aria-label="Guide contents">
+        <a href="#install">Install</a>
+        <a href="#channels">Connect a remote</a>
+        <a href="#output">Map buttons</a>
+        <a href="#background">Background control</a>
+        <a href="#test">Test slides</a>
+        <a href="#devices">Hardware</a>
+        <a href="#startup">Startup</a>
+      </nav>
+      <section id="install">
+        <h2>1. Install Clikka Desktop</h2>
+        <p>On the computer that runs the presentation, <a href="../index.html#configure">download Clikka Desktop</a> for Windows, macOS or Linux. Install and open it. On a Mac, allow Clikka Desktop in Accessibility settings for keyboard control.</p>
+        <p>If you want your M5 to act as a Bluetooth keyboard, skip to <a href="#devices">hardware setup</a>. You can use that setup without a channel.</p>
+      </section>
+      <section id="channels">
+        <h2>2. Connect a remote</h2>
+        <p>For a phone or M5 on the same private network, use a free LAN channel. You can rehearse and present without signing in or connecting to the internet.</p>
+        <ol>
+          <li>On a <a href="app-quick-start.html#phone">phone or tablet</a>, choose <strong>LAN → Save</strong> and leave the app open. If you’re using an M5, <a href="setup.html#actions">configure Wi-Fi</a> and add the <strong>LAN channel</strong> action to both buttons.</li>
+          <li>In Clikka Desktop, choose <strong>LAN → Add Channel</strong>. Name it after the destination, such as <strong>Main stage</strong>, and select <strong>Create channel</strong>.</li>
+          <li>Open the channel. Under <strong>Discovered remotes</strong>, select <strong>Add</strong> beside the device you’ll use. Leave output off while you set the actions.</li>
+        </ol>
+        <h3>Across networks or through a USB receiver</h3>
+        <p>Use a Cloud channel with <a href="../index.html#cloud">Pro or a free trial</a>. Sign in under <strong>Cloud</strong>, create a channel and <a href="setup.html#cloud">pair your remote</a>. For a LoRa receiver, <a href="setup.html#usb">select its USB port</a> in the channel. You can then use the same mappings below.</p>
+      </section>
+      <section id="output">
+        <h2>3. Map Previous and Next</h2>
+        <p>Open the channel and find <strong>Output on this computer</strong>. Each computer saves its own mappings, so the same remote can control different apps on two screens.</p>
+        <ol>
+          <li>Under <strong>Cue mappings</strong>, turn on <strong>Keyboard</strong>. Set <strong>Send keystrokes to</strong> to <strong>System — focused application</strong>.</li>
+          <li>Choose the shortcuts for your <a href="../blog.html">presentation software</a>. For <a href="powerpoint.html?desktop=yes">PowerPoint</a>, use these keys.</li>
+        </ol>
+        <dl class="keys">
+          <div><dt>Previous</dt><dd><kbd>Page Up</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Page Down</kbd></dd></div>
+        </dl>
+        <h3 id="background">Keep changing slides in the background</h3>
+        <p>On Windows and macOS, you can send keyboard cues directly to your presentation app’s process. That leaves you free to edit notes, monitor a stream or run another app on the same computer while the presenter advances slides.</p>
+        <ol>
+          <li>Open your presentation software. In the channel’s <strong>Keyboard</strong> settings, choose the app by name under <strong>Send keystrokes to</strong>. Use <strong>Refresh applications</strong> if it’s missing.</li>
+          <li>Select <strong>Enable output</strong> and start the slideshow. Bring your notes to the front and put the cursor in a line of text.</li>
+          <li>Press Next on the remote. Check that the slide advances and the cursor stays where you left it. Test Previous too. Some apps ignore background keystrokes.</li>
+        </ol>
+        <p>If the presentation app closes, the channel shows <strong>Waiting for app</strong>. Reopen it to receive new presses. Clikka won’t replay missed cues or send them to your notes. On Linux, keyboard cues go to the focused application.</p>
+        <h3>Sending cues to another program</h3>
+        <p>For <a href="bitfocus-companion.html#install">Bitfocus Companion</a>, enable <strong>Bitfocus Companion</strong> and match the module’s address and port. For a different OSC receiver, enable <strong>OSC</strong> and enter its host, port and cue addresses. Turn off Keyboard if the network action already advances the slide.</p>
+      </section>
+      <section id="test" class="rehearsal">
+        <h2>4. Test the slideshow</h2>
+        <p>Select <strong>Enable output</strong> and start your slideshow. If you chose <strong>System — focused application</strong>, bring the slideshow to the front. On three slides without animations, press Next twice and Previous once. You should finish on slide two.</p>
+        <p>If the slides stay still, try the shortcuts on the physical keyboard. If those work, check the channel’s connection and destination. Some apps ignore background keystrokes. Try <strong>System — focused application</strong> with the slideshow in focus.</p>
+        <p>Closing the channel window leaves output running. Use <strong>Disable output</strong> for one channel or <strong>Pause output</strong> in the tray to stop all channels.</p>
+      </section>
+      <section id="devices">
+        <h2>Configure a hardware clicker</h2>
+        <p>Connect the device with a USB data cable and select it under <strong>Devices</strong>. For a new board, follow the <a href="setup.html#flash">firmware installation steps</a> first.</p>
+        <p>Clikka Desktop 1.0.3 adds <strong>LoRa band</strong> under <strong>Configuration</strong>. Open <strong>Flash</strong> and install firmware <strong>1.0.1-beta.1</strong> on each device. <a href="lora-bands.html">Choose 868 MHz or 915 MHz</a> to match your hardware before pairing.</p>
+        <p>Open <strong>Configuration</strong>, select the active profile and <a href="setup.html#actions">set the actions for each button</a>. Choose <strong>Apply changes</strong> and wait for Desktop to read back the saved settings before unplugging. For direct keyboard control, <a href="setup.html#bluetooth">pair the M5 over Bluetooth</a>.</p>
+      </section>
+      <section id="startup">
+        <h2>Prepare for the next session</h2>
+        <p>Open the account menu and choose <strong>Settings</strong>. <strong>Start on boot</strong> opens Desktop when you sign in. <strong>Enable saved channels on startup</strong> resumes previously enabled channels. Leave it off if you prefer to check the mappings before going live.</p>
+        <p>Use <strong>Check for updates</strong> in the account menu to check for a new Desktop release.</p>
+      </section>
+      <nav class="guide-nav" aria-label="More guides">
+        <a href="app-quick-start.html">App Quick Start</a>
+        <a href="setup.html">Set up Clikka</a>
+        <a href="#main">Back to top</a>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>

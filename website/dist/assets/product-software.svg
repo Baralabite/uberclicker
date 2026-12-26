@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180">
+  <defs>
+    <linearGradient id="blue" x2=".85" y2="1">
+      <stop stop-color="#719dff"/><stop offset=".5" stop-color="#4067ea"/><stop offset="1" stop-color="#2042b4"/>
+    </linearGradient>
+    <linearGradient id="panel" x2=".5" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c4d9ff"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(13 53) skewY(-13)">
+    <rect x="4" y="3" width="114" height="84" rx="9" fill="#1d3a9f"/>
+    <rect width="114" height="84" rx="9" fill="url(#panel)" stroke="#83a6ff"/>
+    <path d="M0 10Q0 0 10 0h94q10 0 10 10v7H0Z" fill="url(#blue)"/>
+    <g fill="white"><circle cx="9" cy="9" r="2"/><circle cx="16" cy="9" r="2"/><circle cx="23" cy="9" r="2"/></g>
+    <path d="M30 17v67" stroke="#b1c8ff"/>
+    <path d="M10 29h10M10 38h10M10 47h10" stroke="#80a4ff" stroke-width="4" stroke-linecap="round"/>
+    <rect x="39" y="26" width="66" height="37" rx="4" fill="url(#blue)"/>
+    <path d="M59 37 50 45l9 8zm5 0v16l9-8z" fill="#fff"/>
+    <path d="M41 72h30" stroke="#90afff" stroke-linecap="round" stroke-width="4"/>
+  </g>
+  <g transform="translate(94 59) skewY(13)">
+    <rect x="-5" y="2" width="49" height="94" rx="10" fill="#142b83"/>
+    <rect width="49" height="94" rx="10" fill="#193a99" stroke="#729bff"/>
+    <rect x="3" y="3" width="43" height="88" rx="8" fill="url(#blue)"/>
+    <rect x="17" y="6" width="15" height="4" rx="2" fill="#162e82"/>
+    <path d="M17 22v30l20-15zM29 60v16l-11-8z" fill="white"/>
+    <path d="M15 86h19" stroke="white" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

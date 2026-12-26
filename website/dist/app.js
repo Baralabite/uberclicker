@@ -1,30 +1,17 @@
-const buyCountry = document.querySelector('#buy-country');
-function updateBuyLinks() {
-  document.querySelectorAll('#buy-results .buy-options').forEach(list => {
-    list.hidden = list.id !== buyCountry.value;
-  });
+function downloadPlatform({ userAgent, maxTouchPoints = 0 }) {
+  if (/Android/i.test(userAgent)) return 'android';
+  // iPadOS can report the same user agent as desktop Safari.
+  const mac = /Macintosh|Mac OS X/i.test(userAgent);
+  if (/iPhone|iPad|iPod/i.test(userAgent) || (mac && maxTouchPoints > 1)) return 'ios';
+  if (/Mobile|CrOS/i.test(userAgent)) return;
+  if (/Windows/i.test(userAgent)) return 'windows';
+  if (mac) return 'mac';
+  if (/Linux/i.test(userAgent)) return 'linux';
 }
-buyCountry.addEventListener('change', updateBuyLinks);
-updateBuyLinks();
 
-const promo = document.querySelector('#promo');
-const playLink = document.querySelector('.promo-play');
-const video = document.querySelector('#promo video');
-playLink.addEventListener('click', event => {
-  if (!promo.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  promo.showModal();
-  const compact = matchMedia('(max-width: 900px), (prefers-reduced-data: reduce)').matches || navigator.connection?.saveData;
-  video.poster = video.dataset.poster;
-  video.src = compact ? playLink.href : video.dataset.hdSrc;
-  // Leave native controls available if the browser requires another tap.
-  video.play().catch(() => {});
-});
-promo.addEventListener('click', event => {
-  if (event.target === promo) promo.close();
-});
-promo.addEventListener('close', () => {
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-});
+const platform = downloadPlatform(navigator);
+if (platform) {
+  const suggested = document.querySelector(`#downloads [data-platform="${platform}"]`);
+  suggested?.classList.add('primary');
+  suggested?.setAttribute('aria-description', 'Recommended for your device');
+}

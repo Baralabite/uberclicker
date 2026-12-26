@@ -15,25 +15,124 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
     <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
-    <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
+    <a class="text-link" href="https://clikka.org/download/bitfocus">Get the Clikka module</a>
   </header>
-  <main id="main" class="bitfocus-guide blog-post wrap">
+  <main id="main" class="bitfocus-guide blog-post module-guide wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <h1>Bitfocus Companion with Clikka</h1>
-      <section data-guide="companion" id="forward">
-        <div class="connection">
-          <h2>Receive clicks in Companion</h2>
-          <p><a href="setup.html">Set up your remote</a> and <a href="../bitfocus.html#install">install the Clikka module</a>. Choose <strong>Clikka remote / Desktop (identified OSC)</strong> as the cue input. Use the Bitfocus Companion preset on your remote or channel with the Companion computer’s address and listen port.</p>
+      <div class="bitfocus-intro">
+        <img src="../assets/software/bitfocus-companion.png" width="72" height="72" alt="">
+        <h1>Clikka for Bitfocus Companion</h1>
+      </div>
+      <p>Use Next and Previous on a phone or clicker to run two Companion buttons. You can connect directly over a private network or use Clikka Cloud across networks.</p>
+      <div class="bitfocus-downloads">
+        <a class="button primary" href="https://clikka.org/download/bitfocus">Download module <small>.tgz</small></a>
+        <a class="text-link" href="https://bitfocus.io/companion">Get Companion <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="https://github.com/Baralabite/uberclicker/releases?q=bitfocus-build">All releases <span aria-hidden="true">↗</span></a>
+      </div>
+      <nav class="guide-nav" aria-label="Guide contents">
+        <a href="#install">Install</a>
+        <a href="#local">Local</a>
+        <a href="#cloud">Cloud</a>
+        <a href="#verify">Test</a>
+        <a href="#triggers">Triggers</a>
+      </nav>
+      <section id="install" aria-labelledby="install-heading">
+        <h2 id="install-heading">1. Install the module</h2>
+        <ol>
+          <li>In Companion, open <strong>Modules → Import module package</strong>. Select <code>clikka-cloud-*.tgz</code> without extracting it.</li>
+          <li>Under <strong>Connections</strong>, add <strong>Clikka → Cloud and network receiver</strong>. Give it a name. Add one connection per input.</li>
+        </ol>
+      </section>
+
+      <section id="forward" aria-labelledby="connect-heading">
+        <h2 id="connect-heading">2. Choose a connection</h2>
+        <div class="module-connections">
+          <div id="local">
+            <h3>Local network</h3>
+            <p>Connect both devices to the same trusted network.</p>
+            <div data-guide="companion">
+              <div class="connection">
+                <p><strong>Phone or tablet</strong> — Choose <a href="app-quick-start.html#phone">LAN mode</a>. In Companion, set <strong>Cue input</strong> to <strong>Clikka LAN channel (free)</strong>. Save, reopen the connection, select your remote and save again.</p>
+                <p><strong>ThinkNode M5</strong> — Choose <strong>Clikka remote / Desktop (identified OSC)</strong> in Companion. <a href="setup.html#actions">Set up Wi-Fi and a Bitfocus Companion action</a> on each button. Use the Companion computer’s IPv4 address and listen port.</p>
+              </div>
+            </div>
+          </div>
+          <div id="cloud">
+            <h3>Clikka Cloud</h3>
+            <p>In <a href="desktop-guide.html#channels">Clikka Desktop</a>, assign your remote to a Cloud Channel (trial or Pro).</p>
+            <ol>
+              <li>Set <strong>Cue input</strong> to <strong>Clikka Cloud</strong>. Enter your email, tick <strong>Email me a code on save</strong> and save.</li>
+              <li>Reopen the connection, enter the six-digit code and save. A single channel connects automatically.</li>
+              <li>For multiple channels, reopen the connection, choose a channel and save within ten minutes.</li>
+            </ol>
+          </div>
         </div>
+        <details>
+          <summary>OSC, UDP and TCP settings</summary>
+          <p id="osc">In Companion, set <strong>Cue input</strong> to <strong>Clikka remote / Desktop (identified OSC)</strong>. In Cue’s OSC settings, select <strong>Use Bitfocus Companion</strong>. Enter the Companion computer’s IPv4 address and match its listen port (default <code>8000</code>). Use a separate port for each input.</p>
+          <div class="guide-table">
+            <table>
+              <thead><tr><th scope="col">Cue input</th><th scope="col">Previous</th><th scope="col">Next</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Clikka remote / Desktop (identified OSC)</th><td><code>/clikka/previous</code></td><td><code>/clikka/next</code></td></tr>
+                <tr><th scope="row">OSC over UDP</th><td><code>/previous</code></td><td><code>/next</code></td></tr>
+                <tr><th scope="row">Raw UDP</th><td><code>previous</code></td><td><code>next</code></td></tr>
+                <tr><th scope="row">TCP</th><td><code>previous</code></td><td><code>next</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Clikka presets send <code>/clikka/previous/key</code> and <code>/clikka/next/key</code> with a press key and the remote’s identity. Standard OSC accepts one integer from 0 to 127. Raw UDP matches the exact payload. TCP expects one line per connection, including the line ending.</p>
+        </details>
+        <details>
+          <summary>Forward Cloud or USB cues from Desktop</summary>
+          <p>Use the identified OSC input above. In your <a href="desktop-guide.html#output">Clikka Desktop channel</a>, enable <strong>Cue mappings → Bitfocus Companion</strong>. Enter the Companion computer’s IPv4 address (<code>127.0.0.1</code> on the same computer), match the port and enable output.</p>
+          <p>For redundant USB and Cloud cues, send both copies to the same identified OSC input. It ignores duplicate press keys for 30 seconds. Separate connections can trigger the same action twice.</p>
+        </details>
       </section>
-      <section class="rehearsal">
-        <h2>Connect each cue to a button</h2>
-        <p>In <strong>Triggers</strong>, create an <strong>On variable change</strong> event for <strong>Next cue ID</strong>. Add a condition that the ID is greater than zero. Choose <strong>Internal → Press and release</strong> to run your Next button and enable the trigger.</p>
-        <p>Repeat for <strong>Previous cue ID</strong> and your Previous button. Press Next twice and Previous once. Each press should run its button once.</p>
+
+      <section id="verify" aria-labelledby="verify-heading">
+        <h2 id="verify-heading">3. Test the remote</h2>
+        <p>Open <strong>Variables</strong> and select your connection. Check that <code>listening</code> is <code>true</code>. Press Next twice, then Previous. Check that <code>next_id</code> changes twice and <code>previous_id</code> changes once.</p>
+        <details>
+          <summary>Connection status and battery readings</summary>
+          <div class="guide-table">
+            <table>
+              <thead><tr><th scope="col">Variable</th><th scope="col">What to look for</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>listening</code></th><td><code>true</code> when the connection is ready for cues.</td></tr>
+                <tr><th scope="row"><code>next_id</code></th><td>Changes on each Next press, including consecutive presses.</td></tr>
+                <tr><th scope="row"><code>previous_id</code></th><td>Changes on each Previous press.</td></tr>
+                <tr><th scope="row"><code>last_cue</code></th><td>The most recent direction, <code>next</code> or <code>previous</code>.</td></tr>
+                <tr><th scope="row"><code>sender_name</code></th><td>Name of the remote that sent the cue, when provided.</td></tr>
+                <tr><th scope="row"><code>sender_id</code></th><td>The remote's stable device ID, when provided.</td></tr>
+                <tr><th scope="row"><code>battery_percent</code></th><td>Cloud battery percentage for the last cue sender, or the only assigned clicker before a cue arrives.</td></tr>
+                <tr><th scope="row"><code>remote_batteries</code></th><td>Last reported battery percentages of the clickers assigned to the Cloud Channel.</td></tr>
+                <tr><th scope="row"><code>remote_devices</code></th><td>Names and IDs of remotes heard by this connection.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Cloud shows <strong>Listening to</strong> and the channel name. Companion uses one of eight listener slots and reconnects even when Desktop is closed.</p>
+          <p>Cloud battery readings refresh every minute. A blank reading means no data. Use <strong>Cloud clicker low battery</strong> feedback to highlight a button at your chosen threshold.</p>
+        </details>
       </section>
-      <nav class="guide-nav" aria-label="Setup and reference">
-        <a href="../bitfocus.html#triggers">Clikka module setup</a>
+
+      <section id="triggers" aria-labelledby="triggers-heading">
+        <h2 id="triggers-heading">4. Set up triggers</h2>
+        <ol>
+          <li>In <strong>Triggers</strong>, create <strong>Clikka Next</strong>. Choose <strong>On variable change</strong> and select <strong>Next cue ID</strong> (<code>next_id</code>).</li>
+          <li>Add <strong>Variable: Check value</strong> for <code>next_id &gt; 0</code> to ignore cleared values.</li>
+          <li>Choose your presentation app’s Next action or <strong>Internal → Press and release</strong> for an existing Companion button. Enable the trigger.</li>
+          <li>Repeat for Previous with <code>previous_id</code>. Press Next twice and Previous once. Each press should run its button exactly once.</li>
+        </ol>
+        <details>
+          <summary>Pause and resume cues</summary>
+          <p>Assign <strong>Pause cues</strong>, <strong>Resume cues</strong> or <strong>Toggle pause</strong> to a button. Show its state with <strong>Listening for cues</strong> or <strong>Cues paused</strong> feedback.</p>
+        </details>
+      </section>
+      <nav class="guide-nav" aria-label="More guides">
+        <a href="desktop-guide.html">Desktop guide</a>
+        <a href="#main">Back to top</a>
       </nav>
     </article>
   </main>

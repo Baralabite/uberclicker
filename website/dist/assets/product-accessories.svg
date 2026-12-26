@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180">
+  <defs>
+    <linearGradient id="top" x2=".85" y2="1">
+      <stop stop-color="#b4d5ff"/><stop offset="1" stop-color="#5987fb"/>
+    </linearGradient>
+    <linearGradient id="face" x2="1" y2="0">
+      <stop stop-color="#769fff"/><stop offset=".5" stop-color="#3b62e0"/><stop offset=".5" stop-color="#193ba6"/><stop offset="1" stop-color="#3154c3"/>
+    </linearGradient>
+    <g id="layer">
+      <path d="M18 100v10q0 4 5 6l50 23q7 3 14 0l50-23q5-2 5-6v-10Z" fill="url(#face)"/>
+      <path d="m23 95 50-23q7-3 14 0l50 23q11 5 0 10l-50 23q-7 3-14 0l-50-23q-11-5 0-10" fill="url(#top)" stroke="#afccff"/>
+    </g>
+  </defs>
+  <use href="#layer" y="21"/>
+  <use href="#layer" y="6"/>
+  <use href="#layer" y="-9"/>
+  <path d="M45 91 80 75l35 16-35 16Z" fill="#2349b7"/>
+  <path d="M45 91 80 75v14L60 98Z" fill="#173791"/>
+  <path d="m60 98 20-9 20 9-20 9Z" fill="#628ef7"/>
+  <path d="m80 121 57-26q9-4 0-8l-25-12V60" fill="none" stroke="#3158d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M99 46h26l-9 15h-8Z" fill="url(#face)"/>
+  <path d="M88 31h48v14l-24 9-24-9Z" fill="url(#face)"/>
+  <path d="m88 31 24-9 24 9-24 9Z" fill="url(#top)"/>
+  <path d="M98 15h28v15l-14 5-14-5Z" fill="url(#face)"/>
+  <path d="m98 15 14-5 14 5-14 5Z" fill="url(#top)"/>
+  <path d="m105 15 7-2.5 7 2.5-7 2.5Z" fill="#2349b7"/>
+</svg>

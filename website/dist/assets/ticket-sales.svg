@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="Arial, sans-serif">
+  <rect width="760" height="320" rx="12" fill="#17243a"/>
+  <text x="38" y="52" font-size="36" font-weight="600" fill="white">Daily ticket sales</text>
+  <path d="M38 92H722 M38 146H722 M38 200H722 M38 254H722" stroke="#43526b"/>
+  <path d="M68 148L172 222 276 136 380 104 484 199 588 140 692 84" fill="none" stroke="#83b5ff" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="white">
+    <circle cx="68" cy="148" r="8"/><circle cx="172" cy="222" r="8"/>
+    <circle cx="276" cy="136" r="8"/><circle cx="380" cy="104" r="8"/>
+    <circle cx="484" cy="199" r="8"/><circle cx="588" cy="140" r="8"/>
+    <circle cx="692" cy="84" r="8"/>
+  </g>
+  <g fill="#dce7f9" text-anchor="middle" font-size="32">
+    <text x="68" y="294">Mon</text><text x="172" y="294">Tue</text>
+    <text x="276" y="294">Wed</text><text x="380" y="294">Thu</text>
+    <text x="484" y="294">Fri</text><text x="588" y="294">Sat</text>
+    <text x="692" y="294">Sun</text>
+  </g>
+</svg>

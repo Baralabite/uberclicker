@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 480 810" width="480" height="810">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#739bff"/><stop offset=".5" stop-color="#ffc5b3"/><stop offset="1" stop-color="#fff4be"/>
+    </linearGradient>
+    <linearGradient id="day" x2="0" y2="1">
+      <stop stop-color="#30b0d1"/><stop offset=".6" stop-color="#c4f9ee"/><stop offset="1" stop-color="#fff2bd"/>
+    </linearGradient>
+    <linearGradient id="night" x2=".2" y2="1">
+      <stop stop-color="#111c52"/><stop offset=".6" stop-color="#694ec1"/><stop offset="1" stop-color="#fd9cb6"/>
+    </linearGradient>
+    <path id="bird" d="M0 0q8-1 12 5 1-6 10-9" fill="none" stroke="#354c94" stroke-linecap="round" stroke-width="3"/>
+    <path id="star" d="M0-7 1-1 7 0 1 1 0 7-1 1-7 0-1-1Z" fill="#fff6c1"/>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0h480v270H0z"/>
+  <circle fill="#fff6ce" cx="344" cy="96" r="51"/>
+  <path fill="#9c94db" d="m0 83 52 26 38-14 103 42 62-38 52 19 32-8 22 13 82-42 37 21v168H0Z"/>
+  <path fill="#6869c8" d="m0 84 79 22 20 18 26 2 44 27 69-28 67 23 58-24 27-28 34 11 56-40v203H0Z"/>
+  <path fill="#374fb4" d="m0 112 70 27 25-7 64 14 68 37 85-35 20 4 52-20 96 12v126H0Z"/>
+  <path fill="#1e3489" d="m0 157 39-11 116 32 87 22 33 23 108-62 97-33v142H0Z"/>
+  <path fill="#101f55" d="m0 208 67-23 90 15 92 35 31-4 114-42 86-9v90H0Z"/>
+  <use href="#bird" x="90" y="53"/><use href="#bird" transform="translate(127 64) scale(.7)"/>
+  <g transform="translate(0 270)">
+    <path fill="url(#day)" d="M0 0h480v270H0z"/>
+    <circle fill="#fffada" cx="114" cy="77" r="39"/>
+    <path fill="#65c4c3" d="M0 115q60-40 130 4t140-11 210-18v180H0Z"/>
+    <path fill="#22888d" d="M0 101q67 4 152 43t165-18 163 12v132H0Z"/>
+    <path fill="#15607c" d="M0 143q99-48 252 26 61 31 228-19v120H0Z"/>
+    <path fill="#0f3461" d="M0 144q71 68 259 49 121-11 221-68v145H0Z"/>
+    <path fill="#0f254d" d="M0 196q95-45 232 12t248-14v76H0Z"/>
+    <use href="#bird" x="327" y="69"/><use href="#bird" x="364" y="55"/>
+  </g>
+  <g transform="translate(0 540)">
+    <path fill="url(#night)" d="M0 0h480v270H0z"/>
+    <path fill="#fff9e5" d="M363 38a44 44 0 1 0 38 63 46 46 0 0 1-38-63"/>
+    <use href="#star" x="93" y="47"/><use href="#star" x="48" y="98"/><use href="#star" x="153" y="77"/>
+    <use href="#star" x="212" y="32"/><use href="#star" x="271" y="69"/><use href="#star" x="419" y="45"/>
+    <path fill="#60479e" d="m0 139 50-27 75 39 57 6 64-32 39 15 30-3 34 26 131-54v161H0Z"/>
+    <path fill="#392e83" d="m0 153 83-21 70 25 68 21 46-23 82 31 79-49 52 14v119H0Z"/>
+    <path fill="#201d57" d="m0 162 117 23 36-12 100 35 124-32 33 5 70-28v117H0Z"/>
+    <path fill="#101638" d="m0 185 68 13 105 37 76-11 125-32 56 9 50-12v81H0Z"/>
+  </g>
+</svg>

@@ -42,9 +42,12 @@ async function latestFirmwareRelease() {
   return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } });
 }
 const companionReleaseTag = /^companion-build-(\d+)-(\d+)$/;
-const companionInstallers = [".dmg", ".exe", ".deb", ".AppImage"];
+const bitfocusReleaseTag = /^bitfocus-build-(\d+)-(\d+)$/;
+const isModulePackage = asset => /^clikka-cloud-[\w.+-]+\.tgz$/.test(asset.name);
+const desktopFormats = new Map([["windows", ".exe"], ["mac", ".dmg"], ["linux", ".AppImage"]]);
+const companionInstallers = [...desktopFormats.values(), ".deb"];
 
-async function latestCompanionRelease() {
+async function latestBuild(tagPattern, hasInstallers) {
   let latest;
   try {
     const response = await fetch("https://api.github.com/repos/Baralabite/uberclicker/releases?per_page=100", {
@@ -54,20 +57,58 @@ async function latestCompanionRelease() {
     });
     if (response.ok) {
       for (const release of await response.json()) {
-        const tag = companionReleaseTag.exec(release.tag_name);
-        if (!tag || release.draft || !companionInstallers.every(extension =>
-          release.assets?.some(asset => asset.state === "uploaded" && asset.size > 0 && asset.name.endsWith(extension)))) continue;
+        const tag = tagPattern.exec(release.tag_name);
+        if (!tag || release.draft) continue;
+        const assets = release.assets?.filter(asset => asset.state === "uploaded" && asset.size > 0);
+        if (!assets || !hasInstallers(assets)) continue;
         const run = Number(tag[1]), attempt = Number(tag[2]);
         if (!latest || run > latest.run || (run === latest.run && attempt > latest.attempt)) {
-          latest = { tag: tag[0], run, attempt };
+          latest = { tag: tag[0], run, attempt, assets };
         }
       }
     }
-  } catch { /* Fall back to the Clikka Desktop release list if GitHub is unavailable. */ }
-  return new Response(null, { status: 302, headers: {
-    Location: latest ? companionReleases + "/tag/" + latest.tag : companionReleases + "?q=companion-build",
-    "Cache-Control": "no-store",
-  } });
+  } catch { /* The release lookup is unavailable. */ }
+  return latest;
+}
+
+async function bitfocusDownload() {
+  const latest = await latestBuild(bitfocusReleaseTag, assets => assets.some(isModulePackage));
+  const location = latest
+    ? companionReleases + "/download/" + latest.tag + "/" + encodeURIComponent(latest.assets.find(isModulePackage).name)
+    : companionReleases + "?q=bitfocus-build";
+  return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } });
+}
+
+async function companionDownload(request, os) {
+  const latest = await latestBuild(companionReleaseTag, assets =>
+    companionInstallers.every(extension => assets.some(asset => asset.name.endsWith(extension))));
+  if (os === null) {
+    const location = latest ? companionReleases + "/tag/" + latest.tag : companionReleases + "?q=companion-build";
+    return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } });
+  }
+
+  const extension = desktopFormats.get(os);
+  const installer = extension && latest?.assets.find(asset => asset.name.endsWith(extension));
+  if (installer) {
+    const url = companionReleases + "/download/" + latest.tag + "/" + encodeURIComponent(installer.name);
+    try {
+      // Follow GitHub's redirects server-side and stream the file without buffering it.
+      const file = await fetch(url, { method: request.method, redirect: "follow" });
+      if (file.status === 200 && file.headers.get("Content-Type")?.startsWith("application/octet-stream")) {
+        const filename = installer.name.replace(/[^a-zA-Z0-9._ -]/g, "_");
+        return new Response(file.body, { headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": 'attachment; filename="' + filename + '"',
+          "Content-Length": String(installer.size),
+          "Cache-Control": "no-store",
+        } });
+      }
+      await file.body?.cancel();
+    } catch { /* Report a failed download locally. */ }
+  }
+  return new Response(request.method === "HEAD" ? null : "Clikka Desktop download unavailable. Please try again later.", {
+    status: 503, headers: { "Cache-Control": "no-store" },
+  });
 }
 
 // The static asset binding may return the entire movie even for a Range request.
@@ -134,7 +175,15 @@ export default {
       url.host = "clikka.org";
       return Response.redirect(url, 308);
     }
-    if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/companion") return latestCompanionRelease();
+    const oldGuide = url.pathname.match(/^\/(bitfocus|app-quick-start)(?:\.html)?\/?$/);
+    if (oldGuide && ["GET", "HEAD"].includes(request.method)) {
+      url.pathname = oldGuide[1] === "bitfocus" ? "/blog/bitfocus-companion" : "/blog/app-quick-start";
+      return Response.redirect(url, 308);
+    }
+    if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/companion") {
+      return companionDownload(request, url.searchParams.get("os"));
+    }
+    if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/bitfocus") return bitfocusDownload();
     if (["GET", "HEAD"].includes(request.method) && url.pathname === "/download/firmware") return latestFirmwareRelease();
     if (["GET", "HEAD"].includes(request.method) && /^\/assets\/promo\/clikka-(720|1080)\.mp4$/.test(url.pathname)) {
       return promoVideo(request, env);

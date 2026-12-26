@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>SuperPointer, a laser pointer your livestream can see — Clikka</title>
+  <meta name="description" content="See how Clikka’s SuperPointer uses your phone to highlight the same detail on a projector and a livestream. Try a dot, halo or spotlight on a sample slide.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <style>
+    article > p + p { margin-top:14px; }
+    .setup-picker { margin-top:24px; }
+    .setup-picker svg { display:block; width:100%; height:auto; stroke:none; stroke-width:1; }
+    @media (max-width:480px) {
+      .setup-picker fieldset > div { grid-template-columns:1fr 1fr; grid-auto-flow:row; }
+    }
+    .pointer { display:none; }
+    .setup-picker:has(#red:checked) .red,
+    .setup-picker:has(#green:checked) .green,
+    .setup-picker:has(#halo:checked) .halo,
+    .setup-picker:has(#spotlight:checked) .spotlight { display:inline; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
+    <a class="text-link" href="../blog.html">Clikka blog</a>
+  </header>
+  <main id="main" class="bitfocus-guide blog-post wrap">
+    <article>
+      <a class="text-link" href="../blog.html">← Clikka blog</a>
+      <h1>SuperPointer, a laser pointer your livestream can see</h1>
+      <p><strong>“See that dip there?”</strong></p>
+      <p>Ticket sales dipped twice last week. I’m pointing a laser at Friday on the left screen. The people facing the right screen have a good reason to think I mean Tuesday. It’s the bigger dip.</p>
+      <p>Anyone watching online has the same problem. The stream gets a clean copy of the slides straight from the computer. That little red dot only ever hits the wall.</p>
+      <p>With <strong>SuperPointer</strong>, your phone tells Clikka Desktop where you’re pointing, and Desktop draws the mark on a transparent layer over the slides. Put that layer on both projectors and the stream, and everyone can follow along.</p>
+
+      <section>
+        <h2>Which mark works best on Friday?</h2>
+        <p>Try the red dot first, then switch to the halo. Look at what happens to the white point on the graph.</p>
+        <div class="setup-picker">
+          <fieldset>
+            <legend>Try the pointer styles on this example</legend>
+            <div>
+              <label><input type="radio" name="pointer" id="red"><span>Red dot</span></label>
+              <label><input type="radio" name="pointer" id="green"><span>Green dot</span></label>
+              <label><input type="radio" name="pointer" id="halo" checked><span>Halo</span></label>
+              <label><input type="radio" name="pointer" id="spotlight"><span>Spotlight</span></label>
+            </div>
+          </fieldset>
+          <svg viewBox="0 0 760 320" role="img" aria-label="Example slide showing daily ticket sales dipping on Tuesday and Friday. The selected pointer highlights Friday.">
+            <defs>
+              <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="484" cy="199" r="77">
+                <stop offset=".72" stop-color="#060c1c" stop-opacity="0"/>
+                <stop offset="1" stop-color="#060c1c" stop-opacity=".8"/>
+              </radialGradient>
+            </defs>
+            <image href="../assets/ticket-sales.svg" width="760" height="320"/>
+            <circle class="pointer red" cx="484" cy="199" r="13" fill="#ff3746" stroke="white" stroke-width="3"/>
+            <circle class="pointer green" cx="484" cy="199" r="13" fill="#2aff92" stroke="white" stroke-width="3"/>
+            <circle class="pointer halo" cx="484" cy="199" r="40" fill="none" stroke="#ffcf52" stroke-width="7"/>
+            <rect class="pointer spotlight" width="760" height="320" rx="12" fill="url(#shade)"/>
+          </svg>
+        </div>
+        <p>I like the halo here. It leaves the point visible, so you can see exactly where the line turns. A dot works well when there’s space beside a label. For a crowded slide, the spotlight dims the rest of the picture while you talk through one detail.</p>
+      </section>
+
+      <section>
+        <h2>How to aim from your phone</h2>
+        <p>I put my phone and the presentation computer on the same private Wi-Fi network. I choose <strong>LAN</strong> in the Clikka app, then open <strong>Pointer</strong> in Clikka Desktop and select <strong>Phone on LAN</strong>. Once I’ve picked my phone, the halo and the screens I want, I click <strong>Start output</strong>.</p>
+        <p>On the phone, I press <strong>Hold to point</strong>. The halo appears near the top centre of the slide. I slide my thumb down and to the right until it circles Friday. As soon as I lift my thumb, the halo disappears.</p>
+        <p>With <strong>Tilt phone to aim</strong> switched on, I can steer with my wrist instead. Each press starts from the angle I’m holding the phone at, so I can get comfortable before I point.</p>
+        <p>Pointing and changing slides have separate connections. To use the arrows on the same phone, I also add it to a <a href="app-quick-start.html">LAN channel in Clikka Desktop</a>.</p>
+      </section>
+
+      <section>
+        <h2>Where the pointer joins the picture</h2>
+        <p>If the projectors and the livestream all take the same video feed, I’d add the pointer once, before that feed splits. If the stream has its own mix, Clikka Desktop can send the same position to several outputs at once.</p>
+        <ul>
+          <li><strong>Projectors.</strong> Select each display that’s showing the slides. The pointer sits over the presentation and clicks pass through to the app underneath.</li>
+          <li><strong>OBS.</strong> Select <strong>OBS capture window</strong> in Desktop. Capture the <strong>Clikka Pointer</strong> window above the slides in your scene, keeping the background transparent.</li>
+          <li><strong>ProPresenter.</strong> With the NDI 6 runtime installed, choose the <strong>Clikka Pointer</strong> NDI source and layer it over your slides. The source carries just the pointer, so you can keep using your existing deck.</li>
+        </ul>
+        <p>There’s also an experimental USB controller for the <a href="../index.html#tbeam">T-Beam Supreme</a>. It uses dedicated firmware that replaces the receiver function. Hold the BOOT button and tilt the board to aim.</p>
+      </section>
+
+      <section class="rehearsal">
+        <h2>The test I’d run before going live</h2>
+        <p>Put the stream preview next to the projector screen and point at the centre of the slide. Then try each corner. If the halo lines up in the middle but misses at the edges, check the crop and aspect ratio. The pointer covers the whole output, including any black bars around the slide.</p>
+        <p>Finally, open the stream on a phone. Can you tell which day I’m pointing to on a screen that small? That’s the test that matters when I say “see that dip there?”</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

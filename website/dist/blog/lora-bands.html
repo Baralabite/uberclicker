@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Set up 868 MHz or 915 MHz LoRa in Clikka Desktop — Clikka</title>
+  <meta name="description" content="Flash an M5 clicker and an M5 or T-Beam Supreme receiver, match their LoRa bands in Clikka Desktop and test your first slide change.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
+    <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
+  </header>
+  <main id="main" class="bitfocus-guide blog-post wrap">
+    <article>
+      <a class="text-link" href="../blog.html">← Clikka blog</a>
+      <h1>Set up 868 MHz or 915 MHz LoRa</h1>
+      <p>Clikka Desktop 1.0.3 lets you choose the LoRa band for your <a href="../index.html#m5">ThinkNode M5</a> and <a href="../index.html#tbeam">T-Beam Supreme</a>. If your 915 MHz setup already works, you can keep your settings and pairings.</p>
+      <section>
+        <h2>Check the hardware first</h2>
+        <p>Look for the frequency on the box or your order confirmation. Use the same band for the clicker, every receiver and their antennas. The number on the box names the band. The channel is the exact frequency Clikka uses within it.</p>
+        <div class="guide-table">
+          <table>
+            <thead><tr><th scope="col">Hardware</th><th scope="col">LoRa band</th><th scope="col">Channel</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">EU868</th><td>868 MHz</td><td>869.525 MHz</td></tr>
+              <tr><th scope="row">915 MHz</th><td>915 MHz (default)</td><td>917 MHz</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="guide-note">Check the local rules for the channel where you’ll present. A factory reset restores the 915 MHz setting.</p>
+      </section>
+      <section id="install">
+        <h2>Flash both devices over USB</h2>
+        <ol>
+          <li>Install <a href="../index.html#downloads">Clikka Desktop 1.0.3</a> or newer. Connect one device with a USB data cable. Under <strong>Devices</strong>, select it and open <strong>Flash</strong>.</li>
+          <li>Choose <strong>TX</strong> for the M5 in your hand and <strong>RX</strong> for an M5 at the computer. Desktop selects RX automatically for a T-Beam Supreme it recognises. If it can’t identify a new T-Beam, use the <a href="../index.html#tbeam">first installation instructions</a>.</li>
+          <li>Choose experimental firmware <a href="https://github.com/Baralabite/uberclicker/releases/tag/v1.0.1-beta.1">1.0.1-beta.1</a>. Tick <strong>Erase</strong> for a first install. For a compatible upgrade, leave it off to keep settings and pairings. Erasing removes them.</li>
+          <li>Click <strong>Flash</strong> and wait for verification to finish. Repeat on the other device.</li>
+        </ol>
+      </section>
+      <section id="match">
+        <h2>Match the band and preset</h2>
+        <p>With each device connected in turn, open <strong>Devices → Configuration → LoRa band</strong>. Choose the band on the box. Set <strong>LoRa preset</strong> to <strong>Balanced</strong> on both devices and click <strong>Apply changes</strong>. Wait for Desktop to read the settings back.</p>
+        <p>Balanced works best for frequent clicks. Long range spends more time transmitting each packet. On EU868, the firmware limits airtime and skips transmissions when the hourly budget runs out.</p>
+      </section>
+      <section id="test">
+        <h2>Try a slide change</h2>
+        <p>Enable the LoRa action on both clicker buttons and choose the receiver’s <a href="setup.html#actions">output actions</a>. For a new pair, <a href="setup.html#lora">compare the pairing codes</a>. Already paired? Keep the saved keys. Wait for the clicker’s name on the receiver, start a slideshow and try Next, then Previous.</p>
+        <p>If the band selector is missing, check both the Desktop and firmware versions. If the devices can’t find each other, confirm the band on both pairing screens and check that the presets match.</p>
+      </section>
+      <nav class="guide-nav" aria-label="More guides">
+        <a href="setup.html#lora">Pair over LoRa</a>
+        <a href="desktop-guide.html#devices">Desktop guide</a>
+        <a href="../index.html#buy">Buy hardware</a>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>

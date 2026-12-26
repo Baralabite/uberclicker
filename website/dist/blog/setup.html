@@ -35,7 +35,7 @@
         <ol>
           <li>Install <a href="../index.html#downloads">Clikka Desktop</a>. Connect one device with a USB data cable. Select it under <strong>Devices</strong> and open <strong>Flash</strong>.</li>
           <li>Choose <strong>TX</strong> for the M5 in your hand or <strong>RX</strong> for a second M5 at the computer. A recognised T-Beam Supreme uses RX automatically. For a new T-Beam, follow the <a href="../index.html#tbeam">first installation instructions</a>.</li>
-          <li>Select the latest firmware for that device. Leave <strong>Erase</strong> off to keep existing settings. Erasing deletes Wi-Fi credentials and pairings.</li>
+          <li>For <a href="lora-bands.html">868 MHz and 915 MHz band selection</a>, use Clikka Desktop 1.0.3 or newer and select firmware <strong>1.0.1-beta.1</strong>. Use <strong>Erase</strong> for a first install. Leave it off for compatible upgrades. Erasing deletes Wi-Fi credentials and pairings.</li>
           <li>Choose <strong>Flash</strong> and keep the cable connected until verification finishes. Repeat for the receiver if you have one.</li>
         </ol>
         <p class="guide-note">Clikka firmware is experimental. See the <a href="https://github.com/Baralabite/uberclicker/blob/main/docs/flashing.md">installation and recovery guide</a> if verification fails.</p>
@@ -52,7 +52,7 @@
       <section id="lora">
         <h2>Pair an M5 with a LoRa receiver</h2>
         <ol>
-          <li>On the transmitter, enable the <a href="#actions">LoRa action</a> for both buttons. Use the same LoRa preset on both devices.</li>
+          <li>On the transmitter, enable the <a href="#actions">LoRa action</a> for both buttons. On each device, open <strong>Configuration → LoRa band</strong> in Desktop. <a href="lora-bands.html#match">Match the band and preset</a> and select <strong>Apply changes</strong>.</li>
           <li>On the M5, press and release both buttons together. Choose <strong>LoRa pairing</strong> with B2. Repeat on the receiving M5. On a T-Beam Supreme, hold <strong>BOOT</strong> for three seconds and release.</li>
           <li>Compare all six digits. If they differ, cancel and retry. If they match, press <strong>B2</strong> on each M5. On a T-Beam, hold <strong>BOOT</strong> for one second and release to confirm.</li>
           <li>When both screens say <strong>Paired</strong>, exit on the receiver first, then the transmitter. Press either M5 button or tap BOOT. Wait for the transmitter name on the receiver.</li>
@@ -71,10 +71,10 @@
         <p>Put the remote and computer on the same private network. LAN channels are free and work without internet.</p>
         <ul>
           <li><strong>M5</strong> — Configure Wi-Fi and enable the <a href="#actions">LAN channel action</a> for both buttons on the transmitter.</li>
-          <li><strong>Phone or tablet</strong> — Open the <a href="../index.html#mobile-apps">Clikka app</a>. Tap the mode at the top left, select <strong>LAN → Save</strong> and allow local network access. Keep the app open. If LAN is missing, <a href="#cloud">use Cloud</a>.</li>
+          <li><strong>Phone or tablet</strong> — Open the <a href="../index.html#mobile-apps">Clikka app</a>. Tap the mode at the top left, select <strong>LAN → Save</strong> and allow local network access. Keep the app open. LAN requires mobile version 1.0.3 or later. On 1.0.2, <a href="app-quick-start.html#osc">use free OSC with a compatible receiver</a>.</li>
         </ul>
         <ol>
-          <li>In Clikka Desktop, choose <strong>LAN → Add Channel</strong>. Name it and click <strong>Create channel</strong>.</li>
+          <li>In Clikka Desktop, choose <strong>LAN</strong> <em>(which is Wi-Fi)</em> <strong>→ Add Channel</strong>. Name it and click <strong>Create channel</strong>.</li>
           <li>Open the channel. Under <strong>Discovered remotes</strong>, click <strong>Add</strong> beside your remote.</li>
           <li>Leave output off while you set the <strong>Cue mappings</strong> in your software guide. On a Mac, allow Clikka Desktop in Accessibility settings for keyboard control.</li>
         </ol>
@@ -97,7 +97,7 @@
           <li>With output off, select the receiver’s port under <strong>USB receiver</strong>. Follow your software guide to set the channel’s output. After enabling it, check that USB Serial connects.</li>
         </ol>
       </section>
-      <nav class="guide-nav" aria-label="More guides"><a href="../blog.html">Choose your software</a><a href="#main">Back to top</a></nav>
+      <nav class="guide-nav" aria-label="More guides"><a href="desktop-guide.html">Desktop guide</a><a href="../blog.html">Choose your software</a><a href="#main">Back to top</a></nav>
     </article>
   </main>
 </body>

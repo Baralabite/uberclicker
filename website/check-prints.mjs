@@ -6,8 +6,8 @@ import path from 'node:path';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), process.argv.includes('--site') ? 'site' : 'dist');
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 const prints = html.match(/<section id="prints"[\s\S]*?<\/section>/)?.[0];
-assert(prints, 'Missing 3D printed hardware section');
-assert(html.includes('href="#prints"'), 'Missing link to 3D printed hardware');
+assert(prints, 'Missing Accessories section');
+assert(html.includes('href="#prints"'), 'Missing link to Accessories');
 for (const render of ['docks', 'case', 'rack']) {
   const asset = `assets/hardware/${render}.webp`;
   assert(prints.includes(`src="${asset}"`) && existsSync(path.join(root, asset)), `Missing hardware render: ${render}`);
