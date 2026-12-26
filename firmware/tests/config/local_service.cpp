@@ -59,6 +59,36 @@ static void commit(Harness &h, JsonDocument &draft) {
   apply["expectedRevision"] = h.service.settings()["revision"];
   assert(h.call("apply", apply)["ok"] == true);
 }
+static void radioBand() {
+  testNvs.clear(); testBlobKeys.clear();
+  Harness h;
+  assert(h.call("status")["result"]["capabilities"]["radio_band"] == true);
+  assert((h.service.settings()["radioBand"] | 915) == 915);
+  auto draft = edit(h);
+  for (int invalid : {0, 433, 869, 917}) {
+    draft["config"]["radioBand"] = invalid;
+    assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  }
+  draft["config"]["radioBand"] = "868";
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  draft["config"]["radioBand"] = nullptr;
+  assert(h.call("validate", draft)["error"]["code"] == "INVALID");
+  draft["config"]["radioBand"] = 868;
+  commit(h, draft);
+  Harness reboot;
+  assert(reboot.call("read")["result"]["config"]["radioBand"] == 868);
+  draft = edit(reboot);
+  draft["config"].remove("radioBand");
+  draft["config"]["radio"] = "long_range";
+  commit(reboot, draft);
+  assert(reboot.service.settings()["radioBand"] == 868);
+  draft = edit(reboot);
+  draft["config"]["radioBand"] = 915;
+  commit(reboot, draft);
+  Harness restored;
+  assert((restored.service.settings()["radioBand"] | 915) == 915);
+  assert(restored.service.settings()["radio"] == "long_range");
+}
 static void backlight() {
   testNvs.clear(); testBlobKeys.clear();
   Harness h;
@@ -378,6 +408,7 @@ static void multipleTransmitters() {
   Harness rx;
   auto draft = edit(rx);
   draft["config"]["role"] = "rx";
+  draft["config"]["radioBand"] = 868;
   commit(rx, draft);
   const char *a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   const char *b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -388,6 +419,7 @@ static void multipleTransmitters() {
   assert(rx.service.saveRadioGroup(b, true, 2));
   pairingActive = false;
   Harness reboot;
+  assert(reboot.service.settings()["radioBand"] == 868);
   const auto &keys = reboot.service.radioKeys();
   assert(keys.count == 2 && keys.keyFor(1).bytes[0] == 0xaa && keys.keyFor(2).bytes[0] == 0xbb);
   assert(!keys.find(1)->longRange && keys.find(2)->longRange);
@@ -430,6 +462,7 @@ static void multipleTransmitters() {
   assert(full.service.settings()["profiles"][0]["name"] == "My RX");
   assert(full.service.settings()["radio"] == "balanced");
   draft = edit(full);
+  draft["config"]["radioBand"] = 915;
   draft["config"]["radio"] = "long_range";
   commit(full, draft);
   assert(full.service.radioKeys().count == 8 && full.service.settings()["radio"] == "long_range");
@@ -546,6 +579,7 @@ int main() {
   assert(!reboot.service.outputPaused() && !paused); // Reads keep the keyboard active.
   assert(reboot.service.factoryReset());
   assert(reboot.service.settings()["profiles"][0]["name"] == "0A8F");
+  radioBand();
   backlight();
   wifiNetworks();
   actionsAndMigration();

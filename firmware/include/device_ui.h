@@ -98,7 +98,7 @@ struct Snapshot {
   ota_update::Status update;
   RemoteStatus remote;
   bool needsRadioKey = false, pairingFull = false;
-  bool longRange = false, presetMismatch = false;
+  bool eu868 = false, longRange = false, presetMismatch = false;
   radio_pairing::State radioPairing = radio_pairing::State::Off;
   uint32_t comparisonCode = 0;
   bool receiverRosterKnown = false, linkMonitoringAvailable = false;

@@ -29,6 +29,12 @@ with every result; retain logs and photos without exposing passkeys or secrets.
   another TX is refused and confirm all entries survive a power cycle.
 - Repeat with a different key on one RX. It should ignore both discovery and
   clicks. Confirm that clearing a key disables LoRa and leaves local TX actions working.
+- With matching hardware and antennas in a suitable RF test setup, verify
+  869.525 MHz and 917 MHz separately. Check pairing, beacons and clicks on
+  both presets. Change only the band, verify mismatched devices cannot pair
+  or pass cues, then restore the match and verify saved keys still work.
+  Confirm actual EU868 airtime, the 38–40 second Long range beacon interval,
+  budget exhaustion and recovery. Include power cycles in the measurements.
 - Check both radio presets. Power-cycle each endpoint separately, allow discovery
   to expire, then verify the first fresh packet establishes a silent baseline.
   Verify normal operation after key rotation and after settings-only edits.

@@ -67,7 +67,9 @@ also requires a reread. Reset is not required for ordinary reconnects.
 - **Backlight:** On a ThinkNode M5, select **Enable backlight** and **Apply changes** to save the setting across profiles and restarts.
 - **Role:** TX/RX firmware builds fix the device role. TX runs actions on button clicks.
   RX runs its own event actions for fresh cues from every paired TX on the same preset.
-- **Radio preset:** balanced or long range. TX and RX must use the same preset.
+- **LoRa band** appears on firmware that advertises `radio_band`. Select 915 MHz
+  (917 MHz) or 868 MHz (869.525 MHz) on each device before pairing.
+- **LoRa preset** offers Balanced or Long range. TX and RX must use the same preset.
   [Pair a LoRa group](user-guide.md#pair-a-lora-group) directly from both
   devices or set one generated key over USB. A new receiver adopts the first TX’s preset.
   Match additional transmitters to that preset. Leave **Keep all pairings** selected when editing.

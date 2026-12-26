@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as tmp:
                     *flags, '-lcrypto', '-o', broadcast], check=True)
     subprocess.run([broadcast], check=True)
     common = ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I'+str(root/'include')]
+    channel = str(Path(tmp)/'channel')
+    subprocess.run(common + [str(root/'tests/radio_channel_test.cpp'), '-o', channel], check=True)
+    subprocess.run([channel], check=True)
     pairing = str(Path(tmp)/'pairing')
     subprocess.run(common + ['-DHOST_TEST_OPENSSL', str(root/'tests/radio_pairing_test.cpp'),
                     str(root/'src/radio_pairing.cpp'), str(root/'src/radio_protocol.cpp'),

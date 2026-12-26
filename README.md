@@ -51,7 +51,8 @@ RX sends radio replies only during direct pairing. TX cannot know which receiver
 Known limits: one BLE keyboard/MIDI host connection at a time; no BLE configuration. Protected
 LAN configuration and setup hotspot are not implemented. LAN Channels use mDNS to discover remotes. A manual
 HTTPS client does not make the device serve HTTPS. Clikka Desktop manages Pro Cloud Channels and Stripe billing. Cloud TX uses the authenticated relay and Clikka Desktop; local outputs remain free.
-Radio presets use **917 MHz** without regional selection.
+[LoRa band selection](docs/user-guide.md#choose-a-lora-band) supports 915 MHz hardware
+(917 MHz by default) and EU868 hardware (869.525 MHz). Set both devices before pairing.
 Native USB HID/MIDI is unavailable; CH340 serial programming does not establish
 native USB wiring. Profiles are selected in the app. Signed iPhone distribution
 and app-store publication require signing/account work and are not included.

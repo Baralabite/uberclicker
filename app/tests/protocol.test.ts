@@ -30,6 +30,17 @@ test("shared readable fixture validates and contains no secrets", () => {
   (bad as any).password = "private";
   assert.equal(validate(bad), false);
 });
+test("LoRa band is optional for older devices and independent of the preset", () => {
+  assert.equal(checkedConfig(fixture).radioBand, undefined);
+  for (const radio of ["balanced", "long_range"]) {
+    for (const radioBand of [868, 915]) {
+      assert.equal(checkedConfig({ ...fixture, radio, radioBand }).radioBand, radioBand);
+    }
+  }
+  for (const radioBand of ["868", 869.525, 917, null, false]) {
+    assert.throws(() => checkedConfig({ ...fixture, radioBand }), /invalid settings/);
+  }
+});
 test("Backlight is an optional device-wide boolean", async () => {
   const { checkedConfig } = await import("../src/protocol");
   for (const backlight of [true, false]) {

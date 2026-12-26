@@ -8,6 +8,7 @@
 #include "cloud_output.h"
 #include "radio_broadcast.h"
 #include "radio_counters.h"
+#include "radio_channel.h"
 #include "radio_pairing.h"
 #include "reset_journal.h"
 #include <Arduino.h>
@@ -19,6 +20,7 @@
 #include <Preferences.h>
 #include <esp_mac.h>
 #include <esp_random.h>
+#include <esp_timer.h>
 #if defined(CLIKKA_TBEAM_SUPREME)
 #include "tbeam_supreme.h"
 #endif
@@ -52,7 +54,8 @@ static uint16_t bluetoothSuffix = 0;
 static uint32_t bootId = 0, sequence = 0, transmitStartedAt = 0, transmitAirtimeMs = 0,
                 lastBroadcastAt = 0;
 static unsigned profileIndex = 0;
-static uint8_t configuredSpreadingFactor = 0;
+static radio_channel::Channel configuredChannel{};
+static radio_channel::Airtime euAirtime;
 static void IRAM_ATTR radioInterrupt() {
   radioInterruptPending = true;
 }
@@ -150,8 +153,12 @@ static uint8_t radioPreset() {
 static bool hasRadioKey() {
   return radioKey.valid() || (!isTransmitter && uc::configService.radioKeys().count);
 }
+static void requestBeacon() {
+  lastBroadcastAt = millis() - configuredChannel.beaconIntervalMs(deviceId) - 1;
+}
 static void configureRadio(uint8_t spreadingFactor) {
-  if (!radioReady || spreadingFactor != configuredSpreadingFactor) {
+  const radio_channel::Channel channel{uc::configService.settings()["radioBand"] == 868, spreadingFactor};
+  if (!radioReady || channel != configuredChannel) {
     // Returning to a preset requires a fresh baseline from its transmitters.
     for (auto &heard : listener.seen) {
       heard.used = false;
@@ -160,8 +167,9 @@ static void configureRadio(uint8_t spreadingFactor) {
       radio.finishTransmit();
       transmitting = false;
     }
-    radioReady = radio.begin(917.0, 125.0, spreadingFactor, 5, RADIOLIB_SX126X_SYNC_WORD_PRIVATE,
-                             10, 8, pins::RadioTcxoVoltage) == RADIOLIB_ERR_NONE;
+    radioReady = radio.begin(channel.frequencyMHz(), 125.0, channel.spreadingFactor, 5,
+                             RADIOLIB_SX126X_SYNC_WORD_PRIVATE, 10, 8,
+                             pins::RadioTcxoVoltage) == RADIOLIB_ERR_NONE;
     if (radioReady) {
       radioReady = radio.setDio2AsRfSwitch(true) == RADIOLIB_ERR_NONE &&
                    radio.setCRC(2) == RADIOLIB_ERR_NONE &&
@@ -169,7 +177,10 @@ static void configureRadio(uint8_t spreadingFactor) {
                    radio.setRxBoostedGainMode(true) == RADIOLIB_ERR_NONE;
     }
     if (radioReady) {
-      configuredSpreadingFactor = spreadingFactor;
+      const bool changedBand = channel.eu868 != configuredChannel.eu868;
+      configuredChannel = channel;
+      radioInterruptPending = false;
+      if (changedBand) requestBeacon();
       radio.setDio1Action(radioInterrupt);
       radio.startReceive();
     }
@@ -235,9 +246,12 @@ static radio_broadcast::Packet makePacket(uint8_t direction) {
   return packet;
 }
 static bool transmitFrame(const uint8_t *bytes, size_t size) {
+  transmitAirtimeMs = (radio.getTimeOnAir(size) + 999) / 1000;
+  if (configuredChannel.eu868 && !euAirtime.reserve(esp_timer_get_time() / 1000, transmitAirtimeMs + 5)) {
+    return false;
+  }
   radio.standby();
   radioInterruptPending = false;
-  transmitAirtimeMs = (radio.getTimeOnAir(size) + 999) / 1000;
   transmitting = radio.startTransmit(bytes, size) == RADIOLIB_ERR_NONE;
   transmitStartedAt = millis();
   lastBroadcastAt = transmitStartedAt;
@@ -304,7 +318,7 @@ static void closeRadioPairing() {
   pairing.close();
   configureRadio(radioPreset());
   if (isTransmitter) {
-    lastBroadcastAt = millis() - 12001; // Advertise as soon as we return to the show preset.
+    requestBeacon();
   }
 }
 
@@ -360,7 +374,9 @@ static void pollRadio() {
     return;
   }
   if (isTransmitter && bootReserved && !paused() && !outputs::eventActive() &&
-      uint32_t(millis() - lastBroadcastAt) > 10000 + uint32_t(deviceId % 2000)) {
+      uint32_t(millis() - lastBroadcastAt) > configuredChannel.beaconIntervalMs(deviceId)) {
+    // A budget-limited beacon must not retry in a tight loop.
+    lastBroadcastAt = millis();
     broadcast(makePacket(radio_broadcast::Beacon));
   }
 }
@@ -415,6 +431,7 @@ static void updateReceiverRoster() {
            (unsigned long long)displayedTx);
   const auto &keys = uc::configService.radioKeys();
   snapshot.longRange = radioPreset() == 12;
+  snapshot.eu868 = uc::configService.settings()["radioBand"] == 868;
   snapshot.presetMismatch = false;
   for (unsigned i = 0; i < 8; ++i) {
     auto &row = snapshot.receivers[i];

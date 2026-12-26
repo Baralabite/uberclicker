@@ -1,5 +1,14 @@
 > Current implementation: TX and RX configuration is USB serial only. No BLE configuration GATT service or characteristics are registered; Bluetooth remains available for keyboard/MIDI output. Status reports `ble_config:false` and `serial_config:true`. Serial accepts `UC:` followed by a protocol-v2 JSON request and newline at 115200 baud, returning the same prefix plus a JSON response. Serial requests are trusted without a screen code, saved credentials or a physical setup window. Connecting USB and reading settings does not pause cues, disconnect BLE or open Bluetooth pairing; only an active settings edit pauses cues, with Apply/Cancel resuming output. Legacy `code`, `claim`, `authorize`, and remote `receiver` requests are rejected. Configuration uses schema v4 (multiple Wi-Fi networks and per-button action lists) with the existing protocol-v2 validation/apply operations; legacy peers are retained only for settings migration and are not used by broadcast radio. Historical BLE/remote/owner-token sections below do not apply to this implementation.
 
+### LoRa band
+
+When `status.capabilities.radio_band` is true, USB clients may set the optional
+schema-v4 integer `radioBand` to `868` (869.525 MHz) or `915` (917 MHz). A missing
+field on read means 915. Omission during an edit preserves the current band.
+Write 915 explicitly to restore the default. Older firmware does not accept the
+field. The band is device-wide and independent of the `radio` preset. Both
+devices must already use the same band for pairing. Changing bands preserves keys.
+
 ### LoRa group key
 
 Devices with `status.capabilities.radio_pairing` support local button-initiated

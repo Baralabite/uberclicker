@@ -162,10 +162,20 @@ No tracker, GPS parser/UART or upload endpoint is present.
 | GPS | GPIO11 low (off), reset13 high; no UART initialized |
 | Buzzer | GPIO9 low; no audible acknowledgement implemented |
 
-Radio preset `balanced` uses SF7; `long_range` uses SF12. Both currently use
-917 MHz, BW125 kHz, CR4/5, private sync word, preamble 8, and 10 dBm. This is the
-reference AU915 channel set's first channel. There is no universal regional
-frequency capability: use requires the correct hardware/regional authorization.
+Radio preset `balanced` uses SF7 and `long_range` uses SF12. Both use BW125 kHz,
+CR4/5, a private sync word, preamble 8 and 10 dBm. The device-wide `radioBand`
+selects 917 MHz (915 MHz hardware, default) or 869.525 MHz (EU868 hardware).
+Pairing uses SF7 on the selected band. Retuning invalidates the live receiver
+baselines without erasing keys. The packet format is unchanged.
+
+The EU868 channel is centred in 869.4–869.65 MHz. See band 54 of
+[EU Decision 2025/105](https://eur-lex.europa.eu/eli/dec_impl/2025/105/oj/eng).
+The firmware budgets 360 seconds per rolling hour on this channel, counting
+RadioLib airtime rounded up to milliseconds plus 5 ms per attempted transmission.
+The current and previous 60 minute buckets include clicks, beacons and pairing
+on either role. Retuning preserves this budget. Reboot clears it. Frames over
+budget are declined immediately. This software guard does not establish local
+compliance. Check hardware, antenna, permitted use and measured airtime before use.
 
 ## Integration boundary
 

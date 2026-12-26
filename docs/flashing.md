@@ -66,6 +66,13 @@ older record. These commands use the current OTA partition layout; an older
 single-slot installation needs the explicit migration described below first.
 The original `thinknode_m5` environment remains app-configurable.
 
+## LoRa band selection
+
+Use firmware and Clikka Desktop builds with the [LoRa band selector](user-guide.md#choose-a-lora-band)
+for EU868 devices. Existing settings default to the original 917 MHz channel.
+Older firmware cannot read settings containing the new EU868 field. Avoid
+downgrading a configured EU868 device to a build without band selection.
+
 ## Upgrading to authenticated LoRa
 
 Use USB to upgrade both ends from radio v1 to v2. OTA requires a matching

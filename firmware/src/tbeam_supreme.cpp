@@ -155,7 +155,7 @@ void display(const device_ui::Snapshot &snapshot, bool usbReady) {
       hint = "Tap to cancel";
     } else if (state == State::Searching) {
       strlcpy(label, "Searching for TX", sizeof(label));
-      strlcpy(detail, "Pair on TX too", sizeof(detail));
+      strlcpy(detail, snapshot.eu868 ? "TX band: 868 MHz" : "TX band: 915 MHz", sizeof(detail));
       hint = "Tap to cancel";
     } else {
       strlcpy(label, state == State::Saved ? "Paired" : "Pairing failed", sizeof(label));

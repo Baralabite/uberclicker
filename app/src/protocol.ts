@@ -38,6 +38,7 @@ export interface Config {
   backlight?: boolean;
   profiles: Profile[];
   wifi: { ssid: string; configured: boolean }[];
+  radioBand?: 868 | 915;
   radio: "balanced" | "long_range";
   peers: {
     deviceId: string;
@@ -133,6 +134,7 @@ export interface Status {
     physical_recovery?: boolean;
     broadcast_radio?: boolean;
     radio_hmac?: boolean;
+    radio_band?: boolean;
     radio_pairing?: boolean;
     radio_listen_all?: boolean;
     maxRadioTransmitters?: number;

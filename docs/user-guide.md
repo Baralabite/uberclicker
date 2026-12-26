@@ -18,6 +18,25 @@ A new or factory-reset device uses the last four uppercase hex digits of its Blu
 
 The status bar shows the device name in place of the device/output type label, beside the mode icons and battery percentage. TX home also centres the device name in the body. Names wrap at spaces; the text scales to fill the available width and height. There are no button instructions on TX home. LoRa uses cellular bars. A configured TX shows full bars and RX shows the highlighted TX’s signal strength. Bluetooth, Wi-Fi, keyboard, MIDI, OSC waveform, UDP packet and TCP link icons identify active modes. A slashed Wi-Fi icon means disconnected. Battery percentage is an estimate from the existing voltage reading; an unavailable reading shows “--%”.
 
+## Choose a LoRa band
+
+Use matching radios and antennas for the clicker and every receiver. Check that
+the channel and power are permitted where you will present.
+
+1. Connect each device over USB and open **Devices → Configuration → LoRa band**.
+2. Choose **868 MHz** for EU868 hardware (869.525 MHz channel) or **915 MHz**
+   for 915 MHz hardware (917 MHz channel). Choose the same **LoRa preset** on each device.
+3. Select **Apply changes** on each device before starting LoRa pairing. If the
+   devices were already paired, keep their saved keys and wait for rediscovery.
+
+Older firmware uses 917 MHz. If the band selector is missing, use builds of
+Clikka Desktop and firmware that both support band selection. A factory reset
+restores the 915 MHz setting. Set the band again before pairing EU868 radios.
+
+**Balanced** is recommended for frequent clicks on EU868. Long range uses more
+airtime. When the hourly airtime budget runs out, the radio skips transmissions
+until capacity returns. Skipped clicks are never sent later.
+
 ## Pair a LoRa group
 
 You can use configured direct outputs without pairing LoRa. When you need to send clicks to a receiver, open **LoRa pairing** from the M5 menu.
@@ -56,7 +75,7 @@ USB setup lets multiple transmitters intentionally share one group key. It also 
 
 Use **Balanced** on all devices or **Long range** on all devices. A new receiver adopts the first TX’s preset. Adding another TX keeps that preset. If the receiver asks you to change the TX preset, the pairing is saved. In Clikka Desktop, open **Devices → Configuration → LoRa preset** on that TX, match the receiver’s preset and apply. Keep the saved key. You can check the preset on the M5 transmitter under **Radio status**.
 
-Discovery is automatic. Each TX announces its name and ID about every 10–12 seconds. Wait for each name and a fresh signal before testing. The first packet from each TX after discovery, a restart, a preset change or 45 seconds of silence establishes its baseline without emitting a cue. The other transmitters can keep sending clicks.
+Discovery is automatic. An idle TX announces its name and ID every 10–12 seconds, or every 38–40 seconds with Long range on EU868. Wait for each name and a fresh signal before testing. The first packet from each TX after discovery, a restart, a preset change or 45 seconds of silence establishes its baseline without emitting a cue. The other transmitters can keep sending clicks.
 
 On the M5, **B1** and **B2** move the highlight to show each transmitter’s signal strength. On the T-Beam Supreme, tap **BOOT** to view the next transmitter. These buttons only change the display. Direct pairings stay visible while offline. After a restart, a short TX ID appears until the name arrives.
 

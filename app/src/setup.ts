@@ -257,7 +257,15 @@ function editor(c: Config) {
       </div>`).join("")}
     </section>
     <section class="button-editors">${events.map(event => eventForm(event, p[event], c.role)).join("")}</section>
-    <section class="radio-row">${select("LoRa preset", "radio", c.radio, ["balanced", "long_range"])}${radioPairing()}</section>
+    <section class="radio-row">
+      ${select("LoRa preset", "radio", c.radio, ["balanced", "long_range"])}
+      ${device?.status?.capabilities.radio_band ? `<label>LoRa band<select id="radioBand" aria-describedby="bandHint">
+        <option value="915" ${c.radioBand !== 868 ? "selected" : ""}>915 MHz band (917 MHz channel)</option>
+        <option value="868" ${c.radioBand === 868 ? "selected" : ""}>868 MHz band (869.525 MHz channel)</option>
+      </select></label>
+      <p id="bandHint" class="hint">Match the band on both devices before pairing. Use compatible antennas and check local frequency rules.</p>` : ""}
+      ${radioPairing()}
+    </section>
     <div class="apply-bar" ${draft ? "" : "hidden"}><button id="cancel" type="button" class="text-button">Cancel</button><button type="submit" ${preview ? "disabled" : ""}>Apply changes</button></div>
   </form>`;
 }
@@ -281,6 +289,7 @@ function capture() {
     radioEdit = { op, value: op === "replace" && element("radioKey") ? value("radioKey") : "" };
   }
   draft!.radio = value("radio") as Config["radio"];
+  if (element("radioBand")) draft!.radioBand = value("radioBand") === "868" ? 868 : 915;
   const backlight = element("backlight") as HTMLInputElement | null;
   if (backlight) draft!.backlight = backlight.checked;
   networks = Array.from(root.querySelectorAll<HTMLElement>(".wifi-row"), (row, i) => ({
@@ -559,7 +568,7 @@ function bind() {
 if (preview) {
   device = new DeviceSession({ request: async () => { throw Error("Preview only"); }, disconnect: async () => {} });
   device.config = structuredClone(fixture) as Config;
-  device.status = { deviceId: "aabbccddeeff", boardId: "thinknode_m5", firmwareVersion: "preview", schemaVersion: 4, protocolVersion: 2, revision: 0, setup: false, editing: false, claimed: true, capabilities: { ble_config: false, serial_config: true, lan_config: false, setup_hotspot: false, outputs: [] } };
+  device.status = { deviceId: "aabbccddeeff", boardId: "thinknode_m5", firmwareVersion: "preview", schemaVersion: 4, protocolVersion: 2, revision: 0, setup: false, editing: false, claimed: true, capabilities: { ble_config: false, serial_config: true, radio_band: true, lan_config: false, setup_hotspot: false, outputs: [] } };
   const view = new URLSearchParams(location.search).get("preview");
   if (view === "rx" || view === "tbeam") {
     device.status.capabilities.native_usb = view === "tbeam";

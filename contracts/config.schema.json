@@ -95,6 +95,10 @@
         }
       }
     },
+    "radioBand": {
+      "enum": [868, 915],
+      "default": 915
+    },
     "radio": {
       "enum": [
         "balanced",

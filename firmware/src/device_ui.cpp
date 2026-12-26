@@ -451,6 +451,7 @@ void renderRadioPairing(Frame &f, const Snapshot &s) {
     footer(f, s.radioPairing == State::Compare ? "B2 IF BOTH CODES MATCH" : "WAITING FOR OTHER DEVICE",
            "B1 CANCEL / CUES PAUSED");
   } else if (s.radioPairing == State::Searching || s.radioPairing == State::Sending) {
+    text(f, s.eu868 ? "868 MHz BAND" : "915 MHz BAND", 12, 68);
     text(f, s.radioPairing == State::Sending ? "Sending key" : "Searching...", 12, 84, 2);
     text(f, s.radioPairing == State::Sending ? "Waiting for confirmation" :
             tx ? "Start LoRa pairing on RX" : "Start LoRa pairing on TX", 12, 124);
@@ -528,6 +529,7 @@ void Controller::render(Frame &f) const {
   }
   if (view_ == View::Receivers) {
     title(f, "Radio status");
+    text(f, snapshot_.eu868 ? "BAND: 868 MHz" : "BAND: 915 MHz", 12, 68);
     text(f, snapshot_.longRange ? "PRESET: LONG RANGE" : "PRESET: BALANCED", 12, 85);
     text(f, snapshot_.needsRadioKey ? "LoRa unpaired" : "PAIR EACH TX ON THE RX", 12, 110);
     text(f, "USE THE SAME PRESET", 12, 125);

@@ -260,10 +260,15 @@ bool validConfig(JsonVariantConst config, const String &id, bool legacy = false,
       legacy ? hasOnlyKeys(config, {"schemaVersion", "revision", "role", "route", "activeProfile",
                                     "profiles", "wifi", "radio", "peers", "activePeer"})
              : hasOnlyKeys(config, {"schemaVersion", "revision", "role", "activeProfile",
-                                    "profiles", "wifi", "radio", "peers", "activePeer", "backlight"});
+                                    "profiles", "wifi", "radio", "peers", "activePeer", "backlight", "radioBand"});
   const bool hasBacklight = config["backlight"].is<JsonVariantConst>();
+  const bool hasBand = config["radioBand"].is<JsonVariantConst>();
+  if (hasBand && (!config["radioBand"].is<int>() ||
+                  (config["radioBand"] != 868 && config["radioBand"] != 915))) {
+    return false;
+  }
   if (!validFields || (hasBacklight && !config["backlight"].is<bool>()) ||
-      config.as<JsonObjectConst>().size() != (legacy ? 10 : 9 + unsigned(hasBacklight)) ||
+      config.as<JsonObjectConst>().size() != (legacy ? 10 : 9 + unsigned(hasBacklight) + unsigned(hasBand)) ||
       !config["schemaVersion"].is<int>() || config["schemaVersion"] != (legacy ? 3 : 4) ||
       !config["revision"].is<uint32_t>() || config["revision"].as<uint32_t>() == UINT32_MAX) {
     return false;
@@ -777,6 +782,7 @@ struct ConfigService::Impl {
     c["remote_config"] = false;
     c["broadcast_radio"] = true;
     c["radio_hmac"] = true;
+    c["radio_band"] = true;
     c["radio_pairing"] = hooks.radioPairingActive != nullptr;
     bool rx = committed["role"] == "rx";
     replyBody["radioKeyConfigured"] = radioKeys.shared.valid() || (rx && radioKeys.count);
@@ -1019,6 +1025,7 @@ struct ConfigService::Impl {
     if (remoteContext && (request["config"]["role"] != committed["role"] ||
                           request["config"]["backlight"] != committed["backlight"] ||
                           request["config"]["radio"] != committed["radio"] ||
+                          request["config"]["radioBand"] != committed["radioBand"] ||
                           request["config"]["peers"].as<JsonVariantConst>() !=
                               committed["peers"].as<JsonVariantConst>() ||
                           request["config"]["activePeer"] != committed["activePeer"])) {
@@ -1048,13 +1055,18 @@ struct ConfigService::Impl {
     }
     JsonDocument candidate;
     candidate.set(request["config"]);
+    // Older clients may omit the optional band. Never silently retune a saved EU device.
+    if (!candidate["radioBand"].is<int>() && committed["radioBand"] == 868) {
+      candidate["radioBand"] = 868;
+    }
+    if (candidate["radioBand"] == 915) candidate.remove("radioBand");
     candidate["revision"] = committed["revision"].as<uint32_t>() + 1;
     if (storedRecord(candidate, owner, candidateWifi, candidatePairs, nullptr, nullptr,
                      &candidateKeys).length() > kConfigMaxMessage) {
       fail(id, "TOO_LARGE");
       return;
     }
-    staged.set(request["config"]);
+    staged.set(candidate);
     stagedWifi.set(candidateWifi);
     stagedPairs.set(candidatePairs);
     stagedRadioKeys = candidateKeys;
