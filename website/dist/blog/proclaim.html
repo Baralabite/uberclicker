@@ -8,27 +8,33 @@
   <meta name="description" content="Rehearse a service in On Air mode with Clikka.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to use Clikka with Proclaim</h1>
-        <p>Start with a service item that has several slides. In Proclaim, go <strong>On Air</strong> and select the first slide. Grid view lets you see the next few slides while you practise.</p>
+      <h1>Proclaim with Clikka</h1>
+      <section data-guide="keyboard">
+        <div class="connection">
+          <h2>Set the keyboard controls</h2>
+          <p><a href="setup.html">Set up your remote</a>, then assign these keys on the device or Clikka Desktop channel that controls Proclaim. Keep Proclaim in focus.</p>
+        </div>
+        <dl class="keys" data-desktop-keys="Page Up,Page Down">
+          <div><dt>Previous</dt><dd><kbd>Left Arrow</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Right Arrow</kbd></dd></div>
+        </dl>
       </section>
-      <section>
-        <h2>Use the M5 over Bluetooth</h2>
-        <p><a href="../blog.html#bluetooth">Pair your M5</a> to the computer running Proclaim. Use <strong>Left Arrow</strong> for Previous and <strong>Right Arrow</strong> for Next. Keep Proclaim in focus and press Next to advance through the item.</p>
-      </section>
-      <section>
-        <h2>Use Clikka Desktop over Wi-Fi</h2>
-        <p>Proclaim also accepts <strong>Page up</strong> and <strong>Page down</strong>, so you can use the default <a href="../blog.html#lan">LAN channel</a> keys. Enable output and switch back to Proclaim. Try a click across the end of a song into the next service item, then press Previous to return to the last lyric.</p>
+      <section class="rehearsal">
+        <h2>Rehearse a service transition</h2>
+        <p>In Proclaim, go <strong>On Air</strong>. Open Grid view and select the last slide of a song. Keep Proclaim in focus.</p>
+        <p>Press Next to move into the next service item. Press Previous to return to the last lyric.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="https://support.proclaim.logos.com/hc/en-us/articles/19864250651661-Using-Third-Party-Remotes-with-Proclaim">Proclaim’s guide to third-party remotes</a>

@@ -8,27 +8,33 @@
   <meta name="description" content="Start a show and step through its slides with Clikka.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to run FreeShow with Clikka</h1>
-        <p>Select a show in FreeShow and check the padlock under the output preview. Unlock the output before you start. With no show on screen, the right arrow starts the selected show on its first slide.</p>
+      <h1>FreeShow with Clikka</h1>
+      <section data-guide="keyboard">
+        <div class="connection">
+          <h2>Set the keyboard controls</h2>
+          <p><a href="setup.html">Set up your remote</a>, then assign these keys on the device or Clikka Desktop channel that controls FreeShow. Keep FreeShow in focus.</p>
+        </div>
+        <dl class="keys">
+          <div><dt>Previous</dt><dd><kbd>Left Arrow</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Right Arrow</kbd></dd></div>
+        </dl>
       </section>
-      <section>
-        <h2>Use the M5 over Bluetooth</h2>
-        <p><a href="../blog.html#bluetooth">Pair the M5 over Bluetooth</a>. Use <strong>Left Arrow</strong> for Previous and <strong>Right Arrow</strong> for Next. With FreeShow in focus, press Next to start the show and again to move to the second slide.</p>
-      </section>
-      <section>
-        <h2>Use Clikka Desktop over Wi-Fi</h2>
-        <p>In <a href="../blog.html#lan">your LAN channel</a>, set the Keyboard keys to <strong>Left arrow</strong> and <strong>Right arrow</strong>. Enable output and return to FreeShow. Try Previous once the show is running. If you’re starting from a blank output, use Next first. Previous starts the selected show on its last slide.</p>
+      <section class="rehearsal">
+        <h2>Start a show from a blank screen</h2>
+        <p>Select a show in FreeShow and unlock the padlock under the output preview. Keep FreeShow in focus.</p>
+        <p>Press Next to start on the first slide and again to show the second. Press Previous to return. From a blank output, Previous starts the show on its last slide.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="https://freeshow.app/docs/output">FreeShow output controls</a>

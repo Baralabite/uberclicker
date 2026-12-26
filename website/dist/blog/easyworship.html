@@ -8,27 +8,33 @@
   <meta name="description" content="Change live slides without skipping ahead in the schedule with Clikka.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to control EasyWorship with Clikka</h1>
-        <p>You’re halfway through a song and the next click selects another item in the schedule. In EasyWorship 7, use the up and down arrows to move through the slides of the live item.</p>
+      <h1>EasyWorship with Clikka</h1>
+      <section data-guide="keyboard">
+        <div class="connection">
+          <h2>Set the keyboard controls</h2>
+          <p><a href="setup.html">Set up your remote</a>, then assign these keys on the device or Clikka Desktop channel that controls EasyWorship. Keep EasyWorship in focus.</p>
+        </div>
+        <dl class="keys">
+          <div><dt>Previous</dt><dd><kbd>Up Arrow</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Down Arrow</kbd></dd></div>
+        </dl>
       </section>
-      <section>
-        <h2>Use the M5 over Bluetooth</h2>
-        <p>In Clikka Desktop, connect your M5 over USB. In its transmitter profile, open the <strong>Bluetooth keyboard</strong> action for each button. Set Previous to <strong>Up Arrow</strong> and Next to <strong>Down Arrow</strong>. Choose <strong>Apply changes</strong> and <a href="../blog.html#bluetooth">pair the M5</a>.</p>
-      </section>
-      <section>
-        <h2>Use Clikka Desktop over Wi-Fi</h2>
-        <p>In <a href="../blog.html#lan">your LAN channel</a>, replace Page up and Page down with <strong>Up arrow</strong> and <strong>Down arrow</strong>. Enable output. In EasyWorship, send a song with several slides live and click in the Live panel. Try Next and Previous and check that the song stays on screen.</p>
+      <section class="rehearsal">
+        <h2>Stay on the live song</h2>
+        <p>In EasyWorship 7, send a song with several slides live. Click inside the <strong>Live</strong> panel.</p>
+        <p>Press Next, then Previous. The lyrics should change while the same song stays live. If another item is selected, move focus from the schedule back to the Live panel.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="https://support.easyworship.com/support/solutions/articles/24000020383-shortcut-keys-for-easyworship-7">EasyWorship 7 shortcuts</a>

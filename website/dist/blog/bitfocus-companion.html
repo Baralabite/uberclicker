@@ -8,31 +8,29 @@
   <meta name="description" content="Use a Clikka clicker or phone remote to trigger Previous and Next buttons in Bitfocus Companion.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to trigger Bitfocus Companion buttons with Clikka</h1>
-        <p>If you already have a pair of buttons that advance and rewind your slides, test them in Companion first. Then give the presenter the same controls on an M5 or phone.</p>
+      <h1>Bitfocus Companion with Clikka</h1>
+      <section data-guide="companion" id="forward">
+        <div class="connection">
+          <h2>Receive clicks in Companion</h2>
+          <p><a href="setup.html">Set up your remote</a> and <a href="../bitfocus.html#install">install the Clikka module</a>. Choose <strong>Clikka remote / Desktop (identified OSC)</strong> as the cue input. Use the Bitfocus Companion preset on your remote or channel with the Companion computer’s address and listen port.</p>
+        </div>
       </section>
-      <section>
-        <h2>Send clicks straight to Companion</h2>
-        <p>Install the <a href="../bitfocus.html#install">Clikka module</a> and add a Clikka connection. Set <strong>Cue input</strong> to <strong>Clikka remote / Desktop (identified OSC)</strong>, note the listen port and save. In Clikka Desktop, connect the M5 by USB, configure Wi-Fi and add a <strong>Bitfocus Companion</strong> action to each button. Enter the Companion computer’s IPv4 address and matching port, then apply the changes.</p>
-      </section>
-      <section id="forward">
-        <h2>Forward cues through Desktop</h2>
-        <p>To use a phone or M5 through Clikka Desktop, set up a <a href="../blog.html#lan">LAN channel</a>. Enable <strong>Bitfocus Companion</strong> under Cue mappings. Enter the Companion computer’s address and listen port. Use <strong>127.0.0.1</strong> if both apps run on this computer. Turn off Keyboard and enable output.</p>
-      </section>
-      <section>
+      <section class="rehearsal">
         <h2>Connect each cue to a button</h2>
-        <p>In Companion, create an <strong>On variable change</strong> trigger for <strong>Next cue ID</strong>. Check that the value is greater than zero, then use <strong>Internal → Press and release</strong> to run your Next button. Enable the trigger and repeat for <strong>Previous cue ID</strong>. Test both directions.</p>
+        <p>In <strong>Triggers</strong>, create an <strong>On variable change</strong> event for <strong>Next cue ID</strong>. Add a condition that the ID is greater than zero. Choose <strong>Internal → Press and release</strong> to run your Next button and enable the trigger.</p>
+        <p>Repeat for <strong>Previous cue ID</strong> and your Previous button. Press Next twice and Previous once. Each press should run its button once.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="../bitfocus.html#triggers">Clikka module setup</a>

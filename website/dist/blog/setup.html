@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Set up Clikka — Clikka blog</title>
+  <meta name="description" content="Flash a Clikka transmitter or receiver, pair over LoRa or Bluetooth, and connect a remote to Clikka Desktop.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
+    <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
+  </header>
+  <main id="main" class="bitfocus-guide blog-post wrap">
+    <article>
+      <a class="text-link" href="../blog.html">← Clikka blog</a>
+      <h1>Set up Clikka</h1>
+      <p>Choose a topic below. Once you’re connected, return to your software guide to set up Previous and Next.</p>
+      <nav class="guide-nav" aria-label="Setup steps">
+        <a href="#flash">Flash firmware</a>
+        <a href="#actions">Button actions</a>
+        <a href="#lora">LoRa</a>
+        <a href="#bluetooth">Bluetooth</a>
+        <a href="#lan">LAN</a>
+        <a href="#cloud">Cloud</a>
+        <a href="#usb">USB to Desktop</a>
+      </nav>
+      <section id="flash">
+        <h2>Flash the firmware</h2>
+        <ol>
+          <li>Install <a href="../index.html#downloads">Clikka Desktop</a>. Connect one device with a USB data cable. Select it under <strong>Devices</strong> and open <strong>Flash</strong>.</li>
+          <li>Choose <strong>TX</strong> for the M5 in your hand or <strong>RX</strong> for a second M5 at the computer. A recognised T-Beam Supreme uses RX automatically. For a new T-Beam, follow the <a href="../index.html#tbeam">first installation instructions</a>.</li>
+          <li>Select the latest firmware for that device. Leave <strong>Erase</strong> off to keep existing settings. Erasing deletes Wi-Fi credentials and pairings.</li>
+          <li>Choose <strong>Flash</strong> and keep the cable connected until verification finishes. Repeat for the receiver if you have one.</li>
+        </ol>
+        <p class="guide-note">Clikka firmware is experimental. See the <a href="https://github.com/Baralabite/uberclicker/blob/main/docs/flashing.md">installation and recovery guide</a> if verification fails.</p>
+      </section>
+      <section id="actions">
+        <h2>Set the button actions</h2>
+        <ol>
+          <li>Connect the device by USB. In Clikka Desktop, open <strong>Devices → Configuration</strong> and select its active profile.</li>
+          <li>Under <strong>Previous</strong>, open the action from your software guide or choose <strong>Add action</strong>. Set the key or destination, save the action and tick its box. Repeat for <strong>Next</strong>.</li>
+          <li>For network actions, enter the network name and password under <strong>Wi-Fi</strong>. Turn off any other action that would send a second click to the same app. Choose <strong>Apply changes</strong>.</li>
+        </ol>
+        <p>Each device saves its own actions. For direct keyboard control, you can close Clikka Desktop after setup. Keep a T-Beam connected to the presentation computer by USB.</p>
+      </section>
+      <section id="lora">
+        <h2>Pair an M5 with a LoRa receiver</h2>
+        <ol>
+          <li>On the transmitter, enable the <a href="#actions">LoRa action</a> for both buttons. Use the same LoRa preset on both devices.</li>
+          <li>On the M5, press and release both buttons together. Choose <strong>LoRa pairing</strong> with B2. Repeat on the receiving M5. On a T-Beam Supreme, hold <strong>BOOT</strong> for three seconds and release.</li>
+          <li>Compare all six digits. If they differ, cancel and retry. If they match, press <strong>B2</strong> on each M5. On a T-Beam, hold <strong>BOOT</strong> for one second and release to confirm.</li>
+          <li>When both screens say <strong>Paired</strong>, exit on the receiver first, then the transmitter. Press either M5 button or tap BOOT. Wait for the transmitter name on the receiver.</li>
+        </ol>
+      </section>
+      <section id="bluetooth">
+        <h2>Pair an M5 over Bluetooth</h2>
+        <ol>
+          <li>Enable the <a href="#actions">Bluetooth keyboard actions</a> on the M5 that sends keys to your computer. If you have two M5s, use the receiver.</li>
+          <li>Press and release both buttons together. Press <strong>B1</strong> to highlight <strong>Bluetooth pairing</strong> and <strong>B2</strong> to select it.</li>
+          <li>In the computer’s Bluetooth settings, select the name on the M5 screen and enter the passkey. Press either M5 button to exit pairing.</li>
+        </ol>
+      </section>
+      <section id="lan">
+        <h2>Connect over a local network</h2>
+        <p>Put the remote and computer on the same private network. LAN channels are free and work without internet.</p>
+        <ul>
+          <li><strong>M5</strong> — Configure Wi-Fi and enable the <a href="#actions">LAN channel action</a> for both buttons on the transmitter.</li>
+          <li><strong>Phone or tablet</strong> — Open the <a href="../index.html#mobile-apps">Clikka app</a>. Tap the mode at the top left, select <strong>LAN → Save</strong> and allow local network access. Keep the app open. If LAN is missing, <a href="#cloud">use Cloud</a>.</li>
+        </ul>
+        <ol>
+          <li>In Clikka Desktop, choose <strong>LAN → Add Channel</strong>. Name it and click <strong>Create channel</strong>.</li>
+          <li>Open the channel. Under <strong>Discovered remotes</strong>, click <strong>Add</strong> beside your remote.</li>
+          <li>Leave output off while you set the <strong>Cue mappings</strong> in your software guide. On a Mac, allow Clikka Desktop in Accessibility settings for keyboard control.</li>
+        </ol>
+      </section>
+      <section id="cloud">
+        <h2>Connect over the internet</h2>
+        <ol>
+          <li>On the presentation computer, open <strong>Cloud</strong> in Clikka Desktop. Sign in and create a channel with <a href="../index.html#cloud">Pro or a free trial</a>.</li>
+          <li>On the sending computer or phone, open <strong>Cue</strong> and choose <strong>Cloud</strong> in Settings. For an M5, configure Wi-Fi, enable both <a href="#actions">Cloud actions</a> and open <strong>Cloud pairing</strong> from the two-button menu.</li>
+          <li>On the presentation computer, choose <strong>Cue Remote → Pair</strong>. Enter the remote’s code. Select the linked remote, tick your channel and save.</li>
+          <li>Open the channel and return to your software guide to set the <strong>Cue mappings</strong>. Keep the sending app open during the show.</li>
+        </ol>
+      </section>
+      <section id="usb">
+        <h2>Send receiver clicks to Clikka Desktop</h2>
+        <p>USB input uses a Cloud channel with <a href="../index.html#cloud">Pro or a free trial</a>. The M5 can send over LoRa alone. It doesn’t need to send a second copy over Cloud.</p>
+        <ol>
+          <li>Connect the paired receiver by USB. In <strong>Devices → Configuration</strong>, open each <a href="#actions">keyboard action</a>. Set <strong>Send using → USB to Desktop</strong> for both buttons and apply the changes.</li>
+          <li>Leave <strong>Devices</strong> and keep the cable connected. Open <strong>Cloud</strong>, sign in and create or open a channel.</li>
+          <li>With output off, select the receiver’s port under <strong>USB receiver</strong>. Follow your software guide to set the channel’s output. After enabling it, check that USB Serial connects.</li>
+        </ol>
+      </section>
+      <nav class="guide-nav" aria-label="More guides"><a href="../blog.html">Choose your software</a><a href="#main">Back to top</a></nav>
+    </article>
+  </main>
+</body>
+</html>

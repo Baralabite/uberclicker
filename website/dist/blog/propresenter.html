@@ -8,27 +8,33 @@
   <meta name="description" content="Move through a song in the order you rehearsed with Clikka.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to run a song in ProPresenter with Clikka</h1>
-        <p>For a song that repeats the chorus, set up the arrangement in ProPresenter first. Put the slides in the order you’ll sing them, then use one click for each change.</p>
+      <h1>ProPresenter with Clikka</h1>
+      <section data-guide="keyboard">
+        <div class="connection">
+          <h2>Set the keyboard controls</h2>
+          <p><a href="setup.html">Set up your remote</a>, then assign these keys on the device or Clikka Desktop channel that controls ProPresenter. Keep ProPresenter in focus.</p>
+        </div>
+        <dl class="keys">
+          <div><dt>Previous</dt><dd><kbd>Left Arrow</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Right Arrow</kbd></dd></div>
+        </dl>
       </section>
-      <section>
-        <h2>Use the M5 over Bluetooth</h2>
-        <p><a href="../blog.html#bluetooth">Pair your M5</a> with the presentation computer. Set Previous to <strong>Left Arrow</strong> and Next to <strong>Right Arrow</strong>. Open the song in ProPresenter’s Show view and click the first verse to put it on screen.</p>
-      </section>
-      <section>
-        <h2>Use Clikka Desktop over Wi-Fi</h2>
-        <p>In your <a href="../blog.html#lan">LAN channel</a>, change the Keyboard keys to <strong>Left arrow</strong> and <strong>Right arrow</strong>. Enable output and return to the slide grid. Try Next at the end of the verse and check that the chorus appears on the audience screen. If the cursor moves through your lyrics, leave the editor and click back into the slide grid.</p>
+      <section class="rehearsal">
+        <h2>Rehearse the chorus</h2>
+        <p>Arrange the song in the order you’ll sing it, including repeated choruses. In <strong>Show</strong> view, click the first verse to put it on screen.</p>
+        <p>Press Next at the end of the verse. Check that the chorus appears on the audience screen. If the cursor moves through your lyrics, leave the editor and click the slide grid.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="https://support.renewedvision.com/hc/en-us/articles/360042123293-Keyboard-Shortcuts-in-ProPresenter">ProPresenter keyboard shortcuts</a>

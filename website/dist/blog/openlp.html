@@ -8,27 +8,33 @@
   <meta name="description" content="Move from the last lyric to the first reading with Clikka.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="guide.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="../index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="../index.html" translate="no"><img src="../favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="../index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide blog-post wrap">
     <article>
       <a class="text-link" href="../blog.html">← Clikka blog</a>
-      <section>
-        <h1>How to advance a service in OpenLP with Clikka</h1>
-        <p>Want one click to take you from the last lyric of a song to the first slide of a reading? In <strong>Configure OpenLP → Service</strong>, find <strong>Service Item Wrapping</strong> and select <strong>Next Slide</strong>. This lets the up and down arrows cross service items.</p>
+      <h1>OpenLP with Clikka</h1>
+      <section data-guide="keyboard">
+        <div class="connection">
+          <h2>Set the keyboard controls</h2>
+          <p><a href="setup.html">Set up your remote</a>, then assign these keys on the device or Clikka Desktop channel that controls OpenLP. Keep OpenLP in focus.</p>
+        </div>
+        <dl class="keys">
+          <div><dt>Previous</dt><dd><kbd>Up Arrow</kbd></dd></div>
+          <div><dt>Next</dt><dd><kbd>Down Arrow</kbd></dd></div>
+        </dl>
       </section>
-      <section>
-        <h2>Use the M5 over Bluetooth</h2>
-        <p>Connect the M5 over USB and edit its <strong>Bluetooth keyboard</strong> actions in Clikka Desktop. Set Previous to <strong>Up Arrow</strong> and Next to <strong>Down Arrow</strong>. Apply the changes and <a href="../blog.html#bluetooth">pair the clicker</a>.</p>
-      </section>
-      <section>
-        <h2>Use Clikka Desktop over Wi-Fi</h2>
-        <p>In <a href="../blog.html#lan">your LAN channel</a>, set the Keyboard keys to <strong>Up arrow</strong> and <strong>Down arrow</strong>, then enable output. In OpenLP, send the song live and select its last slide in the Live controller. Press Next to show the reading and Previous to return to the lyric. If the song repeats, check the Service Item Wrapping setting.</p>
+      <section class="rehearsal">
+        <h2>Move from a song to a reading</h2>
+        <p>Under <strong>Configure OpenLP → Service</strong>, set <strong>Service Item Wrapping</strong> to <strong>Next Slide</strong>. Put a reading after a song in the service.</p>
+        <p>Send the song live and select its last slide in the Live controller. Press Next to show the reading, then Previous to return to the lyric.</p>
       </section>
       <nav class="guide-nav" aria-label="Setup and reference">
         <a href="https://manual.openlp.org/configure.html#service-item-wrapping">OpenLP’s Slide Controller settings</a>

@@ -12,7 +12,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="index.html" translate="no">Clikka</a>
+    <a class="wordmark" href="index.html" translate="no"><img src="favicon.svg" width="26" height="26" alt="">Clikka</a>
     <a class="text-link" href="index.html#downloads">Get Clikka Desktop</a>
   </header>
   <main id="main" class="bitfocus-guide wrap">
@@ -26,21 +26,17 @@
       <li><a href="blog/freeshow.html"><img src="assets/software/freeshow.png" alt=""><span><strong>FreeShow</strong>Start a show and step through its slides</span></a></li>
       <li><a href="blog/bitfocus-companion.html"><img src="assets/software/bitfocus-companion.png" alt=""><span><strong>Bitfocus Companion</strong>Trigger two Companion buttons with one clicker</span></a></li>
     </ul>
-    <section id="bluetooth">
-      <h2>Pair the M5 over Bluetooth</h2>
-      <p>Connect the M5 to Clikka Desktop with a USB data cable. In <strong>Devices → Configuration</strong>, choose the transmitter profile. Under each button, select the <strong>Bluetooth keyboard</strong> action or add it with <strong>Add action</strong>. Set the keys from your guide and choose <strong>Apply changes</strong>.</p>
-      <p>Press and release both buttons on the M5. Use B1 to find <strong>Bluetooth pairing</strong> and B2 to select it. In your computer’s Bluetooth settings, select the name on the M5 screen and enter the passkey. Exit pairing and bring your presentation to the front.</p>
-    </section>
-    <section id="lan">
-      <h2>Set up a LAN channel in Clikka Desktop</h2>
-      <p>Put the computer and remote on the same private network. Choose one way to send cues to Desktop.</p>
-      <ul>
-        <li><strong>M5</strong> — Connect by USB, set up Wi-Fi in the transmitter profile and add a <strong>LAN channel</strong> action to each button. Turn off direct keyboard actions for this setup to avoid double clicks. Choose <strong>Apply changes</strong>.</li>
-        <li><strong>Phone</strong> — Choose <strong>LAN</strong> in the Clikka app’s Cue settings, allow local network access and keep the app open.</li>
-      </ul>
-      <p>In Clikka Desktop, select <strong>LAN → Add Channel</strong>, name the channel and open it. Under <strong>Discovered remotes</strong>, choose <strong>Add</strong> beside your remote.</p>
-      <p>For Bitfocus Companion, <a href="blog/bitfocus-companion.html#forward">forward cues to Companion</a>. For slide control, turn on <strong>Keyboard</strong> under <strong>Cue mappings</strong>. Choose <strong>System — focused application</strong> and set the keys for Previous and Next. Select <strong>Enable output</strong>, then switch to your presentation. To change the keys later, select <strong>Disable output</strong> first.</p>
-      <p><a href="#main">Back to the guides</a></p>
+    <section>
+      <h2><a href="blog/setup.html">Set up Clikka</a></h2>
+      <nav class="guide-nav" aria-label="Setup steps">
+        <a href="blog/setup.html#flash">Flash firmware</a>
+        <a href="blog/setup.html#actions">Button actions</a>
+        <a href="blog/setup.html#lora">LoRa</a>
+        <a id="bluetooth" href="blog/setup.html#bluetooth">Bluetooth</a>
+        <a id="lan" href="blog/setup.html#lan">LAN</a>
+        <a href="blog/setup.html#cloud">Cloud</a>
+        <a href="blog/setup.html#usb">USB to Desktop</a>
+      </nav>
     </section>
   </main>
 </body>
