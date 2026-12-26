@@ -296,7 +296,20 @@ test('Clikka Desktop download falls back to the release list during a GitHub out
   assert.equal(response.headers.get('location'), 'https://github.com/Baralabite/uberclicker/releases?q=companion-build');
 });
 
-test('globe precedes pricing, omits action links and accepts a single regional pulse', async () => {
+test('the main Pro link leads to a single Cloud Channel offer just above the footer', async () => {
+  const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
+  const nav = html.match(/<nav aria-label="Main navigation">[\s\S]*?<\/nav>/)?.[0];
+  assert.match(nav, /href="#cloud">Pro/);
+  const pro = html.match(/<section id="cloud"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(pro);
+  assert.match(html.split(pro)[1], /^\s*<\/main>\s*<footer\b/);
+  assert.match(pro, /<h2[^>]*>Pro<svg/);
+  assert.match(pro, /only need Pro to create Cloud Channels/);
+  assert.match(pro, /Everything else is free/);
+  assert.doesNotMatch(pro, /pricing-card|plan-features/);
+});
+
+test('globe precedes Pro, omits action links and accepts a single regional pulse', async () => {
   const { readActivity } = await import('./dist/globe.mjs');
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
   assert.match(html, /<section class="globe wrap"[\s\S]*?<\/section>\s*<section id="cloud" class="pricing-section/);

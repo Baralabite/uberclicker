@@ -224,7 +224,7 @@ CI artifacts remain available for each platform. A draft becomes public only
 after all four installers have uploaded successfully and the Mac app, updater
 and disk image have been signed, notarized and verified.
 
-Download from the main page's **Downloads** section or
+Download from the main page's **Software** section or
 [the latest Clikka Desktop release](https://clikka.org/download/companion).
 Expand **Assets** to choose the installer for your operating system.
 
