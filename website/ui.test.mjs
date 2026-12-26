@@ -371,3 +371,29 @@ test('live area markers replace continent placeholders and merge nearby activity
   assert.throws(() => readActivity({ ping: 'AS', area: 'OC:44:218' }));
   assert.throws(() => readActivity({ ping: 'OC', area: 'OC:-33.861:151.206' }));
 });
+
+test('software guides use the selected receiver for LoRa and keyboard output', async () => {
+  const { connection } = await import('./dist/blog/guide.mjs');
+  for (const rx of ['none', 'm5', 'tbeam']) {
+    const direct = connection('m5', rx, false, false).steps.join(' ');
+    const desktop = connection('m5', rx, true, false).steps.join(' ');
+    assert.equal(direct.includes('setup.html#lora'), rx !== 'none');
+    assert.match(direct, rx === 'tbeam' ? /USB keyboard/ : /Bluetooth keyboard/);
+    assert.match(desktop, rx === 'none' ? /setup.html#lan/ : /setup.html#usb/);
+    assert.match(desktop, /Enable output/);
+  }
+});
+
+test('software remotes bypass LoRa and can reach Companion directly', async () => {
+  const { connection } = await import('./dist/blog/guide.mjs');
+  for (const tx of ['mobile', 'cue']) {
+    // The form remembers the last M5 receiver while its fieldset is hidden.
+    const keyboard = connection(tx, 'tbeam', true, false).steps.join(' ');
+    assert.doesNotMatch(keyboard, /LoRa|T-Beam/);
+    assert.match(keyboard, tx === 'mobile' ? /setup.html#lan/ : /setup.html#cloud/);
+    assert.match(connection(tx, 'tbeam', false, false).note, /Clikka Desktop/);
+    const companion = connection(tx, 'tbeam', false, true).steps.join(' ');
+    assert.match(companion, tx === 'mobile' ? /Clikka LAN channel/ : /Use Bitfocus Companion/);
+    assert.doesNotMatch(companion, /LoRa|T-Beam/);
+  }
+});

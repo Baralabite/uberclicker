@@ -10,7 +10,7 @@ const questions = `
         Phone or tablet</span></label>
       <label><input type="radio" name="tx" value="cue"><span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8M10 8l-2 2 2 2m4-4 2 2-2 2"/></svg>
-        Desktop Cue</span></label>
+        Clikka Desktop</span></label>
     </div>
   </fieldset>
   <fieldset name="hardware">
@@ -43,7 +43,7 @@ function channelStep(tx, receiver) {
 function directCompanion(tx, device) {
   if (tx === 'mobile') {
     return [
-      'On the same private Wi-Fi as Companion, open the Clikka app. Tap the mode and choose <strong>LAN → Save</strong>. Allow local network access.',
+      'On the same private Wi-Fi as Companion, put your <a href="setup.html#lan">phone or tablet in LAN mode</a>. Skip the Clikka Desktop steps.',
       `${moduleSetup} Set <strong>Cue input</strong> to <strong>Clikka LAN channel (free)</strong> and save.`,
       'Reopen the connection, select your phone or tablet from the discovered remotes and save again.'
     ];
@@ -85,10 +85,10 @@ export function connection(tx, rx, desktop, companion) {
   } else {
     const usb = rx === 'tbeam';
     const method = usb ? 'USB' : 'Bluetooth';
-    title = `Use the ${device} as a ${method} keyboard`;
+    title = usb ? 'Connect the T-Beam over USB' : 'Connect over Bluetooth';
     steps.push(`On the ${device}, <a href="setup.html#actions">set both ${method} keyboard actions</a> to the keys below. You can close Clikka Desktop after setup.`,
       usb ? 'Keep the T-Beam plugged into the presentation computer with a USB data cable.'
-          : `<a href="setup.html#bluetooth">Pair the ${device} over Bluetooth</a> with the presentation computer.`);
+          : `<a href="setup.html#bluetooth">Pair the ${device}</a> with the presentation computer. Keep your presentation in focus.`);
   }
   return { title, steps };
 }
@@ -112,7 +112,8 @@ function initGuide(guide) {
     // Only the M5 sends LoRa. Keep its receiver selection when switching remotes.
     hardware.hidden = tx.value !== 'm5';
     const { title, steps, note } = connection(tx.value, rx.value, desktop.value === 'yes', companion);
-    result.innerHTML = `<h2>${title}</h2>` + (note ? `<p>${note}</p>` :
+    const flash = tx.value === 'm5' ? '<p class="guide-note">New hardware? <a href="setup.html#flash">Flash Clikka first</a>.</p>' : '';
+    result.innerHTML = `<h2>${title}</h2>${flash}` + (note ? `<p>${note}</p>` :
       `<ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>`);
     if (keys) {
       keys.hidden = !!note;
@@ -124,6 +125,7 @@ function initGuide(guide) {
 
   // Preserve the setup when returning from a linked article or sharing this page.
   const url = new URL(location.href);
+  if (companion && url.hash === '#forward') desktop.value = 'yes';
   for (const name of ['tx', 'rx', 'desktop']) {
     if (url.searchParams.has(name)) form.elements[name].value = url.searchParams.get(name);
   }
