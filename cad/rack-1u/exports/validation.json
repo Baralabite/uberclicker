@@ -1,5 +1,5 @@
 {
-  "status": "Fit prototype. Physical fit, load and power untested.",
+  "status": "Rack geometry checks. See cad/rack-1u/README.md for print verification and load limits.",
   "tool": "OpenSCAD version 2026.06.12",
   "meshes": [
     {
@@ -79,7 +79,7 @@
     },
     {
       "file": "exports/tray-m5.stl",
-      "triangles": 1544,
+      "triangles": 1800,
       "connected_solids": 1,
       "closed_edges": true,
       "consistent_winding": true,
@@ -100,7 +100,7 @@
         106.0,
         39.5
       ],
-      "volume_mm3": 62406.51
+      "volume_mm3": 76281.21
     },
     {
       "file": "exports/m5-key.stl",
@@ -116,16 +116,16 @@
         ],
         [
           12.8,
-          18.0,
+          17.0,
           3.6
         ]
       ],
       "size_mm": [
         25.6,
-        27.2,
+        26.2,
         3.6
       ],
-      "volume_mm3": 1549.21
+      "volume_mm3": 1501.69
     },
     {
       "file": "exports/tray-tbeam.stl",
@@ -410,6 +410,14 @@
         45,
         100
       ]
+    },
+    {
+      "part": "check-back",
+      "contact_mm": [
+        40,
+        46
+      ],
+      "offset_mm": 0.1
     },
     {
       "part": "check-pull",

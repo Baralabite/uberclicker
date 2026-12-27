@@ -27,6 +27,6 @@ For STL imports, load the [lid](exports/tbeam-lid.stl) and [lettering](exports/t
 3. Line up the display window and ports. Press above each of the four catches until the lid snaps closed.
 4. Check the buttons and USB-C plug fit. To reopen the case, lift the lid at the grips along the seam.
 
-This is a prototype. Check the fit on one unit before printing a batch.
+We’ve printed and verified the case. Check the fit with your own board and cable before printing a batch.
 
 [OpenSCAD source](tbeam-supreme.scad) · [PCB supports](previews/tbeam-supports.png) · [Inside the lid](previews/tbeam-lid-inside.png) · [USB-C opening](previews/tbeam-usb.png)

@@ -7,7 +7,7 @@ bays = 2; // [1:2]
 show_device = false; // Transparent envelope in F5 assembly preview.
 
 /* [M5 lower body - measured stations above the bottom] */
-device_w = 52.2; // Previous width, check with zeroed calipers.
+device_w = 52.2; // Width used in the successful arrow-tab fit test.
 bottom_d = 21.5;
 middle_h = 10.5;
 middle_d = 25.4;
@@ -15,16 +15,18 @@ full_h = 21.9;
 device_d = 26.3;
 rear_inset = 1; // Rear setback at the foot. Zero gives a flush back.
 rear_inset_h = 10; // Rear face returns to its full depth here.
-lower_body_h = 24; // Requested insertion limit; check the side controls.
+lower_body_h = 29.5; // Rim level with the spring tips.
 device_h = 82; // Nominal, for preview only.
 corner_r = 4; // Assumed plan radius.
 clearance = 0.35; // Per side, before the entry flare.
-pocket_depth = 24; // Allows at least 23 mm after print tolerance.
+depth_trim = 0.2; // Total front-to-back reduction, shared by both faces.
+pocket_depth = 29.5; // Floor to rim. Arrow points remain at 27 mm.
 lead_in = 1.5; // 45 degree flare at the rim.
 
 /* [Flexible side fingers] */
 spring_enabled = true;
-spring_preload = 0.5; // Inward travel beyond the nominal case side.
+spring_arrow = 1.5; // Inward projection from the entry edge.
+spring_ramp = 2.5; // Height of each slope above and below the point.
 spring_thickness = 1.8;
 spring_width = 11.5;
 
@@ -37,7 +39,7 @@ base_scale = 1.25;
 
 /* [USB-C socket and universal well] */
 port_x = 0; // Width centred until measured.
-port_from_back = 10.9; // From the full-depth rear face, not the inset foot.
+port_from_back = 14.3; // From the full-depth rear face, not the inset foot.
 socket_w = 16; // Largest supported moulded body.
 socket_d = 10;
 socket_h = 24; // Body plus spacers. Allow at least 2 mm for a spacer.
@@ -47,7 +49,9 @@ tip_clearance = 0.5; // Per side around the USB-C metal shell.
 metal_w = 8.4;
 metal_d = 2.6;
 metal_h = 6.5;
-plug_protrusion = 5; // Maximum metal above the pocket floor.
+plug_protrusion = 5.8; // Maximum metal above the pocket floor.
+shroud_margin = 1; // Per side beyond the largest moulded body.
+shroud_inset = 0.8; // Recess below the stepped USB-C opening.
 
 /* [Example cable - changing these does not resize the dock or kit] */
 plug_w = 12;

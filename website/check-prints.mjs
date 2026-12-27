@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -14,14 +14,12 @@ for (const render of ['docks', 'case', 'rack']) {
 }
 const raw = 'https://github.com/Baralabite/uberclicker/raw/refs/heads/main/';
 const models = [...prints.matchAll(/href="([^"]+\.(?:stl|3mf))"/g)].map(match => match[1]);
-for (const file of [
-  'exports/dock-1-bay.stl', 'exports/dock-2-bay.stl', 'exports/cable-kit.stl', 'exports/fit-coupon.stl',
-  'exports/tbeam-supreme.3mf', 'exports/tbeam-base.stl', 'exports/tbeam-lid.stl', 'exports/tbeam-lettering.stl', 'exports/tbeam-key.stl',
-  'rack-1u/exports/kobra-plate.stl', 'rack-1u/exports/tray-m5.stl', 'rack-1u/exports/tray-tbeam.stl', 'rack-1u/exports/case-clip.stl',
-]) {
-  assert(models.includes(raw + 'cad/' + file), `Missing hardware download: ${file}`);
-}
-for (const url of models) {
-  assert(url.startsWith(raw + 'cad/'), `Expected a GitHub CAD download: ${url}`);
-  assert(existsSync(path.resolve(root, '../..', url.slice(raw.length))), `Missing print file: ${url}`);
+const stls = ['cad/exports', 'cad/rack-1u/exports'].flatMap(dir =>
+  readdirSync(path.resolve(root, '../..', dir)).filter(name => name.endsWith('.stl')).map(name => `${dir}/${name}`)
+);
+assert(prints.includes(`printed and verified all ${stls.length} STL files`), 'Check the verified STL count');
+const files = [...stls, 'cad/exports/tbeam-supreme.3mf', 'cad/exports/tbeam-full-depth-usb.3mf'];
+assert.deepEqual(models.sort(), files.map(file => raw + file).sort(), 'List each accessory download once');
+for (const file of files) {
+  assert(existsSync(path.resolve(root, '../..', file)), `Missing print file: ${file}`);
 }

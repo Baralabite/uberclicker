@@ -12,11 +12,7 @@ pull_out = 0; // [0:1:6] Pull the M5 alone or the entire T-Beam tray.
 
 /* [Case fit] */
 case_gap = 0.5; // At each locating face.
-m5_width = 52.2; // Verify with zeroed calipers.
-m5_length = 82; // Body only. Antenna and knob face forward.
-m5_port = 10.9; // Height above the rear face with screen up.
 m5_grip = 25; // Body exposed in front of the rack, excluding antenna.
-m5_gap = 0.35; // Per side in the tapered dock.
 tbeam_width = 46.6;
 tbeam_length = 110.6;
 tbeam_height = 38.1;
@@ -48,6 +44,9 @@ ear = (rack_w-n*pitch)/2;
 // straight plug can occupy the beam opening and exit without a bend.
 start = -20;
 tail_y = start+tbeam_length;
+m5_width = m5_width_mm();
+m5_length = m5_length_mm();
+m5_port = m5_port_height();
 m5_stop = m5_length-m5_grip;
 tray_l = ceil(max(96,tail_y+case_gap+3+1.5,m5_stop+34));
 beam = 18; // 13.2 mm wide rear key plus clearance and two walls.
@@ -83,9 +82,8 @@ assert(m5_width/2+case_gap+2 < rail && tbeam_width/2+case_gap+2 < rail);
 assert(start+tbeam_length+case_gap+3 < tray_l);
 assert(m5_stop>=56.5 && m5_stop+34<=tray_l && m5_grip>=16,
        "Keep the receiver behind the flex tabs and the radio within reach");
-assert(m5_gap>=0.2 && m5_gap<=0.65);
 assert(m5_axis-lead_d/2>11 && m5_axis+lead_d/2<H-11);
-assert(deck+m5_bed+m5_dock_height(m5_port) < H, "M5 receiver and key must fit in 1U");
+assert(deck+m5_bed+m5_dock_height() < H, "M5 receiver and key must fit in 1U");
 assert(beam>=18 && tail_y+plug_extension<=D);
 assert(lead_d>0 && lead_d<=5);
 assert(usb_z+5 < H);
@@ -162,30 +160,9 @@ module kobra_plate() {
     }
 }
 
-// Two skids support the M5 back. The open centre and overhanging body
-// allow a grip above and below the radio without touching its controls.
-module m5_cradle() {
-    // The low guides centre the radio before its foot reaches the pocket.
-    // Flare both the width and the floor at the mouth. Keep the spring slots free.
-    inner = m5_width/2+m5_gap+0.15;
-    guide_end = m5_stop-m5_pocket_depth()+1;
-    for(side=[-1,1]) scale([side,1,1]) difference() {
-        hull() {
-            box(17,27,0,guide_end,plate-e,m5_bed-3);
-            box(17,29.3,0,guide_end,m5_bed,m5_bed+5);
-        }
-        hull() {
-            box(12,inner+1.5,-e,0,m5_bed-2,m5_bed+6);
-            box(12,inner,6,guide_end+1,m5_bed,m5_bed+6);
-        }
-    }
-    translate([0,m5_stop,m5_bed])
-        m5_receiver(m5_width,m5_port,m5_bed-plate+e,m5_gap);
-}
-
 // The M5 catches have square front faces to resist USB withdrawal. Squeeze
 // both paddles only for tray changes. The T-Beam keeps its original catches.
-module tray(t=false, released=false) {
+module tray(t=false, released=false, flexed=false) {
     half = tbeam_width/2+case_gap;
     tail = start+tbeam_length+case_gap;
     sy = clip_y;
@@ -196,7 +173,7 @@ module tray(t=false, released=false) {
                 box(-26.5,26.5,start-5,1,0,plate);
                 box(-25,25,start-5,start-case_gap,0,8);
             }
-            else m5_cradle();
+            else translate([0,m5_stop,m5_bed]) m5_receiver(m5_stop,m5_bed-plate+e,flexed);
             for(s=[-1,1]) scale([s,1,1]) {
                 box(edge-2.5,edge,-10,1,0,plate);
                 box(edge-2.5,edge+1.2,-10,-1,0,8);
@@ -224,8 +201,7 @@ module tray(t=false, released=false) {
                 linear_extrude(0.65+e) text("T-BEAM",size=4,
                     halign="center",valign="center",font="Liberation Sans:style=Bold");
         } else {
-            // Open the centre under the skids and the sides of the USB boss.
-            hull() for(y=[0,21]) translate([0,y,-e]) cylinder(r=15,h=plate+2*e);
+            // Leave the back support intact. Open only beside the USB boss.
             for(s=[-1,1]) translate([s*21.6,m5_stop+18,-e])
                 rounded(9,23,2,plate+2*e);
         }
@@ -246,7 +222,7 @@ module radio(t) {
     } else translate([0,-m5_grip,deck+m5_bed]) {
         color("#1b2530") {
             translate([0,m5_length,0]) difference() {
-                m5_outline(m5_width,m5_length);
+                m5_outline();
                 // Nominal USB-C clearance envelope, not a measured receptacle.
                 translate([0,e,m5_port]) rotate([90,0,0]) rounded(8.8,3,1.45,6+e);
             }
@@ -272,12 +248,12 @@ module lead(t,check=false) {
         }
         color(amber) along(x,y+plug_extension+boot_length,z,lead_d,28);
     } else translate([0,m5_stop,deck+m5_bed])
-        m5_hardware(m5_port,D+26-m5_stop,lead_d,check);
+        m5_hardware(D+26-m5_stop,lead_d,check);
 }
 
 module loaded(t,travel=0) {
     translate([0,t ? -travel : 0,0]) {
-        color(t ? mint : amber) translate([0,0,deck]) tray(t);
+        color(t ? mint : amber) translate([0,0,deck]) tray(t,flexed=!t && show_devices && travel==0);
         if(t) color(amber) translate([0,0,deck]) seated_clip();
         if(show_cables) lead(t);
     }
@@ -304,7 +280,7 @@ module interference(t) {
     intersection() {
         frame();
         union() for(travel=[0,6,45,100]) translate([0,-travel,0]) {
-            translate([0,0,deck+e]) tray(t,travel>0);
+            translate([0,0,deck+e]) tray(t,travel>0,!t);
             if(t) translate([0,0,deck]) seated_clip();
             radio(t);
             lead(t);
@@ -326,12 +302,23 @@ module interference(t) {
     }
 }
 
+// A 0.1 mm downward shift must give continuous contact across the back,
+// excluding the radiused edges and the recessed last 10 mm at the USB end.
+module check_back() {
+    z = deck+m5_bed;
+    translate([0,0,0.1-z]) intersection() {
+        translate([0,0,deck]) tray(false,flexed=true);
+        translate([0,0,-0.1]) radio(false);
+        box(-20,20,0,46,z-0.2,z+0.1);
+    }
+}
+
 // Keep frame, tray, key and cable stationary throughout an M5 withdrawal.
 module check_pull() {
     intersection() {
         union() {
             frame();
-            translate([0,0,deck]) tray(false);
+            translate([0,0,deck]) tray(false,flexed=true);
             lead(false);
         }
         union() for(travel=[0,1,2,3,4,5,6,10,17,30,45,60,100])
@@ -437,6 +424,7 @@ else if(part=="m5-detail") {
     loaded(false,52);
 }
 else if(part=="check-m5") interference(false);
+else if(part=="check-back") check_back();
 else if(part=="check-pull") check_pull();
 else if(part=="check-catches") check_catches();
 else if(part=="check-joints") check_joints();

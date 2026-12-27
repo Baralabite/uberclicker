@@ -3,18 +3,20 @@ $fn = 48;
 eps = 0.02;
 port_y = device_d/2 - port_from_back;
 pocket_w = device_w + 2*clearance;
-pocket_d = device_d + 2*clearance;
-spring_active = spring_enabled && pocket_depth >= 18;
-spring_root = 3;
-spring_tip = min(spring_thickness,1.2);
-spring_contact = pocket_depth-4;
-spring_slot = 0.65;
-spring_relief = 2.5;
+pocket_d = device_d + 2*clearance - depth_trim;
 spring_entry = device_w/2+0.45;
-spring_travel = clearance+spring_preload;
+preload = spring_arrow-(spring_entry-device_w/2);
+spring_active = spring_enabled && pocket_depth >= 18;
+spring_root = 6;
+spring_tip = min(spring_thickness,1.2);
+spring_contact = pocket_depth-spring_ramp;
+spring_slot = 0.65;
+spring_relief = 3.7;
+spring_travel = clearance+preload;
 spring_tip_travel = spring_active ? spring_travel*(pocket_depth-spring_root)/(spring_contact-spring_root) : 0;
-pitch = pocket_w + wall;
-block_w = bays*pocket_w + (bays+1)*wall - 2*side_trim;
+// Leave a web between opposing spring windows without thickening outside walls.
+pitch = pocket_w + (spring_active ? max(wall,2*spring_relief+1) : wall);
+block_w = (bays-1)*pitch + pocket_w + 2*(wall-side_trim);
 block_d = pocket_d + 2*wall;
 block_h = floor_z + pocket_depth;
 base_w = block_w*base_scale;
@@ -57,15 +59,17 @@ assert(corner_r > 0 && corner_r < min(device_w,bottom_d)/2);
 assert(clearance >= 0 && lead_in >= 0 && lead_in < pocket_depth && wall-2*lead_in >= 2);
 assert(side_trim >= 0 && side_trim <= 1 && wall-side_trim-lead_in >= 1,
        "Leave at least 1 mm of rim at the outside walls and fit coupon");
-assert(!spring_active || (spring_preload >= 0 && spring_thickness >= 0.8 && spring_width >= 4 &&
-       spring_width+2*spring_slot <= bottom_d-2*corner_r && wall >= 2*spring_relief+1 &&
+assert(depth_trim >= 0 && depth_trim < 2*clearance);
+assert(!spring_active || (spring_ramp >= spring_arrow && spring_ramp < spring_contact-spring_root-1 &&
+       preload >= 0 && spring_thickness >= 0.8 && spring_width >= 4 &&
+       spring_width+2*spring_slot <= bottom_d-2*corner_r && wall-side_trim >= spring_relief+1 &&
        spring_entry+spring_tip+spring_tip_travel < pocket_w/2+spring_relief &&
-       device_w/2+spring_thickness < pocket_w/2+spring_relief),
+       spring_entry+spring_thickness+spring_travel < pocket_w/2+spring_relief),
        "Leave room for the spring fingers to bend and for a wall between bays");
 assert(pocket_depth <= lower_body_h && lower_body_h < device_h, "Keep the rim below the screen");
 assert(base_scale >= 1 && outer_r > 0 && outer_r <= wall);
 assert(plug_clearance > 0 && tip_clearance > 0 && plug_body_h > 0 && min(metal_d,metal_w) > 0.8 && metal_d <= metal_w);
-assert(plug_protrusion > 0 && plug_protrusion < pocket_depth && metal_h-plug_protrusion >= 1.2,
+assert(plug_protrusion > 0 && plug_protrusion < pocket_depth && metal_h-plug_protrusion >= 0.6-eps,
        "Leave a printable ledge above the overmould");
 assert(abs(port_x)+track_half+detent+2 < device_w/2);
 assert(abs(port_y-section_y(0))+metal_d/2+tip_clearance < bottom_d/2);
@@ -110,7 +114,7 @@ module base_hull(w,d,r,h) {
 // Join matching vertices on adjacent rounded rectangles. The independent
 // rear taper introduces a closely spaced station, so make a continuous mesh
 // instead of overlapping almost-coplanar hulls there.
-module profile(gap, height, flare=0, w=device_w) {
+module profile(gap, height, flare=0, w=device_w, depth_trim=0) {
     case_heights = rear_inset_h < middle_h ? [rear_inset_h,middle_h,full_h] :
                    rear_inset_h > middle_h && rear_inset_h < full_h ? [middle_h,rear_inset_h,full_h] :
                    [middle_h,full_h];
@@ -121,7 +125,7 @@ module profile(gap, height, flare=0, w=device_w) {
         [height,height+eps]);
     steps = max(2,round($fn/4));
     ring_size = 4*(steps+1);
-    points = [for(z=stations) let(h=min(z,height), d=depth_at(h),
+    points = [for(z=stations) let(h=min(z,height), d=depth_at(h)-depth_trim,
         r=corner_r+gap+max(0,h-(height-flare)))
         for(c=[0:3], j=[0:steps]) let(angle=90*c+90*j/steps,
             x=(c==0 || c==3 ? 1 : -1)*(w/2-corner_r),
@@ -139,7 +143,7 @@ module profile(gap, height, flare=0, w=device_w) {
 // The inner peak applies preload; the upper ramp guides the case onto it.
 module spring_windows() {
     if(spring_active) for(side=[-1,1]) scale([side,1,1])
-        translate([device_w/2-spring_preload-eps,-spring_width/2-spring_slot,spring_root])
+        translate([device_w/2-preload-eps,-spring_width/2-spring_slot,spring_root])
             cube([spring_travel+spring_relief+2*eps,spring_width+2*spring_slot,
                   pocket_depth-spring_root+eps]);
 }
@@ -150,16 +154,17 @@ module spring_fingers(flexed=false) {
     inner_r = min(0.35,clearance);
     root_radius = min(0.6,spring_relief-spring_thickness-0.1);
     outer_x = root_x+spring_thickness;
-    contact_x = device_w/2-spring_preload+(flexed ? spring_travel : 0);
+    contact_x = device_w/2-preload+(flexed ? spring_travel : 0);
     entry_x = spring_entry+(flexed ? spring_tip_travel : 0);
     if(spring_active) for(side=[-1,1]) scale([side,1,1])
         translate([0,spring_width/2,0]) rotate([90,0,0])
             linear_extrude(spring_width) polygon([
                 [root_x-inner_r,spring_root-1],
                 for(a=[0:10:90]) [root_x-inner_r+inner_r*sin(a),spring_root+inner_r*(1-cos(a))],
+                [contact_x+spring_arrow,spring_contact-spring_ramp],
                 [contact_x,spring_contact], [entry_x,pocket_depth],
                 [entry_x+spring_tip,pocket_depth],
-                [contact_x+spring_thickness,spring_contact],
+                [contact_x+spring_thickness+spring_arrow,spring_contact],
                 for(a=[90:-10:0]) [outer_x+root_radius*(1-sin(a)),spring_root+root_radius*(1-cos(a))],
                 [outer_x+root_radius,spring_root-1]
             ]);
@@ -175,8 +180,27 @@ module tip_cut() {
 // use this shoulder, fork track and plug well.
 module plug_mount_cut(track_rear=rear_y) {
     translate([-well_w/2,-well_d/2,-eps]) cube([well_w,well_d,shoulder_z+eps]);
-    translate([0,0,shoulder_z]) tip_cut();
+    translate([0,0,shoulder_z-shroud_inset]) shroud_cut();
     key_track(track_rear);
+}
+
+// Recess the label normal to the sloped, screen-facing wall at -Y.
+module front_mark() {
+    // A recessed pointer stays visible when looking straight down.
+    lip = (wall-lead_in)/2;
+    translate([0,-block_d/2+lip,block_h-0.6])
+        linear_extrude(0.6+eps) polygon([[-4,lip*0.65],[4,lip*0.65],[0,-lip*0.65]]);
+    slope = atan((base_d-block_d)/(2*(block_h-2*eps)));
+    translate([0,-(base_d+block_d)/4,block_h/2])
+        rotate([90-slope,0,0]) translate([0,0,-0.8])
+            linear_extrude(0.8+eps)
+                text("FRONT",size=6,spacing=1.15,halign="center",valign="center",
+                     font="Liberation Sans:style=Bold");
+}
+
+module pocket_cut() {
+    profile(clearance,pocket_depth,lead_in,depth_trim=depth_trim);
+    spring_windows();
 }
 
 module dock_body() {
@@ -186,10 +210,8 @@ module dock_body() {
             translate([0,0,block_h-eps]) base_hull(block_w,block_d,outer_r,eps);
         }
         for(i=[0:bays-1]) translate([bay_x(i),0,0]) {
-            translate([0,0,floor_z]) {
-                profile(clearance,pocket_depth,lead_in);
-                spring_windows();
-            }
+            front_mark();
+            translate([0,0,floor_z]) pocket_cut();
             translate([port_x,port_y,0]) {
                 plug_mount_cut();
                 cable_channel_cut();
@@ -301,17 +323,30 @@ module usb_reference(contact_gap=0) {
     color([0.12,0.13,0.14]) translate([-3,-0.3,shoulder_z+1]) cube([6,0.6,metal_h-1.5]);
 }
 
-// A shallow floor keeps the same stop and metal opening as the full dock.
+// Bridge the short sides first, then span between them before rounding the
+// shell opening. Each step is one 0.2 mm layer so no perimeter starts in air.
+module shroud_cut() {
+    w = socket_w+2*shroud_margin;
+    d = socket_d+2*shroud_margin;
+    slot_w = metal_w+2*tip_clearance;
+    slot_d = metal_d+2*tip_clearance;
+    step = 0.2;
+    assert(shroud_margin >= plug_clearance && shroud_inset > 0 && floor_z-shoulder_z >= 3*step-eps);
+    assert(abs(port_y-section_y(0))+d/2 < bottom_d/2);
+    translate([0,0,-eps]) base_hull(w,d,1,shroud_inset+eps);
+    for(i=[0,1]) let(span = i == 0 ? d : slot_d)
+        translate([-slot_w/2,-span/2,-eps])
+            cube([slot_w,span,shroud_inset+(i+1)*step+eps]);
+    tip_cut();
+}
+
 module coupon() {
-    t = floor_z-shoulder_z;
+    t = floor_z-shoulder_z+shroud_inset;
     union() {
         difference() {
             base_hull(pocket_w+2*(lead_in+2-side_trim),pocket_d+2*(lead_in+2),outer_r,t+pocket_depth);
-            translate([0,0,t]) {
-                profile(clearance,pocket_depth,lead_in);
-                spring_windows();
-            }
-            translate([port_x,port_y,0]) tip_cut();
+            translate([0,0,t]) pocket_cut();
+            translate([port_x,port_y,0]) shroud_cut();
         }
         translate([0,0,t]) spring_fingers();
     }

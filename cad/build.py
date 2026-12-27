@@ -86,7 +86,7 @@ def check_mesh(path, solids=1, root=ROOT):
 
 if __name__ == "__main__":
     version = subprocess.check_output([OPENSCAD,"--version"], stderr=subprocess.STDOUT, text=True).strip()
-    report = {"status":"Screwless M5 prototype. Printed fit, retention and charging unvalidated.",
+    report = {"status":"M5 dock geometry checks. See docs/charging-dock.md for print verification and cable fit.",
               "tool":version, "meshes":[], "parameter_checks":[]}
     for name,part,bays in [("dock-1-bay","dock",1),("dock-2-bay","dock",2),
                            ("fit-coupon","coupon",1),("retaining-key","key",1),("usb-test","usb-test",1)]:
@@ -118,7 +118,10 @@ if __name__ == "__main__":
         ("tip-opening-exceeds-plug-body", ["tip_clearance=2"], False),
         ("no-plug-ledge", ["plug_protrusion=6.5"], False),
         ("invalid-bay-count", ["bays=3"], False),
-        ("pocket-exceeds-insertion-limit", ["pocket_depth=25"], False),
+        ("pocket-exceeds-insertion-limit", ["pocket_depth=30"], False),
+        ("no-depth-clearance", ["depth_trim=0.7"], False),
+        ("arrow-exceeds-spring-window", ["spring_arrow=2"], False),
+        ("steep-arrow", ["spring_ramp=1"], False),
         ("oversized-corner-radius", ["corner_r=20"], False),
         ("plug-body-too-tall", ["plug_body_h=23"], False)]:
         command = [OPENSCAD,"--hardwarnings","-D",'part="dock"']

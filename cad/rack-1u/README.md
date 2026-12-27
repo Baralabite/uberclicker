@@ -13,9 +13,9 @@ T-Beam retainers. Assembly uses no screws, rods, nuts, ties, straps or glue.
 Bring the existing rack, radios in their cases, USB leads and power supply.
 The T-Beam case shown in the preview is the existing assembled device.
 
-**Unrated prototype.** Fit and load capacity have not been physically tested.
-The mounts target bare square rail holes. Check them before printing the full
-chassis. These mounts do not fit tapped or round holes.
+We’ve printed and verified the rack parts. **The rack has no rated load capacity.**
+Check the mounts against your rails before printing the full chassis.
+They fit bare square holes only.
 
 ## Depth and load
 
@@ -42,8 +42,8 @@ at its body midpoint. It excludes cable force, antennas, shocks and handling.
 
 | Load | Earlier 170 mm frame | Current 116 mm frame |
 | --- | ---: | ---: |
-| Six M5s | 0.85 N·m | 0.38 N·m |
-| Three of each | 1.11 N·m | 0.44 N·m |
+| Six M5s | 0.85 N·m | 0.39 N·m |
+| Three of each | 1.11 N·m | 0.45 N·m |
 | Six T-Beams | 1.38 N·m | 0.51 N·m |
 
 These estimates describe the applied load. They cannot establish strength,
@@ -151,14 +151,16 @@ and tray if you want to tune `slide_gap` or `snap` before a long print.
 
 ![M5 partly withdrawn with the USB plug and tray still seated](previews/m5-pull.png)
 
-Two low guides support the M5 and feed its foot into the same 24 mm tapered
-pocket as the [desktop dock](../../docs/charging-dock.md). Its shared body profile
-uses depths of 21.5, 25.4 and 26.3 mm at 0, 10.5 and 21.9 mm from the USB end.
-The USB tip projects 5 mm, giving the pocket 19 mm of travel to guide the case
-before contact.
-The body projects 25 mm beyond the front, plus the antenna and knob. Check
-door clearance. The width is still a provisional 52.2 mm and the port centre
-is 10.9 mm above the full-depth back.
+Lay the M5 **flat on its back, screen up**, with the USB end toward the rear.
+The level bed supports the back from the front of the tray to the inset foot.
+The 29.5 mm receiver uses the [desktop dock](../../docs/charging-dock.md)
+profile with a 52.2 mm case width and 0.25 mm nominal face clearance.
+Two upright spring arms have 1.5 mm inward points bevelled along the slide
+path. The unloaded points are 50.1 mm apart, 27 mm from the stop.
+
+The port centre is 14.3 mm above the bed. The USB tip projects up to
+5.8 mm, leaving 23.7 mm of guided travel before contact. The body projects
+25 mm beyond the front, plus the antenna and knob. Check door clearance.
 
 1. Try the radio without a cable. Check for button, belt clip or screen
    interference. The case should slide freely up to the end stop.
@@ -177,12 +179,12 @@ is 10.9 mm above the full-depth back.
    tray a light pull to check retention. Route the cable straight out the
    rear window to your supply. Leave slack for servicing and keep tension
    off the plug.
-6. Test the M5 with power off first. Keep the case flat on the guides and
+6. Test the M5 with power off first. Keep the case flat on the bed and
    push straight back. Stop if the connector binds or prevents the body
    reaching the stop. Pull the case forward without lifting or pulling on
    the antenna. Once the fit is right, connect power and check charging.
 
-The M5 relies on the USB connection and guides for everyday retention. Secure
+The side springs and USB connection retain the M5 during use. Secure
 or remove the radios before moving the rack. To service the dock, remove the
 M5, disconnect power, free the lead, squeeze both tray tabs and draw the tray
 out. Lift the fork to release the cable.
@@ -221,13 +223,15 @@ per bay from the left. Use `M`, `T` or `-` for an empty slot. Change
 `part="m5-detail"` for the M5 dock or `part="detail"` for the
 [T-Beam slide](previews/slide.png). See [joints.scad](joints.scad) for the printed connectors. The [M5 insert](m5-dock.scad) shares the
 desktop OpenSCAD source and cable kit. Keep the parent CAD folder intact.
-Adjust `m5_grip` for front projection and `m5_gap` for case clearance.
+Adjust `m5_grip` for front projection and the shared `clearance` and
+`depth_trim` in the desktop model for M5 fit.
 
 Run `python3 cad/rack-1u/export.py` from the repository root to regenerate
 the rack STLs, previews and [validation report](exports/validation.json).
 Run `python3 cad/build.py` for the shared cable kit. Checks cover mesh
 topology, Kobra plate bounds, key shoulders, wedge contact at all three pins,
-USB passage, tray and clip clearance, both M5 catches and 13 M5 withdrawal
+USB passage, tray and clip clearance, both M5 catches, a continuous
+40 × 46 mm back contact area and 13 M5 withdrawal
 positions with the plug fixed. The M5 body and socket are reference envelopes. Checks do
 not measure insertion or latch forces, cable flex, print variation, electrical
 contact or load capacity.

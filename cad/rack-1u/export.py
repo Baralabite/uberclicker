@@ -27,7 +27,7 @@ def render(part, output, *args, empty=False):
 
 
 def main():
-    report = dict(status="Fit prototype. Physical fit, load and power untested.",
+    report = dict(status="Rack geometry checks. See cad/rack-1u/README.md for print verification and load limits.",
                   tool=subprocess.check_output([OPENSCAD, "--version"], stderr=subprocess.STDOUT,
                                                text=True).strip(), meshes=[], checks=[])
     for folder in ["exports", "previews"]:
@@ -60,6 +60,11 @@ def main():
             render(part, Path(tmp) / (part + ".stl"), empty=True)
             report["checks"].append(dict(part=part, empty_intersection=True,
                                          withdrawal_mm=[0, 6, 45, 100]))
+        back = render("check-back", Path(tmp) / "back.stl", "--export-format", "binstl")
+        patch = check_mesh(back, root=Path(tmp))
+        assert patch["size_mm"] == [40, 46, 0.1] and patch["volume_mm3"] == 184, \
+            "Expected the M5 back to lie flat across the support"
+        report["checks"].append(dict(part="check-back", contact_mm=[40, 46], offset_mm=0.1))
         render("check-pull", Path(tmp) / "check-pull.stl", empty=True)
         report["checks"].append(dict(part="check-pull", empty_intersection=True,
                                      fixed="frame, M5 tray and USB assembly",

@@ -91,8 +91,10 @@ See the [relay notes](../docs/cloud.md#public-globe) for the data sent and retai
 
 ### Accessories
 
-The homepage `#prints` section links directly to STL and 3MF files on GitHub's
-`main` branch. The 1280 × 800 WebP images in `dist/assets/hardware/` are Blender
+The homepage `#prints` section links to every STL in `cad/exports` and
+`cad/rack-1u/exports` and two T-Beam 3MF files. Publish the matching exports
+and guides on GitHub's `main` branch before deploying. Update the verified
+count only after printing new parts. The 1280 × 800 WebP images in `dist/assets/hardware/` are Blender
 renders of the [M5 docks](../cad/charging-dock.scad) (both bay counts in
 assembly view), [T-Beam case](../cad/tbeam-supreme.scad) and
 [1U rack](../cad/rack-1u/rack.scad) (with `pull_out=2`). Refresh the renders
